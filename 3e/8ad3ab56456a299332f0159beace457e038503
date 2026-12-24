@@ -1,0 +1,37 @@
+README.md
+  s_415338e42bb5de::t_285bdbc46dac0b 1-50
+tests/explore.test.ts
+  s_415338e42bb5de::t_8db0c00e404ce0 53-54
+  s_415338e42bb5de::t_9c011e5148b8da 1-52,55-77
+package.json
+  s_415338e42bb5de::t_f8f5d12fce34a2 1-11,17-21,24-26
+  s_415338e42bb5de::t_28a65c0cf6e434 12-16
+  s_415338e42bb5de::t_a8b3f0f60c5b81 22-23
+.agents/skills/ui-explorer/scripts/browser.ts
+  s_415338e42bb5de::t_1645d12682c2a7 193
+  s_415338e42bb5de::t_aee9eeb5eac4dc 1-192,194-255
+.agents/skills/ui-explorer/scripts/ui.ts
+  s_415338e42bb5de::t_9990f8a2dc1c7f 205,207,214,228,230
+  s_415338e42bb5de::t_e65402a4b72e83 202-204
+  s_415338e42bb5de::t_e6d09e289b2f69 206
+  s_415338e42bb5de::t_db0000b3c6e5c6 208-213
+  s_415338e42bb5de::t_5d779ff43461b2 215-217,225-227
+  s_415338e42bb5de::t_8c0dd8cf8f5f7d 229
+  s_415338e42bb5de::t_b52b691809709e 231-233
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3e8ad3ab56456a299332f0159beace457e038503",
+  "prompts": {},
+  "sessions": {
+    "s_415338e42bb5de": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22bba-fd76-7360-beef-ab7027d2357d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
