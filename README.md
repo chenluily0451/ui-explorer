@@ -2,6 +2,12 @@
 
 在 Cursor、Antigravity（反重力）或 Codex 里发一句话，让 Agent 打开测试页面，自主探索并生成 HTML 报告。每个已确认问题都有复现步骤，可结合截图、接口状态和 CSS 规则排查，也可以提前开启录像。
 
+**新电脑安装，复制下面这句话给 Agent**
+
+> 请阅读 https://github.com/chenluily0451/ui-explorer 的 README，按「一条命令安装」检查环境，缺少依赖时告诉我如何补齐，环境就绪后运行安装命令，将 UI Explorer 全局安装到自动识别的编辑器中，并核对安装结果、列出已接入的编辑器。
+
+**安装完成后，新建对话试用**
+
 > 用 UI Explorer 检查 http://localhost:15002 的筛选器。试试展开、选择、清空和重新打开，再缩到 390px 宽，看看有没有文字被截断或按钮被挡住。只做可逆操作，不改代码，给我 HTML 报告。
 
 Agent 使用编辑器当前的模型和额度，无需单独的 API Key 或 MCP 配置。Playwright 和 Chrome DevTools CLI 共用一个专用 Chrome，跨域 iframe 由 Playwright 通过 CDP 操作。
