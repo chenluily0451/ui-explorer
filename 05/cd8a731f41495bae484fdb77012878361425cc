@@ -1,0 +1,31 @@
+README.md
+  s_415338e42bb5de::t_84a20490d4b38a 68-71
+.agents/skills/ui-explorer/scripts/update.ts
+  s_415338e42bb5de::t_84a20490d4b38a 1-58
+.agents/skills/ui-explorer/references/commands.md
+  s_415338e42bb5de::t_84a20490d4b38a 5-6
+tests/install.test.ts
+  s_415338e42bb5de::t_84a20490d4b38a 1,287-291,295-320
+  s_415338e42bb5de::t_b5fc6833d3d3dd 292-294
+  s_415338e42bb5de::t_2bc58d1666b279 321
+.agents/skills/ui-explorer/scripts/ui.ts
+  s_415338e42bb5de::t_84a20490d4b38a 7,20,50-55,133,194,213,216-222
+.agents/skills/ui-explorer/SKILL.md
+  s_415338e42bb5de::t_84a20490d4b38a 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "05cd8a731f41495bae484fdb77012878361425cc",
+  "prompts": {},
+  "sessions": {
+    "s_415338e42bb5de": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22bba-fd76-7360-beef-ab7027d2357d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
