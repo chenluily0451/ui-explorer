@@ -66,6 +66,7 @@ test(
     const init = await cli("open", base + "/init");
     try {
       assert.equal(init.persistent, true);
+      await assert.rejects(cli("network", init.id, "offline"), /--temporary/);
       assert.equal(init.text, "fresh");
       await assert.rejects(cli("open", base), /正在使用/);
       const temp = await cli("open", base, "--temporary");

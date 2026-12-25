@@ -71,6 +71,42 @@ export function inspect(
     controls.push(...extra.filter((e) => !parents.has(e)));
   }
   const issues: string[] = [];
+  const layout: { selector: string; kind: string; detail: string }[] = [];
+  function explain(el: Element, kind: string) {
+    if (layout.length >= 6) return;
+    const path: string[] = [];
+    for (
+      let n: Element | null = el;
+      n && n !== document.documentElement;
+      n = n.parentElement
+    ) {
+      if (!n.parentElement || path.length >= 32) return;
+      path.unshift(
+        ":nth-child(" +
+          (Array.prototype.indexOf.call(n.parentElement.children, n) + 1) +
+          ")",
+      );
+    }
+    const style = getComputedStyle(el),
+      rect = el.getBoundingClientRect();
+    const detail = [
+      el.localName,
+      Math.round(rect.width) + "×" + Math.round(rect.height),
+      "width=" + style.width,
+      "max-width=" + style.maxWidth,
+      "overflow=" + style.overflow,
+      "white-space=" + style.whiteSpace,
+      "position=" + style.position,
+      "z-index=" + style.zIndex,
+      el.scrollWidth > el.clientWidth ? "内容宽 " + el.scrollWidth + "px" : "",
+      rect.right > innerWidth
+        ? "右侧越界 " + Math.ceil(rect.right - innerWidth) + "px"
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    layout.push({ selector: "html>" + path.join(">"), kind, detail });
+  }
   const hash = (s: string) => {
     let n = 0;
     for (const c of s) n = (Math.imul(31, n) + c.charCodeAt(0)) | 0;
@@ -153,8 +189,13 @@ export function inspect(
       !e.closest("[inert],[aria-hidden=true]") &&
       hit &&
       !hit.contains(e)
-    )
+    ) {
       issues.push("控件中心被遮挡 · " + label);
+      if (!ref) {
+        explain(e, "遮挡目标");
+        explain(hit, "遮挡层");
+      }
+    }
     const valueState =
       e instanceof HTMLInputElement && e.type !== "password"
         ? [e.checked, e.value.length]
@@ -194,17 +235,26 @@ export function inspect(
   const candidates = document.querySelectorAll<HTMLElement>(
     "button,label,p,span,td,th,h1,h2,h3,[role=dialog],dialog,img,div",
   );
+  let overflowTarget: HTMLElement | undefined;
   for (const el of [...candidates].slice(0, 2500)) {
     if (!visible(el)) continue;
     const r = el.getBoundingClientRect();
+    if (
+      w > innerWidth + 2 &&
+      !overflowTarget &&
+      r.right >= w - window.scrollX - 1
+    )
+      overflowTarget = el;
     if (
       el.matches("dialog,[role=dialog]") &&
       (r.left < 0 ||
         r.top < 0 ||
         r.right > innerWidth + 1 ||
         r.bottom > innerHeight + 1)
-    )
+    ) {
       issues.push("弹窗超出视口 · " + name(el));
+      explain(el, "弹窗越界");
+    }
     if (
       el instanceof HTMLImageElement &&
       el.complete &&
@@ -218,20 +268,45 @@ export function inspect(
         /hidden|clip/.test(s.overflowX) &&
         s.textOverflow !== "ellipsis" &&
         el.scrollWidth > el.clientWidth + 2
-      )
+      ) {
         issues.push("文字疑似截断 · " + name(el));
+        explain(el, "文字裁切");
+      }
     }
   }
+  if (overflowTarget && !overflowTarget.matches("dialog,[role=dialog]"))
+    explain(overflowTarget, "横向溢出候选");
+  const content = (document.body?.innerText || "").replace(/\s+/g, " ").trim();
+  const feedback = [
+    ...document.querySelectorAll<HTMLElement>(
+      "[role=status],[role=alert],[aria-live]:not([aria-live=off]),.toast,.ant-message-notice,.el-message,[role=dialog],dialog[open]",
+    ),
+  ]
+    .filter(visible)
+    .flatMap((el) => {
+      const text = el.innerText.replace(/\s+/g, " ").trim();
+      if (!text || (el.matches("dialog,[role=dialog]") && text.length > 100))
+        return [];
+      return [
+        text
+          .replace(
+            /https?:\/\/\S+|\S+@\S+|(?:token|password|authorization|cookie)\s*[:=].*/gi,
+            "[隐藏]",
+          )
+          .slice(0, 120),
+      ];
+    });
   return {
+    contentHash: hash(content),
+    feedback: [...new Set(feedback)].slice(-8),
+    layout,
     items,
     frames: [...document.querySelectorAll("iframe")].map((el, index) => ({
       index,
       origin: URL.parse(el.src)?.origin || "unknown",
       visible: visible(el),
     })),
-    textSample: (document.body?.innerText || "")
-      .replace(/\s+/g, " ")
-      .slice(0, 320),
+    textSample: content.slice(0, 320),
     issues: [...new Set(issues)].slice(0, 30),
     viewport: [innerWidth, innerHeight],
     scroll: [scrollX, scrollY],

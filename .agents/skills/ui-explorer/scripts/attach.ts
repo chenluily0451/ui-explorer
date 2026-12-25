@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { openSync, closeSync, existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Session } from "./browser.ts";
-import { scanFrame, actFrame } from "./frames.ts";
+import { collect, type Packet, type Message } from "./signals.ts";
+import { scanFrame, actFrame, cssEvidence } from "./frames.ts";
 import { dir } from "./browser.ts";
 import { setTimeout as wait } from "node:timers/promises";
 
@@ -157,24 +158,40 @@ async function serve() {
   const client = await page.context().newCDPSession(page);
   let resized = false;
   let closing = false;
-  const alerts = new Set<string>();
-  page.on("response", (response) => {
-    if (match(page.url()) && response.status() >= 400 && alerts.size < 25)
-      alerts.add(
-        "HTTP · " +
-          response.request().method() +
-          " " +
-          URL.parse(response.url())?.pathname +
-          " " +
-          response.status(),
-      );
-  });
-  page.on("pageerror", () => {
-    if (match(page.url())) alerts.add("Console · Page error");
-  });
+  let requestId = 0,
+    messageId = 0;
+  const packets: Packet[] = [],
+    messages: Message[] = [];
+  function network(method: string, url: string, status: string, kind: string) {
+    if (!match(page.url())) return;
+    packets.push({
+      requestId: ++requestId,
+      method,
+      url,
+      status,
+      api: ["fetch", "xhr"].includes(kind),
+    });
+    if (packets.length > 500) packets.shift();
+  }
+  page.on("response", (res) =>
+    network(
+      res.request().method(),
+      res.url(),
+      String(res.status()),
+      res.request().resourceType(),
+    ),
+  );
+  page.on("requestfailed", (req) =>
+    network(req.method(), req.url(), "failed", req.resourceType()),
+  );
+  function error() {
+    if (!match(page.url())) return;
+    messages.push({ id: ++messageId, type: "error" });
+    if (messages.length > 100) messages.shift();
+  }
+  page.on("pageerror", error);
   page.on("console", (m) => {
-    if (match(page.url()) && m.type() === "error")
-      alerts.add("Console · Error");
+    if (m.type() === "error") error();
   });
   async function disconnect() {
     if (closing) return;
@@ -195,8 +212,18 @@ async function serve() {
     if (page.isClosed() || !match(page.url()))
       throw Error("Attached page moved or closed");
     const s = { ...session, scopes };
-    if (op === "scan")
-      return { view: await scanFrame(s, page), alerts: [...alerts] };
+    if (op === "scan") {
+      const view = await scanFrame(s, page);
+      const observation = collect(
+        packets,
+        messages,
+        args[0] ? JSON.parse(args[0]) : undefined,
+      );
+      return { view, observation, styles: await cssEvidence(s, view, page) };
+    }
+    if (op === "cursor")
+      return { request: requestId, message: messageId, pending: [] };
+
     if (op === "shot" && /^step-\d{3}\.png$/.test(args[0])) {
       const bytes = await page.screenshot({ timeout: 5000, scale: "css" });
       if (!match(page.url())) throw Error("Target moved");

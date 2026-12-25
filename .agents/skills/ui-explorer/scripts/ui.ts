@@ -12,11 +12,19 @@ import {
   dir,
   cleanup,
   diagnostics,
+  eventCursor,
+  configureNetwork,
   shot,
 } from "./browser.ts";
 import { attach, request } from "./attach.ts";
 import type { View } from "./page.ts";
-import { frameScope } from "./frames.ts";
+import {
+  feedbackSignals,
+  describe,
+  simulation,
+  type Observation,
+} from "./signals.ts";
+import { frameScope, cssEvidence } from "./frames.ts";
 import { checkRecording, startClip, renderClips } from "./record.ts";
 import { save, parseIssue, type Run } from "./report.ts";
 import { Worker } from "node:worker_threads";
@@ -39,18 +47,52 @@ function label(item: NonNullable<Run["last"]>["items"][number]) {
 }
 async function observe(r: Run, action: string, force = false) {
   await wait(400);
-  const local = r.attached ? await request(r, "scan") : undefined;
-  const view: View = local?.view ?? (await scan(r));
+  const local = r.attached
+    ? await request(r, "scan", JSON.stringify(r.cursor ?? null))
+    : undefined;
+  let view: View = local?.view ?? (await scan(r));
   const previous = new Set(r.last?.items.map(label));
+  let observed: Observation = local?.observation ?? diagnostics(r, r.cursor);
+  // Poll pending requests within a bounded window; collect against the same
+  // cursor so a completed request is attributed only once.
+  if (!local) {
+    for (let i = 0; observed.pending && i < 3; i++) {
+      await wait(450);
+      observed = diagnostics(r, r.cursor);
+    }
+    if (observed.requests.length || observed.failures) view = await scan(r);
+  }
+  r.cursor = observed.cursor;
+  const feedback = view.feedback.filter((x) => !r.last?.feedback?.includes(x));
+  const changedText = r.last?.textSample !== view.textSample;
   const state = createHash("sha256")
     .update(JSON.stringify(view))
     .digest("hex")
     .slice(0, 12);
-  const alerts = [...view.issues, ...(local?.alerts ?? diagnostics(r))];
   const seen = r.steps.some((s) => s.state === state);
-  const fresh = alerts.filter(
-    (a) => !r.steps.some((s) => s.alerts.includes(a)),
-  );
+  const events = [
+    ...observed.alerts,
+    ...feedbackSignals(r.last?.feedback ?? [], view.feedback, observed),
+  ];
+  const alerts = [...view.issues, ...events];
+  const fresh = [
+    ...view.issues.filter((a) => !r.last?.issues.includes(a)),
+    ...events,
+  ];
+  const previousStyles = r.steps.at(-1)?.styles;
+  const sameLayout =
+    !force &&
+    previousStyles?.length &&
+    r.last &&
+    r.last.path === view.path &&
+    JSON.stringify(view.layout) === JSON.stringify(r.last.layout);
+  const styles: string[] =
+    local?.styles ??
+    (sameLayout
+      ? previousStyles
+      : view.layout.length
+        ? await cssEvidence(r, view)
+        : []);
   const capture =
     (force || fresh.length > 0 || !r.steps.length) &&
     r.steps.filter((s) => s.shot).length < 15;
@@ -67,10 +109,14 @@ async function observe(r: Run, action: string, force = false) {
     state,
     screen: view.viewport.join("×"),
     alerts,
+    events,
+    requests: observed.requests,
+    feedback,
+    styles,
+    network: r.simulation ? describe(r.simulation) : undefined,
     shot: file,
     clipped: view.truncated,
   });
-  const changedText = r.last?.textSample !== view.textSample;
   r.last = view;
   save(r);
   const controls = view.items.map(label);
@@ -91,6 +137,12 @@ async function observe(r: Run, action: string, force = false) {
     total: view.items.length,
     more: next.length > 35 || view.truncated,
     alerts: fresh,
+    requests: observed.requests,
+    feedback,
+    network: describe(r.simulation),
+    pending: observed.pending,
+    styles:
+      force || fresh.some((a) => view.issues.includes(a)) ? styles : undefined,
     shot: file && join(dir(r), file),
   });
 }
@@ -226,6 +278,12 @@ async function step(r: Run, op: string, ref = "", text = "") {
   }
   if (!r.last)
     throw Error("After sign-in return to the test origin and scan first");
+  if (op === "network") {
+    const next = simulation(ref, text);
+    configureNetwork(r, next);
+    save(r);
+    return observe(r, "网络条件 · " + describe(next));
+  }
   const item = r.last?.items.find((i) => i.id === ref);
   if (op === "resize") {
     if (
@@ -254,6 +312,8 @@ async function step(r: Run, op: string, ref = "", text = "") {
     )
       throw Error("Use single-line test text in a text/search field");
   }
+  if (["click", "type", "hover", "escape"].includes(op))
+    r.cursor = r.attached ? await request(r, "cursor") : eventCursor(r);
   const stop = r.recording ? await startClip(r) : undefined;
   let success = false;
   try {
@@ -343,7 +403,7 @@ async function main() {
   }
   if (!/^[a-f0-9-]{36}$/.test(id || ""))
     throw Error(
-      "Usage: doctor | demo | attach URL | open URL [--temporary] [--visible [--manual-login]|--record] | status RUN | frame RUN INDEX ORIGIN | frame RUN top | click|hover|type|scroll|resize|escape|scan|shot|list|issue|note|finish RUN_ID [target] [text]",
+      "Usage: doctor | demo | attach URL | open URL [--temporary] [--visible [--manual-login]|--record] | network RUN slow|offline|abort /path|reset | status RUN | frame RUN INDEX ORIGIN | frame RUN top | click|hover|type|scroll|resize|escape|scan|shot|list|issue|note|finish RUN_ID [target] [text]",
     );
   const path = join(dir({ id } as Run), "session.json");
   const lock = path + ".lock";

@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import type { Cursor } from "./signals.ts";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { dir, type Session } from "./browser.ts";
@@ -11,6 +13,11 @@ export type Step = {
   state: string;
   shot?: string;
   clipped: boolean;
+  requests?: string[];
+  feedback?: string[];
+  styles?: string[];
+  network?: string;
+  events?: string[];
 };
 export type Issue = {
   title: string;
@@ -30,6 +37,7 @@ export type Run = Session & {
   closed: boolean;
   issues?: Issue[];
   recording?: boolean;
+  cursor?: Cursor;
 };
 const categories = ["功能逻辑", "接口异常", "布局显示", "交互体验", "其他"];
 export function parseIssue(input: string, max: number): Issue {
@@ -111,6 +119,11 @@ const md = (s: string) =>
     .replace(/([\\\x60_*[\]()!|#])/g, "\\$1")
     .replace(/[\r\n]/g, " ");
 const css = readFileSync(new URL("./report.css", import.meta.url), "utf8");
+const gallery = readFileSync(
+  new URL("./gallery.js", import.meta.url),
+  "utf8",
+).replace(/\r\n/g, "\n");
+const scriptHash = createHash("sha256").update(gallery).digest("base64");
 export function save(r: Run, review = false) {
   const write = (file: string, data: string) =>
     writeFileSync(join(dir(r), file), data, { mode: 0o600 });
@@ -118,6 +131,15 @@ export function save(r: Run, review = false) {
   const steps = r.steps;
   const fresh = firstSignals(steps);
   const alerts = fresh.flat();
+  const evidence = (step: Step) => [
+    ...(step.network ? ["模拟条件 · " + step.network] : []),
+    ...(step.requests ?? []).map((x) => "请求 " + x),
+    ...(step.feedback ?? []).map((x) => "页面反馈 · " + x),
+    ...(step.styles ?? []).map((x) => "CSS · " + x),
+  ];
+  const details = (s: Step, i: number) => [
+    ...new Set([...fresh[i], ...(s.events ?? []), ...evidence(s)]),
+  ];
   const stats = [
     ["已确认问题", issues.length],
     ["不同状态", new Set(steps.map((s) => s.state)).size],
@@ -149,12 +171,12 @@ export function save(r: Run, review = false) {
   const time = (s: Step) =>
     new Date(s.at).toLocaleTimeString("zh-CN", { hour12: false });
   const limits =
-    "只覆盖本次探索的视口和主文档。原始信号按首次出现展示，不等同于确认的问题。" +
+    "只覆盖已探索的视口与页面。概览按信号去重，操作记录保留重复请求与异常。CSS 列出浏览器匹配的规则，接口与反馈按时间关联，均需复核。" +
     (steps.some((s) => s.clipped) ? " 部分页面采样被截断。" : "");
   const photo = (n: number) => {
     const s = steps[n - 1];
     if (!s.shot || !/^step-\d+\.png$/.test(s.shot)) return "";
-    return `<a class="shot" href="${s.shot}" target="_blank" rel="noopener"><img loading="lazy" src="${s.shot}" alt="查看第 ${n} 步截图"><span>第 ${n} 步 · ${e(s.screen)} ↗</span></a>`;
+    return `<button class="shot" type="button" data-step="${n}" data-action="${e(actionName(s.action))}" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="${s.shot}" alt="查看第 ${n} 步截图"><span>第 ${n} 步 · ${e(s.screen)}</span></button>`;
   };
   const route = (x: Issue) =>
     x.path ??
@@ -163,11 +185,19 @@ export function save(r: Run, review = false) {
       .map((n) => actionName(steps[n - 1].action));
   const signalsFor = (x: Issue) =>
     x.steps
-      .flatMap((n) => fresh[n - 1])
+      .flatMap((n) => details(steps[n - 1], n - 1))
       .filter((a) => {
-        const diagnostic = /^(HTTP|Console) · /.test(a);
+        const diagnostic =
+          /^(HTTP|Console|请求 |疑似重复请求|参数疑似|疑似反馈|待核查|页面反馈|模拟条件)/.test(
+            a,
+          );
         if (x.category === "接口异常") return diagnostic;
         if (x.category === "布局显示") return !diagnostic;
+        if (
+          a.startsWith("CSS · ") ||
+          /^(文字疑似截断|弹窗超出视口|控件中心被遮挡|页面横向溢出)/.test(a)
+        )
+          return false;
         return true;
       });
   const number = (i: number) => String(i + 1).padStart(2, "0");
@@ -181,7 +211,7 @@ export function save(r: Run, review = false) {
     .filter((g) => g.items.length);
   const log = (arr: string[]) => arr.map((a) => `<p>${e(a)}</p>`).join("");
   const card = (x: Issue, i: number) => {
-    const signals = signalsFor(x);
+    const signals = [...new Set(signalsFor(x))];
     const photos = x.steps.filter((n) => steps[n - 1].shot);
     const video =
       x.video && /^issue-\d+\.webm$/.test(x.video) ? x.video : undefined;
@@ -201,17 +231,24 @@ export function save(r: Run, review = false) {
   </article>`;
   };
   const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'sha256-${scriptHash}'">
 <title>UI Explorer · ${e(r.origin)}</title><style>${css}</style></head><body id="start">
-<header><div class="top"><strong>UI EXPLORER</strong><span>${status}</span></div>
+<header tabindex="-1"><div class="top"><strong>UI EXPLORER</strong><span>${status}</span></div>
 <h1>页面验收报告</h1><p>${e(r.origin)}　·　${new Date(r.started).toLocaleString("zh-CN")}　·　${e(r.id.slice(0, 8))}</p>
 <div class="stats">${stats.map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join("")}</div></header>
 <nav>${group.map(({ name, items }) => `<a href="#cat-${categories.indexOf(name)}">${name}　${items.length}</a>`).join("")}<a href="#evidence">原始记录 ↓</a></nav>
-${group.map(({ name, items }) => `<section id="cat-${categories.indexOf(name)}"><h2>${name} <a href="#start">返回顶部 ↑</a></h2>${items.map(({ x, i }) => card(x, i)).join("")}</section>`).join("")}
+${group.map(({ name, items }) => `<section id="cat-${categories.indexOf(name)}"><h2>${name}</h2>${items.map(({ x, i }) => card(x, i)).join("")}</section>`).join("")}
 ${!issues.length ? "<p>尚未登记结构化问题。请查看验收记录和待核查信号。</p>" : ""}
 <section id="evidence"><h2>验收记录</h2><div class="notes">${log(r.notes)}<small>${limits}</small></div>
 <details><summary>原始信号 · ${alerts.length} 条</summary>${fresh.map((arr, i) => (arr.length ? `<aside>第 ${i + 1} 步 · ${e(actionName(steps[i].action))}${log(arr)}</aside>` : "")).join("")}</details>
-<details><summary>完整操作记录 · ${steps.length} 步</summary>${steps.map((s, i) => `<div class="entry"><small>#${i + 1}　${time(s)}　${e(s.screen)}</small><p>${e(actionName(s.action))}</p>${fresh[i].length ? `<aside>${log(fresh[i])}</aside>` : ""}${photo(i + 1)}</div>`).join("")}</details></section></body></html>`;
+<details><summary>完整操作记录 · ${steps.length} 步</summary>${steps.map((s, i) => `<div class="entry"><small>#${i + 1}　${time(s)}　${e(s.screen)}</small><p>${e(actionName(s.action))}</p>${details(s, i).length ? `<aside>${log(details(s, i))}</aside>` : ""}${photo(i + 1)}</div>`).join("")}</details></section>
+<button type="button" class="back-top" title="返回顶部" aria-label="返回顶部" hidden>↑<span>返回顶部</span></button>
+<dialog id="gallery" aria-label="验收截图">
+  <div class="bar"><strong>截图预览</strong><span class="count"></span><span class="hint">左右滑动或按 ← → 切换　Esc 关闭</span><button type="button" class="dismiss" aria-label="关闭预览" autofocus>×</button></div>
+  <div class="slides" tabindex="0" aria-label="按步骤顺序浏览截图"></div>
+  <div class="bar"><button type="button" class="prev" aria-label="上一张">←</button><output aria-live="polite"></output><button type="button" class="next" aria-label="下一张">→</button></div>
+</dialog>
+<script>${gallery}</script></body></html>`;
   write(prefix + ".html", html);
   write(
     prefix + ".md",
@@ -227,7 +264,7 @@ ${!issues.length ? "<p>尚未登记结构化问题。请查看验收记录和待
             "**实际表现**　" + md(x.actual),
             "**预期表现**　" + md(x.expected),
             "**复现路径**　" + route(x).map(md).join(" → "),
-            ...signalsFor(x).map(md),
+            ...[...new Set(signalsFor(x))].map(md),
             x.steps
               .map((n) =>
                 steps[n - 1].shot
@@ -246,7 +283,7 @@ ${!issues.length ? "<p>尚未登记结构化问题。请查看验收记录和待
       "## 完整操作记录",
       ...steps.map(
         (s, i) =>
-          `${i + 1}. ${md(actionName(s.action))} · ${md(s.screen)} ${fresh[i].map(md).join(" / ")}` +
+          `${i + 1}. ${md(actionName(s.action))} · ${md(s.screen)} ${details(s, i).map(md).join(" / ")}` +
           (s.shot ? `\n\n   ![截图](${s.shot})` : ""),
       ),
     ].join("\n\n"),

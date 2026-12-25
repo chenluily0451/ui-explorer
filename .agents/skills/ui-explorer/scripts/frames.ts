@@ -204,3 +204,94 @@ export async function actFrame(
     }
   });
 }
+
+// Only query generated ordinal paths within the frame that was just inspected.
+// CDP line numbers refer to the stylesheets delivered to the browser.
+export async function cssEvidence(s: Session, view: View, attached?: Page) {
+  const targets = view.layout.slice(0, 5);
+  if (!targets.length) return [];
+  const fallback = targets.map((t) => t.kind + " · " + t.detail);
+  try {
+    return await withFrame(s, attached, async (page, frame) => {
+      const cdp = await page
+        .context()
+        .newCDPSession(frame === page.mainFrame() ? page : frame);
+      try {
+        const sheets = new Map<string, string>();
+        cdp.on("CSS.styleSheetAdded", ({ header: h }) => {
+          const file = URL.parse(h.sourceURL)?.pathname.split("/").pop();
+          sheets.set(
+            h.styleSheetId,
+            h.isInline ? "内嵌样式" : file?.slice(-90) || "动态样式",
+          );
+        });
+        await cdp.send("DOM.enable");
+        await cdp.send("CSS.enable");
+        const { root } = await cdp.send("DOM.getDocument", { depth: 0 });
+        const output = [...fallback];
+        for (const [i, t] of targets.entries()) {
+          if (!/^html(>:nth-child\(\d+\)){1,32}$/.test(t.selector)) continue;
+          const { nodeId } = await cdp.send("DOM.querySelector", {
+            nodeId: root.nodeId,
+            selector: t.selector,
+          });
+          if (!nodeId) continue;
+          const { matchedCSSRules = [], inlineStyle } = await cdp.send(
+            "CSS.getMatchedStylesForNode",
+            { nodeId },
+          );
+          const rules: string[] = [];
+          function values(style: NonNullable<typeof inlineStyle>) {
+            return style.cssProperties
+              .filter(
+                (p) =>
+                  !p.disabled &&
+                  !p.implicit &&
+                  !!p.range &&
+                  p.parsedOk !== false &&
+                  /^(?:width|max-width|min-width|overflow(?:-x|-y)?|white-space|position|z-index|left|right|inset|transform)$/.test(
+                    p.name,
+                  ) &&
+                  !/(?:url\(|[{}])/i.test(p.value),
+              )
+              .map((p) => p.name + ":" + p.value.slice(0, 50))
+              .slice(0, 6)
+              .join("; ");
+          }
+          if (inlineStyle && values(inlineStyle))
+            rules.push("行内样式 " + values(inlineStyle));
+          for (const { rule } of matchedCSSRules.reverse()) {
+            const range =
+              rule.selectorList.selectors[0]?.range ?? rule.style.range;
+            const v = values(rule.style);
+            if (
+              !range ||
+              !v ||
+              !rule.styleSheetId ||
+              rule.origin === "user-agent" ||
+              rule.media?.some((m) => m.mediaList?.every((x) => !x.active))
+            )
+              continue;
+            rules.push(
+              (sheets.get(rule.styleSheetId) || "动态样式") +
+                ":" +
+                (range.startLine + 1) +
+                " " +
+                rule.selectorList.text.slice(0, 72) +
+                " { " +
+                v +
+                " }",
+            );
+            if (rules.length >= 3) break;
+          }
+          if (rules.length) output[i] += " · 匹配 " + rules.join(" / ");
+        }
+        return output;
+      } finally {
+        await cdp.detach().catch(() => {});
+      }
+    });
+  } catch {
+    return fallback;
+  }
+}

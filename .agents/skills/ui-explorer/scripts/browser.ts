@@ -1,3 +1,9 @@
+import {
+  collect,
+  type Cursor,
+  type Simulation,
+  type Packet,
+} from "./signals.ts";
 import { spawn, spawnSync } from "node:child_process";
 import {
   persistentProfile,
@@ -35,6 +41,8 @@ export type Session = {
   persistent?: boolean;
   loginPath?: string;
   scopes?: FrameScope[];
+  simulation?: Simulation;
+  viewportOverride?: string;
   id: string;
   origin: string;
   endpoint: string;
@@ -140,7 +148,8 @@ export async function launch(s: Session, url: string, visible: boolean) {
   s.page = matches[0].id;
   if (evaluate(s, "() => location.href") !== marker)
     throw Error("Shared tab mismatch");
-  diagnostics(s);
+  dev(s, "list_network_requests", String(s.page));
+  dev(s, "list_console_messages", String(s.page));
   python(
     s,
     `switch_tab("${s.tab}",activate=True)\ngoto_url(${JSON.stringify(url)})`,
@@ -150,34 +159,78 @@ export async function scan(s: Session): Promise<View> {
   if (s.scopes?.length) return scanFrame(s);
   return evaluate(s, `() => (${inspect})(${JSON.stringify(s.origin)})`);
 }
-export function diagnostics(s: Session): string[] {
-  const c =
-    dev(s, "list_console_messages", String(s.page)).consoleMessages ?? [];
-  const n =
-    dev(s, "list_network_requests", String(s.page)).networkRequests ?? [];
-  return [
-    ...new Set<string>([
-      ...c
-        .filter((m: any) => ["error", "exception", "assert"].includes(m.type))
-        .map(
-          (m: any) =>
-            "Console · " +
-            String(m.text)
-              .replace(/https?:\/\/\S+/g, "[URL]")
-              .replace(
-                /(token|cookie|authorization|password)[\s:=]+.*/gi,
-                "[redacted]",
-              )
-              .slice(0, 150),
-        ),
-      ...n
-        .filter((r: any) => /^[45]\d\d|ERR_|failed/i.test(String(r.status)))
-        .map(
-          (r: any) =>
-            `HTTP · ${r.method} ${URL.parse(r.url)?.pathname || "/"} ${r.status}`,
-        ),
-    ]),
-  ].slice(-25);
+export function eventCursor(s: Session): Cursor {
+  const page = String(s.page);
+  const messages = dev(s, "list_console_messages", page).consoleMessages ?? [];
+  const packets: Packet[] =
+    dev(s, "list_network_requests", page).networkRequests ?? [];
+  // Do not pair a background request already in flight with the next click.
+  return {
+    request: packets.reduce((n, p) => Math.max(n, p.requestId), 0),
+    message: messages.reduce(
+      (n: number, m: { id: number }) => Math.max(n, m.id),
+      0,
+    ),
+    pending: [],
+  };
+}
+export function diagnostics(s: Session, last?: Cursor) {
+  const page = String(s.page);
+  const messages =
+    dev(s, "list_console_messages", page, "--includeStackTraces")
+      .consoleMessages ?? [];
+  const packets: Packet[] =
+    dev(s, "list_network_requests", page).networkRequests ?? [];
+  const api =
+    dev(
+      s,
+      "list_network_requests",
+      page,
+      "--resourceTypes=xhr",
+      "--resourceTypes=fetch",
+    ).networkRequests ?? [];
+  const ids = new Set(api.map((x: Packet) => x.requestId));
+  return collect(
+    packets.map((p) => ({ ...p, api: ids.has(p.requestId) })),
+    messages,
+    last,
+  );
+}
+function emulate(s: Session, sim?: Simulation) {
+  const condition =
+    sim?.mode === "slow" ? "Slow 3G" : sim?.mode === "offline" ? "Offline" : "";
+  dev(
+    s,
+    "emulate",
+    String(s.page),
+    ...(s.viewportOverride ? ["--viewport=" + s.viewportOverride] : []),
+    ...(condition ? ["--networkConditions=" + condition] : []),
+  );
+}
+export function configureNetwork(s: Session, next?: Simulation) {
+  if (s.attached || s.persistent !== false || s.scopes?.length)
+    throw Error("Network simulation requires --temporary in the main frame");
+  if (evaluate(s, "() => location.origin") !== s.origin)
+    throw Error("Outside test origin");
+  if (s.simulation && next)
+    throw Error("Reset the previous network simulation first");
+  if (next?.mode === "abort")
+    dev(
+      s,
+      "mock_network",
+      String(s.page),
+      "--route=" + s.origin + next.path,
+      "--abort",
+    );
+  else if (s.simulation?.mode === "abort")
+    dev(
+      s,
+      "remove_network_mock",
+      String(s.page),
+      "--route=" + s.origin + s.simulation.path,
+    );
+  else emulate(s, next);
+  s.simulation = next;
 }
 export function shot(s: Session, file: string) {
   if (evaluate(s, "() => location.origin") !== s.origin)
@@ -198,7 +251,8 @@ export async function act(s: Session, op: string, ref: string, text: string) {
   if (op === "resize") {
     if (evaluate(s, "() => location.origin") !== s.origin)
       throw Error("Outside test origin");
-    dev(s, "emulate", String(s.page), "--viewport=" + ref + "x" + text + "x1");
+    s.viewportOverride = ref + "x" + text + "x1";
+    emulate(s, s.simulation);
     return;
   }
   if (op === "escape") steps.push('press_key("Escape")');
