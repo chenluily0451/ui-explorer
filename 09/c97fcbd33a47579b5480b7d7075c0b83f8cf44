@@ -1,0 +1,23 @@
+install.mjs
+  s_415338e42bb5de::t_555b431febe6d6 1-207
+README.md
+  s_415338e42bb5de::t_555b431febe6d6 9,11,14,17,19-22,24,26-30,32,34-35,38-42,45,47,50-55,59-61,63,87-93
+tests/install.test.ts
+  s_415338e42bb5de::t_555b431febe6d6 1-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "09c97fcbd33a47579b5480b7d7075c0b83f8cf44",
+  "prompts": {},
+  "sessions": {
+    "s_415338e42bb5de": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22bba-fd76-7360-beef-ab7027d2357d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
