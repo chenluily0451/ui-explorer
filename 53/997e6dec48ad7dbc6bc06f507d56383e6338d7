@@ -1,0 +1,21 @@
+.agents/skills/ui-explorer/scripts/browser.ts
+  s_415338e42bb5de::t_9e80e03d0e0455 114-115,128
+tests/profile.test.ts
+  s_415338e42bb5de::t_9e80e03d0e0455 28,38-39,43,65-72,101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "53997e6dec48ad7dbc6bc06f507d56383e6338d7",
+  "prompts": {},
+  "sessions": {
+    "s_415338e42bb5de": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22bba-fd76-7360-beef-ab7027d2357d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
