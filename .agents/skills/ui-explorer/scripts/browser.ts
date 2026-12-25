@@ -111,6 +111,8 @@ function evaluate(s: Session, body: string) {
   return JSON.parse(json[1]);
 }
 export async function launch(s: Session, url: string, visible: boolean) {
+  // The login fixture exercises --visible --manual-login without showing a window.
+  const headless = !visible || process.env.UI_EXPLORER_TEST_HEADLESS === "1";
   const profile = s.persistent ? persistentProfile : join(dir(s), "profile");
   const connection = await startChrome(profile, () =>
     spawn(
@@ -123,7 +125,7 @@ export async function launch(s: Session, url: string, visible: boolean) {
         "--no-default-browser-check",
         "--disable-background-networking",
         "--window-size=1366,860",
-        ...(visible ? [] : ["--headless"]),
+        ...(headless ? ["--headless"] : []),
         "about:blank",
       ],
       { detached: true, stdio: "ignore" },

@@ -25,6 +25,7 @@ test(
   async (t) => {
     const name = "test-" + randomUUID();
     const home = join(homedir(), ".ui-explorer", name);
+    let waitingAgent = "";
     const server = createServer((req, res) => {
       const signed = req.headers.cookie?.includes("demo=on");
       if (req.url === "/init")
@@ -34,10 +35,12 @@ test(
         res.writeHead(302, { Location: "/waiting" });
         return res.end();
       }
-      if (req.url === "/waiting")
+      if (req.url === "/waiting") {
+        waitingAgent = req.headers["user-agent"] ?? "";
         return res.end(
           '<script>setTimeout(() => location.replace("/app?done"), 2500)</script>',
         );
+      }
       res.end(
         "<body><script>" +
           (req.url === "/init" ? 'localStorage.setItem("test","ok");' : "") +
@@ -59,7 +62,14 @@ test(
       const { stdout } = await promisify(execFile)(
         process.execPath,
         [".agents/skills/ui-explorer/scripts/ui.ts", ...args],
-        { env: { ...process.env, UI_EXPLORER_PROFILE: name }, timeout: 60000 },
+        {
+          env: {
+            ...process.env,
+            UI_EXPLORER_PROFILE: name,
+            UI_EXPLORER_TEST_HEADLESS: "1",
+          },
+          timeout: 60000,
+        },
       );
       return stdout && JSON.parse(stdout);
     }
@@ -88,6 +98,7 @@ test(
       "--manual-login",
     );
     try {
+      assert.match(waitingAgent, /HeadlessChrome\//);
       assert.equal(next.waitingForLogin, false);
       assert.equal((await cli("status", next.id)).waitingForLogin, false);
       assert.equal((await cli("scan", next.id)).text, "returning");
