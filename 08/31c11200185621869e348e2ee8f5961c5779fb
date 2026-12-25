@@ -1,0 +1,66 @@
+.agents/skills/ui-explorer/scripts/report.css
+  s_415338e42bb5de::t_c97c16cf215707 338-339,395-416,420-423,425-426,428-431,451
+  s_415338e42bb5de::t_0cdbf83af9bb84 317-330,334-337,340-371,373-385,387-388,391-392,394,432-443,445-450,452-466,468-469,471-472,474-475,477-478
+  s_415338e42bb5de::t_e07bf214800aa6 50,100-130
+  s_415338e42bb5de::t_788bc9c123c986 331-333,417-419,424,427
+  s_415338e42bb5de::t_3e5b13b5f61347 372,386,389-390,393,444,467,470,473,476
+.agents/skills/ui-explorer/SKILL.md
+  s_415338e42bb5de::t_409b1cefcb926e 19-24
+.agents/skills/ui-explorer/scripts/report.ts
+  s_415338e42bb5de::t_e07bf214800aa6 236,240,245
+  s_415338e42bb5de::t_4996b4eb1c02a3 2,16-20,40,122-126,134-142,174,179,188,190-193,214,244,286
+  s_415338e42bb5de::t_751b68f5a3197a 196-200,267
+  s_415338e42bb5de::t_76bda76a62a44c 1,234,246-251
+.agents/skills/ui-explorer/scripts/attach.ts
+  s_415338e42bb5de::t_4996b4eb1c02a3 8-9,161-192,194,215-226
+.agents/skills/ui-explorer/references/commands.md
+  s_415338e42bb5de::t_409b1cefcb926e 17-20,35-40
+.agents/skills/ui-explorer/scripts/ui.ts
+  s_415338e42bb5de::t_4996b4eb1c02a3 16,21-27,50-53,55-67,73-81,89,112-116,140-142,144-145,281-286,315,406
+  s_415338e42bb5de::t_751b68f5a3197a 15,82-88,90-95,143,316
+tests/signals.test.ts
+  s_415338e42bb5de::t_707b252a3674c3 8-10,13-18,21-29,31,38-39,43,47-48,51-52,60-67,69,75-77,80-84,86,88,90,94-95,97,99-102,106-109,113-114,116,119,128,139,142,147
+  s_415338e42bb5de::t_5aba2b515d0033 1-7,11-12,19-20,30,32-37,40-42,44-46,49-50,53-59,68,70-74,78-79,85,87,89,91-93,96,98,103-105,110-112,115,117-118,120-127,129-138,140-141,143-146,148-149
+README.md
+  s_415338e42bb5de::t_409b1cefcb926e 168-171,173-193
+  s_415338e42bb5de::t_ba4b9c422e68b0 3,11,91-96,172,196-203,205,207,209-211,219
+.agents/skills/ui-explorer/scripts/browser.ts
+  s_415338e42bb5de::t_b41c75a0f41105 45,209
+  s_415338e42bb5de::t_4996b4eb1c02a3 1-6,44,151-152,177-208,210-233,254-255
+  s_415338e42bb5de::t_751b68f5a3197a 162-176
+.agents/skills/ui-explorer/scripts/page.ts
+  s_415338e42bb5de::t_751b68f5a3197a 238,242-247,277-278
+  s_415338e42bb5de::t_4996b4eb1c02a3 74-88,90-108,192,194-197,254,256-257,271,273-274,279-298,300-301,309
+  s_415338e42bb5de::t_c3463f84861ab2 302
+  s_415338e42bb5de::t_397e3f6044cebd 89,109,198
+.agents/skills/ui-explorer/scripts/signals.ts
+  s_415338e42bb5de::t_4996b4eb1c02a3 1-32,34-85,87-115,117-128,130-131
+  s_415338e42bb5de::t_751b68f5a3197a 86,129
+  s_415338e42bb5de::t_b41c75a0f41105 33,116,132
+.agents/skills/ui-explorer/scripts/gallery.js
+  s_415338e42bb5de::t_0cdbf83af9bb84 1-2,16-38,40-41,43-44,46-59,61-70,72-76,78-88,90-95
+  s_415338e42bb5de::t_e07bf214800aa6 3-15
+  s_415338e42bb5de::t_60160bfba07133 39,42,45,60,71,77,89
+.agents/skills/ui-explorer/scripts/frames.ts
+  s_415338e42bb5de::t_4996b4eb1c02a3 210-249,251-291,293-296
+  s_415338e42bb5de::t_c3463f84861ab2 207-209,292,297
+  s_415338e42bb5de::t_751b68f5a3197a 250
+tests/profile.test.ts
+  s_415338e42bb5de::t_e6ff79db76ba0a 69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0831c11200185621869e348e2ee8f5961c5779fb",
+  "prompts": {},
+  "sessions": {
+    "s_415338e42bb5de": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22bba-fd76-7360-beef-ab7027d2357d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
