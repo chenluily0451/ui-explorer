@@ -1,0 +1,51 @@
+README.md
+  s_415338e42bb5de::t_5fa5d5e22c06ab 11,125,127,129,131-134,137-139,141,145,151,170-171,206,219-254,294-296,298-305,335
+tests/evidence.test.ts
+  s_415338e42bb5de::t_3f48877e67d3e4 31-34,38-41,44-47
+.agents/skills/ui-explorer/SKILL.md
+  s_415338e42bb5de::t_c2c292d6b4c397 12,18
+.agents/skills/ui-explorer/scripts/native.ts
+  s_415338e42bb5de::t_eaf3aec8a754ff 14,16-20,27-28,30,32-33,35,43
+  s_415338e42bb5de::t_c022919c52cdd2 88-91
+.agents/skills/ui-explorer/scripts/browser.ts
+  s_415338e42bb5de::t_c2c292d6b4c397 41
+.agents/skills/ui-explorer/scripts/explore.ts
+  s_415338e42bb5de::t_eaf3aec8a754ff 144,147-149,151,155-162
+  s_415338e42bb5de::t_c533c1f87e446c 119,152,154,165,167,173-180
+.agents/skills/ui-explorer/scripts/ui.ts
+  s_415338e42bb5de::t_eaf3aec8a754ff 59,258,382-386,448-449,451,454-456
+  s_415338e42bb5de::t_3f48877e67d3e4 43,135-136,149-150,165,176
+  s_415338e42bb5de::t_2c4028699602c8 79,84-89
+.agents/skills/ui-explorer/scripts/evidence.ts
+  s_415338e42bb5de::t_3f48877e67d3e4 1-2,13-15,22,53-61
+.agents/skills/ui-explorer/scripts/report.ts
+  s_415338e42bb5de::t_3f48877e67d3e4 1,17-18,191,198,245,283-291,310-311,344,361
+tests/native.test.ts
+  s_415338e42bb5de::t_b1f06f5c3c1c50 69-91,94-107,109-113,117-122
+  s_415338e42bb5de::t_c2c292d6b4c397 92-93
+  s_415338e42bb5de::t_e4730bc86ed006 108,114-116
+.agents/skills/ui-explorer/references/commands.md
+  s_415338e42bb5de::t_c2c292d6b4c397 11,44,74
+.agents/skills/ui-explorer/scripts/page.ts
+  s_415338e42bb5de::t_eaf3aec8a754ff 9-10,302-304,364-366,379-400,402,408-411,413-420,425-430,455-509,565-567
+  s_415338e42bb5de::t_3f48877e67d3e4 401,403-407,412
+  s_415338e42bb5de::t_69021ac7da18a5 536-564,568
+tests/deep.test.ts
+  s_415338e42bb5de::t_62cd9ae711d02a 154-183
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3fa6459ff57dc2a2f28f2b718be90391654fcc0e",
+  "prompts": {},
+  "sessions": {
+    "s_415338e42bb5de": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22bba-fd76-7360-beef-ab7027d2357d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
