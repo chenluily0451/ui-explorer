@@ -1,0 +1,19 @@
+README.md
+  s_415338e42bb5de::t_b6257f35e5a9b1 3,5,7-11,14-15,21-23,25,27,29,31,33,35-39,41-42,44-54,56,58,60,63,66-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9d492ec55830a82fa2ab139415ef7c6a03270af8",
+  "prompts": {},
+  "sessions": {
+    "s_415338e42bb5de": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22bba-fd76-7360-beef-ab7027d2357d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
