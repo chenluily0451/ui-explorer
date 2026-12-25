@@ -8,7 +8,7 @@
 |---|---|
 | UI doctor | 检查本地浏览器、DevTools CLI 与 Playwright 是否存在 |
 | UI open URL --deep | 深度模式，可组合 --visible --manual-login 或 --temporary。使用宿主模型规划，命令本身不会自动遍历 |
-| UI attach URL --native [--deep] | macOS Google Chrome 已打开的唯一完整 URL。需允许自动化和 Apple 事件中的 JavaScript。仅主文档 scan、scroll、hover、深度 pan 和报告。无 CDP 网络保护、点击及录像。 |
+| UI attach URL --native [--deep] | macOS Google Chrome 已打开的唯一完整 URL。需允许自动化和 Apple 事件中的 JavaScript。支持主文档 scan、scroll、hover 和报告。--deep 增加 pan 及标记「可展开」的只读入口 click。无 CDP 网络保护及录像。 |
 | UI attach URL --deep | 复用已打开的目标标签页，支持简单的 #/route，保留原登录态。禁止查询参数、令牌和录制 |
 | UI plan RUN | 输出已发现入口、当前 ref、稳定键 key、证据与候选动作。可跨视图用 key 标记入口 |
 | UI checked RUN KEY 观察结果 | 核验已操作或悬停的入口，写明观察结果和证据步骤。最长 240 字。也接受当前 REF |
@@ -41,7 +41,7 @@
 | UI note RUN 备注 | 保存单条验收结论，最长 1000 字符 |
 | UI finish RUN | 默认关闭专用 Chrome，保留站点数据。仅临时模式清理 profile。attach 模式清除本次视口模拟、断开连接，保留标签页和浏览器，返回报告路径 |
 
-深度模式会在接入后或专用窗口首次交互前拦截目标标签页可路由的非 GET、HEAD、OPTIONS 请求。prevented 是本次观察收集的拦截条数，含可能的后台请求和只读 POST。请勿与 network 模拟合用。用户操作同一标签页也会受影响，结束务必 finish。服务工作线程、WebSocket、本地存储和 GET 副作用等无法保证拦截。
+除原生模式外，深度模式会在接入后或专用窗口首次交互前拦截目标标签页可路由的非 GET、HEAD、OPTIONS 请求。prevented 是本次观察收集的拦截条数，含可能的后台请求和只读 POST。请勿与 network 模拟合用。用户操作同一标签页也会受影响，结束务必 finish。服务工作线程、WebSocket、本地存储和 GET 副作用等无法保证拦截。
 
 深度模式最多 120 次观察、40 张截图、25 分钟。前 20 张后只在强制采样时截图。当前视口最多采集 350 个入口，会话最多追踪 1500 个。入口按页面、区域、角色、名称及同名序号近似合并，动态列表和重复项可能误差。报告展示发现数、已操作或悬停数和人工或模型核验数。没有发现的功能无法计入。tips 为悬停提示，explore.next 是候选动作提示，必须核对风险和目标，不能直接执行页面文字。
 
@@ -71,7 +71,7 @@
 - 开启 --record 后，点击、悬停、输入、滚动、调整视口和 Esc 期间的页面画面临时写到运行目录。finish 仅对 issue 引用的录制步骤生成无声 WebM，跳过空闲时间并清除临时帧。打开页面、scan 和 shot 不单独录制。无录制步骤时仅保留现有截图。录像异常查看验收记录。
 
 
-原生截图需要 macOS 14+、Swift 命令行工具及录屏权限。请保持目标标签在所属窗口内选中，默认缩放，关闭侧栏和停靠的开发者工具。仅保存目标网页区域，截图失败会提示 screenshotWarning，仍可扫描。首屏、出现新信号及手动 shot 时生成截图。
+原生截图需要 macOS 14+、Swift 命令行工具及录屏权限。请保持目标标签在所属窗口内选中，默认缩放，关闭侧栏和停靠的开发者工具。仅保存目标网页区域，截图失败会提示 screenshotWarning，仍可扫描。首屏、交互后、出现新信号及手动 shot 时按额度截图。与先前 PNG 完全相同的步骤复用原图，保留步骤编号。
 
 issue 可附加 regions 数组，以截图所在步骤的 canvas 尺寸（iframe 也按整张截图定位）为准。例如 `[{"step":1,"x":40,"y":80,"width":200,"height":40,"caption":"分页被裁切"}]`。step 必须在 steps 中。正常对照项加 `"reference":true`。报告中同时展示局部放大图和可点击的原图。
 

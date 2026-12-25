@@ -116,6 +116,7 @@ export function outcome(b: Branch) {
 }
 export function queue(plan: Exploration, view: View, native = false) {
   const index = new Map(plan.branches.map((b) => [b.key, b]));
+  const variants = new Map<string, number>();
   return view.items
     .flatMap((i) => {
       const b = index.get(i.key!);
@@ -140,27 +141,43 @@ export function queue(plan: Exploration, view: View, native = false) {
                 /^(DIV|SPAN|BUTTON|IMG|I|SVG)$/.test(i.label))
             ? "hover"
             : "click";
-      if (native && op === "click") return [];
+      if (native && op === "click" && !i.nativeClick) return [];
       if (op === "pan" && i.position && i.position[0] >= i.position[1])
         return [];
+      const family = JSON.stringify([!!i.overlay, op, i.role, i.label]);
+      const repeat = variants.get(family) || 0;
+      variants.set(family, repeat + 1);
       const weight =
-        i.role === "tab" ||
-        /配置|设置|高级|更多|编辑|setting|config|edit|more/i.test(i.label)
-          ? 4
-          : i.role === "region"
+        native && i.nativeClick
+          ? /^filter$/i.test(i.label)
             ? 3
-            : i.role === "scrollbox"
-              ? 2
-              : 1;
+            : 5
+          : i.role === "tab" ||
+              /配置|设置|高级|更多|编辑|setting|config|edit|more/i.test(i.label)
+            ? 4
+            : i.role === "region"
+              ? 3
+              : i.role === "scrollbox"
+                ? 2
+                : 1;
       return [
         {
+          overlay: Number(!!i.overlay),
           weight,
+          repeat,
           first: b.first,
           entry: [op, i.id, i.group, i.label].join(" "),
         },
       ];
     })
-    .sort((a, b) => b.first - a.first || b.weight - a.weight)
+    .sort(
+      (a, b) =>
+        b.overlay - a.overlay ||
+        Number(a.repeat > 0) - Number(b.repeat > 0) ||
+        b.first - a.first ||
+        b.weight - a.weight ||
+        a.repeat - b.repeat,
+    )
     .map((n) => n.entry);
 }
 export function coverage(plan: Exploration) {

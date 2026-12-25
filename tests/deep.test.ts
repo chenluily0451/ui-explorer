@@ -151,3 +151,33 @@ test(
     assert.match(readFileSync(report, "utf8"), /深度模式已拦截 POST/);
   },
 );
+
+test("native plan diversifies repeated items and prioritizes new child entries", () => {
+  const plan: Exploration = { branches: [] };
+  const view = {
+    items: ["filter", "filter", "筛选器", "发布"].map((label, n) => ({
+      key: String(n),
+      id: String(n),
+      role: "button",
+      group: "A",
+      label,
+      nativeClick: n !== 3,
+    })),
+  } as unknown as View;
+  discover(plan, view, 1);
+  assert.deepEqual(
+    queue(plan, view, true).map((s) => s.split(" ")[1]),
+    ["2", "0", "1"],
+  );
+  view.items.push({
+    ...view.items[0],
+    key: "4",
+    id: "4",
+    label: "其他设置",
+    role: "summary",
+  });
+  discover(plan, view, 2, view.items[2], "click");
+  assert.match(queue(plan, view, true)[0], /^click 4 /);
+  view.items[1].overlay = true;
+  assert.match(queue(plan, view, true)[0], /^click 1 /);
+});

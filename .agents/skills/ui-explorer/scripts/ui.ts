@@ -40,6 +40,7 @@ import {
   startClip,
   finishEvidence,
   captureEvidence,
+  shotCount,
   validateEvidence,
 } from "./evidence.ts";
 import { save, parseIssue, type Run } from "./report.ts";
@@ -55,6 +56,7 @@ function label(item: NonNullable<Run["last"]>["items"][number]) {
     item.state,
     item.group && "[" + item.group + "]",
     item.position?.join("/"),
+    item.nativeClick ? "可展开" : "",
     item.hoverOnly ? "仅悬停" : "",
     item.readonly ? "只读" : "",
     item.valueState[0] ? "已选" : "",
@@ -74,11 +76,17 @@ async function observe(
   op?: string,
 ) {
   await wait(400);
-  const local = r.native
+  let local = r.native
     ? native(r, "scan")
     : r.attached
       ? await request(r, "scan", JSON.stringify(r.cursor ?? null))
       : undefined;
+  // Popovers are sometimes mounted before their interactive children.
+  // Re-observe after animation without replaying the click.
+  if (r.native && op === "click") {
+    await wait(350);
+    local = native(r, "scan");
+  }
   let view: View = local?.view ?? (await scan(r));
   const previous = new Set(r.last?.items.map(label));
   let observed: Observation = local?.observation ?? diagnostics(r, r.cursor);
@@ -124,13 +132,8 @@ async function observe(
       : view.layout.length
         ? await cssEvidence(r, view)
         : []);
-  const { file, canvas, screenshotWarning } = await captureEvidence(
-    r,
-    view,
-    force,
-    fresh.length > 0,
-    op,
-  );
+  const { file, canvas, screenshotWarning, digest, reused } =
+    await captureEvidence(r, view, force, fresh.length > 0, op);
   r.steps.push({
     action,
     at: new Date().toISOString(),
@@ -143,6 +146,8 @@ async function observe(
     styles,
     network: r.simulation ? describe(r.simulation) : undefined,
     shot: file,
+    digest,
+    reused,
     canvas,
     screenshotWarning,
     clipped: view.truncated,
@@ -157,6 +162,7 @@ async function observe(
     updateNotice: await update,
     screenshotWarning,
     recordingWarning: r.steps.length === 1 ? r.recordingWarning : undefined,
+    reused,
     mode: r.native ? "native" : undefined,
     step: r.steps.length,
     persistent: r.persistent,
@@ -167,7 +173,7 @@ async function observe(
     explore: r.plan
       ? {
           total: r.plan.branches.length,
-          shotsLeft: budget(true).shots - r.steps.filter((s) => s.shot).length,
+          shotsLeft: budget(true).shots - shotCount(r.steps),
           remaining: budget(true).steps - r.steps.length,
           next: queue(r.plan, view, r.native).slice(0, 8),
         }
@@ -249,7 +255,7 @@ async function start(
   try {
     if (useNative) {
       r.notes.push(
-        "Chrome 原生模式 · 仅主文档 DOM，支持滚动与模拟悬停。无请求拦截、网络诊断、点击或录像。截图仅保留目标窗口的网页区域。",
+        "Chrome 原生模式 · 仅主文档 DOM，深度模式支持受限点击、滚动与模拟悬停。无请求拦截、网络诊断或录像。截图仅保留目标窗口的网页区域。",
       );
     } else if (existing) {
       save(r);
@@ -373,8 +379,11 @@ async function step(r: Run, op: string, ref = "", text = "") {
     Date.now() - r.started > limits.minutes * 60 * 1000
   )
     throw Error("Budget reached. Add notes and finish.");
-  if (r.native && !["scan", "shot", "scroll", "pan", "hover"].includes(op))
-    throw Error("原生模式仅支持扫描、截图、滚动与模拟悬停");
+  if (
+    r.native &&
+    !["scan", "shot", "scroll", "pan", "hover", "click"].includes(op)
+  )
+    throw Error("原生模式仅支持扫描、截图、滚动、模拟悬停与受限点击");
   if (!r.attached) await verify(r);
   if (op === "scan" || op === "shot")
     return observe(r, "复查页面", op === "shot");
@@ -436,10 +445,15 @@ async function step(r: Run, op: string, ref = "", text = "") {
       throw Error("Use single-line test text in a text/search field");
   }
   if (r.native) {
+    if (op === "click" && (!r.deep || !item?.nativeClick))
+      throw Error("原生模式只允许当前标记可展开的入口");
     native(r, op, ref, text);
+    r.nativePoint = op === "hover" && item ? [item.x, item.y] : undefined;
     return observe(
       r,
-      [op, item?.label ?? ref, text].join(" ").trim(),
+      [op, op === "pan" ? text : "", item?.label ?? ref]
+        .filter(Boolean)
+        .join(" "),
       false,
       undefined,
       item,

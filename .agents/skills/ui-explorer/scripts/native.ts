@@ -11,37 +11,28 @@ export function nativeCode(
   op: string,
   ref = "",
   text = "",
+  previousPoint?: number[],
 ) {
-  if (!["scan", "hover", "pan", "scroll"].includes(op))
-    throw Error(
-      "Chrome 原生模式仅支持 scan、hover、pan、scroll。点击请使用有请求保护的 CDP 深度模式。",
-    );
+  if (
+    !["scan", "hover", "pan", "scroll", "click"].includes(op) ||
+    (op === "click" && !deep)
+  )
+    throw Error("原生点击仅限 --deep 中明确允许的只读入口。");
   const delta = Number(op === "pan" ? text : ref);
   if (
     ["pan", "scroll"].includes(op) &&
     (!Number.isInteger(delta) || !delta || Math.abs(delta) > 9999)
   )
     throw Error("Invalid distance");
-  if (["hover", "pan"].includes(op) && !ref) throw Error("Missing reference");
+  if (["hover", "pan", "click"].includes(op) && !ref)
+    throw Error("Missing reference");
   return `(()=>{
- if(location.href!==${JSON.stringify(url)} || window!==top) return "";
+ try { if(location.href!==${JSON.stringify(url)} || window!==top) return "";
  const read=(${inspect.toString()});
- const args=[${JSON.stringify(new URL(url).origin)},${JSON.stringify(ref)},"top",false,${deep}];
- ${
-   op === "scan"
-     ? "const v=read(...args);return JSON.stringify(v);"
-     : op === "scroll"
-       ? `window.scrollBy({top:${delta},behavior:"instant"})`
-       : op === "pan"
-         ? `read(...args,${delta})`
-         : `
- const item=read(...args);
- const el=document.elementFromPoint(item.x,item.y);
- if(!el)return "";
- for(const type of ["mouseover","mousemove"])el.dispatchEvent(new MouseEvent(type,{bubbles:true,clientX:item.x,clientY:item.y,view:window}));
- `
- }
+ const args=[${JSON.stringify(new URL(url).origin)},${JSON.stringify(ref)},"top",false,${deep},${op === "pan" ? delta : 0},${JSON.stringify(op)},${JSON.stringify(previousPoint)}];
+ ${op === "scan" ? "return JSON.stringify(read(...args));" : op === "scroll" ? `window.scrollBy({top:${delta},behavior:"instant"})` : "read(...args);"}
  return "ok";
+ } catch {return "stale-or-blocked";}
  })()`;
 }
 
@@ -49,7 +40,7 @@ export function native(s: Session, op: string, ref = "", text = "") {
   if (process.platform !== "darwin" || !s.attached)
     throw Error("Native attach requires macOS Google Chrome");
   const url = s.origin + s.attached + (s.route ?? "");
-  const code = nativeCode(url, !!s.deep, op, ref, text);
+  const code = nativeCode(url, !!s.deep, op, ref, text, s.nativePoint);
   const result = execute(s, url, code);
   if (op !== "scan" && result !== "ok") throw Error("Native action failed");
   const view = op === "scan" ? (JSON.parse(result) as View) : undefined;
@@ -94,6 +85,10 @@ function execute(
         "原生接入失败。检查 macOS 自动化权限、Chrome 允许 Apple 事件中的 JavaScript 及控件引用。",
     );
   const { id, result } = JSON.parse(p.stdout);
+  if (result === "stale-or-blocked")
+    throw Error(
+      "页面检查失败或控件已变化，请重新 scan 并核对目标，勿直接重试点击",
+    );
   if (!id || !result) throw Error("Chrome 页面已变化，请检查目标地址");
   s.tab = id;
   return active ? p.stdout.trim() : result;

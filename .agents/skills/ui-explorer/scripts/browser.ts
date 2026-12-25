@@ -38,6 +38,7 @@ export const doctor = () =>
   }));
 export type Session = {
   native?: boolean;
+  nativePoint?: number[];
   deep?: boolean;
   attached?: string;
   route?: string;

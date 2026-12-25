@@ -28,14 +28,23 @@ test("capture transitions, reserve explicit deep shots and cap total", () => {
   ])
     assert.ok(shouldCapture(r, false, false, op));
   assert.ok(shouldCapture(r, false, true));
-  r.steps = Array(15).fill(shot);
+  r.steps = Array.from({ length: 15 }, (_, i) => ({
+    ...shot,
+    shot: i + ".png",
+  }));
   assert.equal(shouldCapture(r, true, true), false);
   r.deep = true;
   assert.ok(shouldCapture(r, false, false, "pan"));
-  r.steps = Array(20).fill(shot);
+  r.steps = Array.from({ length: 20 }, (_, i) => ({
+    ...shot,
+    shot: i + ".png",
+  }));
   assert.equal(shouldCapture(r, false, false, "pan"), false);
   assert.ok(shouldCapture(r, true, false));
-  r.steps = Array(40).fill(shot);
+  r.steps = Array.from({ length: 40 }, (_, i) => ({
+    ...shot,
+    shot: i + ".png",
+  }));
   assert.equal(shouldCapture(r, true, true), false);
 });
 test("annotations bind to the correct step and top screenshot bounds", () => {

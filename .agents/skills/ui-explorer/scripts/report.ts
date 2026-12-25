@@ -1,4 +1,4 @@
-import { regionsAt } from "./evidence.ts";
+import { regionsAt, shotCount } from "./evidence.ts";
 import { coverage, type Exploration } from "./explore.ts";
 import { createHash } from "node:crypto";
 import type { Cursor } from "./signals.ts";
@@ -14,6 +14,8 @@ export type Step = {
   alerts: string[];
   state: string;
   shot?: string;
+  digest?: string;
+  reused?: number;
   canvas?: string;
   motion?: boolean;
   screenshotWarning?: string;
@@ -186,13 +188,14 @@ export function save(r: Run, review = false) {
     ...(step.styles ?? []).map((x) => "CSS · " + x),
   ];
   const details = (s: Step, i: number) => [
+    ...(s.reused ? ["画面与第 " + s.reused + " 步相同，复用该截图"] : []),
     ...new Set([...fresh[i], ...(s.events ?? []), ...evidence(s)]),
   ];
   const stats = [
     ["已确认问题", issues.length],
     ["不同状态", new Set(steps.map((s) => s.state)).size],
     ["观察记录", steps.length],
-    ["截图", steps.filter((s) => s.shot).length],
+    ["截图", shotCount(steps)],
     ["录像", issues.filter((i) => i.video).length],
     ["原始信号", alerts.length],
   ];
@@ -239,7 +242,7 @@ export function save(r: Run, review = false) {
     (steps.some((s) => s.clipped) ? " 部分页面采样被截断。" : "");
   const photo = (n: number) => {
     const s = steps[n - 1];
-    if (!s.shot || !/^step-\d+\.png$/.test(s.shot)) return "";
+    if (s.reused || !s.shot || !/^step-\d+\.png$/.test(s.shot)) return "";
     return `<button class="shot" type="button" data-step="${n}" data-action="${e(actionName(s.action))}" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="${s.shot}" alt="查看第 ${n} 步截图"><span>第 ${n} 步 · ${e(s.screen)}</span></button>`;
   };
   const route = (x: Issue) =>
@@ -277,6 +280,15 @@ export function save(r: Run, review = false) {
   const card = (x: Issue, i: number) => {
     const signals = [...new Set(signalsFor(x))];
     const photos = x.steps.filter((n) => steps[n - 1].shot);
+    const uniquePhotos = [
+      ...new Set(photos.map((n) => steps[n - 1].reused ?? n)),
+    ];
+    const playback = photos.filter(
+      (n, i) =>
+        !i ||
+        steps[n - 1].shot !== steps[photos[i - 1] - 1].shot ||
+        x.regions?.some((b) => b.step === n),
+    );
     const regions = x.steps
       .flatMap((n) => regionsAt(x, steps, n))
       .map((b) => {
@@ -295,8 +307,8 @@ export function save(r: Run, review = false) {
       x.video && /^issue-\d+\.webm$/.test(x.video) ? x.video : undefined;
     const missing = x.steps.filter((n) => !steps[n - 1].shot);
     const replay =
-      photos.length > 1
-        ? `<details class="replay"><summary>截图回放 · ${photos.length} 张</summary><button type="button">播放</button><span aria-live="polite"></span>${photos
+      playback.length > 1
+        ? `<details class="replay"><summary>截图回放 · ${playback.length} 帧</summary><button type="button">播放</button><span aria-live="polite"></span>${playback
             .map((n, i) => {
               const step = steps[n - 1];
               const [w, h] = (step.canvas ?? step.screen)
@@ -329,7 +341,7 @@ export function save(r: Run, review = false) {
   ${!video && r.closed ? `<small>${r.recordingWarning ? "录像编码器不可用" : !r.recording ? "本次未开启录像" : x.steps.some((n) => steps[n - 1].motion) ? "录像未生成，详见验收记录" : "所选步骤没有可用的操作录像"}</small>` : ""}
   ${missing.length ? `<p>缺少截图 · ${missing.map((n) => "#" + n + " " + e(steps[n - 1].screenshotWarning ?? "未采样")).join("，")}</p>` : ""}
   ${replay}
-  ${photos.length ? `<div class="photos">${photos.map(photo).join("")}</div>` : ""}
+  ${photos.length ? `<div class="photos">${uniquePhotos.map(photo).join("")}</div>` : ""}
   <details class="trace"><summary>查看对应的原始步骤</summary>${x.steps.map((n) => `<p>#${n}　${e(actionName(steps[n - 1].action))}</p>`).join("")}</details>
   </article>`;
   };
@@ -346,7 +358,7 @@ ${steps.some((s) => s.shot) ? `<section><h2>页面截图</h2><div class="photos"
 ${r.plan ? `<section><h2>深度探索 · 入口覆盖</h2><p>${description}</p>${groups.map((g) => `<details><summary>${e(title(g))}</summary>${log(g.lines)}</details>`).join("")}</section>` : ""}
 <section id="evidence"><h2>验收记录</h2><div class="notes">${log(r.notes)}<small>${limits}</small></div>
 <details><summary>原始信号 · ${alerts.length} 条</summary>${fresh.map((arr, i) => (arr.length ? `<aside>第 ${i + 1} 步 · ${e(actionName(steps[i].action))}${log(arr)}</aside>` : "")).join("")}</details>
-<details><summary>完整操作记录 · ${steps.length} 步</summary>${steps.map((s, i) => `<div class="entry"><small>#${i + 1}　${time(s)}　${e(s.screen)}</small><p>${e(actionName(s.action))}</p>${details(s, i).length ? `<aside>${log(details(s, i))}</aside>` : ""}${photo(i + 1)}</div>`).join("")}</details></section>
+<details><summary>完整操作记录 · ${steps.length} 步</summary>${steps.map((s, i) => `<div class="entry"><small>#${i + 1}　${time(s)}　${e(s.screen)}</small><p>${e(actionName(s.action))}</p>${details(s, i).length ? `<aside>${log(details(s, i))}</aside>` : ""}${s.reused ? `<small>画面相同，复用第 ${s.reused} 步截图</small>` : photo(i + 1)}</div>`).join("")}</details></section>
 <button type="button" class="back-top" title="返回顶部" aria-label="返回顶部" hidden>↑<span>返回顶部</span></button>
 <dialog id="gallery" aria-label="验收截图">
   <div class="bar"><strong>截图预览</strong><span class="count"></span><span class="hint">左右滑动或按 ← → 切换　Esc 关闭</span><button type="button" class="dismiss" aria-label="关闭预览" autofocus>×</button></div>

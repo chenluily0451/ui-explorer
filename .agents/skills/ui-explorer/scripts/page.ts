@@ -6,6 +6,8 @@ export function inspect(
   focus = false,
   deep = false,
   delta = 0,
+  nativeAction = "",
+  previousPoint?: number[],
 ) {
   if (location.origin !== origin || (scope && self.origin !== origin))
     throw Error("Unexpected origin");
@@ -297,6 +299,9 @@ export function inspect(
       e.id,
       e.getAttribute("aria-expanded"),
       e.getAttribute("aria-checked"),
+      ...(nativeAction && role === "summary"
+        ? [e.closest("details")?.open]
+        : []),
       e.getAttribute("href"),
       Math.round(r.left),
       Math.round(r.top),
@@ -356,6 +361,9 @@ export function inspect(
       !document.querySelector("[aria-modal=true],dialog[open]") &&
       !e.closest("[inert],[aria-hidden=true]") &&
       hit &&
+      !hit.closest(
+        ".ant-popover,.ant-dropdown,[role=menu],[popover]:popover-open",
+      ) &&
       !hit.contains(e)
     ) {
       issues.push("控件中心被遮挡 · " + label);
@@ -368,10 +376,58 @@ export function inspect(
       e instanceof HTMLInputElement && e.type !== "password"
         ? [e.checked, e.value.length]
         : [];
+    // Plan and execute with exactly the same live DOM checks.
+    const nativeClick =
+      !!nativeAction &&
+      deep &&
+      !blocked &&
+      !covered &&
+      !readonly &&
+      !hoverOnly &&
+      !branch &&
+      !!hit &&
+      !e.closest("nav,[role=navigation],[role=menuitem],.ant-menu") &&
+      !/^(close|关闭|叉号|x|×)$/i.test(label.trim()) &&
+      !e.closest(
+        "a,form,[contenteditable=true],[role=switch],[role=option],[role=checkbox],[role=radio],[aria-pressed],[aria-checked],[aria-disabled=true],[aria-hidden=true],[inert],[draggable=true]",
+      ) &&
+      !hit.closest(
+        "a,input,select,textarea,label,[contenteditable=true],[role=option],[role=switch],[role=checkbox],[role=radio],[aria-checked]",
+      ) &&
+      !e.querySelector(
+        "input,textarea,select,a[href],[contenteditable=true]",
+      ) &&
+      !e.matches(
+        "input,select,textarea,button[form],button[formaction],button[type=submit],button[type=reset]",
+      ) &&
+      !risk.test(
+        [e.innerText, e.title, e.getAttribute("aria-label"), label]
+          .join("")
+          .replace(/\s+/g, ""),
+      ) &&
+      !/(切换身份|授权|添加|移除|更改|更新|编辑|清空|刷新|应用|重置|启用|停用|设置为|重试|登录|退出|删除|创建|导入|变更|运行|执行|下一步|完成|解绑|绑定|取消订单|关闭账户|apply|update|create|reset|add |enable|disable|edit|run |login|sign in|upload|archive)/i.test(
+        [e.innerText, e.title, e.getAttribute("aria-label"), label].join(" "),
+      ) &&
+      (role === "tab" ||
+        e.localName === "summary" ||
+        (e.matches("button,[role=button],[aria-expanded],[aria-haspopup]") &&
+          (e.hasAttribute("aria-expanded") ||
+            ["menu", "true", "dialog", "listbox"].includes(
+              e.getAttribute("aria-haspopup") || "",
+            ) ||
+            /^(筛选器?|更多(操作)?|展开|收起|查看详情|详情|帮助|预览|全屏|退出全屏|折叠|基础配置|自定义配置|分析|更多筛选|更多设置|高级筛选|高级配置|打开菜单|菜单|filter(s)?|more|expand|collapse|details|preview|help|menu)$/i.test(
+              label.trim(),
+            ))));
     return {
       ...(deep
         ? {
             group,
+            ...(nativeAction ? { nativeClick } : {}),
+            ...(e.closest(
+              "[role=dialog],dialog[open],[popover]:popover-open,.ant-popover,.ant-dropdown,.ant-drawer,.el-popper",
+            )
+              ? { overlay: true }
+              : {}),
             key: hash(key) + "/" + ids.get(key),
             hoverOnly,
             position:
@@ -396,6 +452,61 @@ export function inspect(
     const item = items.find((t) => t.id === ref);
     if (!item || item.blocked || item.covered)
       throw Error("Stale, blocked or covered control");
+    if (nativeAction === "click" || nativeAction === "hover") {
+      const target = controls[items.indexOf(item)];
+      const hit = document.elementFromPoint(item.x, item.y);
+      if (
+        !hit ||
+        !target.contains(hit) ||
+        document.visibilityState !== "visible"
+      )
+        throw Error("Target changed");
+      if (nativeAction === "click") {
+        if (!item.nativeClick || !(target instanceof HTMLElement))
+          throw Error("Blocked native action");
+        target.click();
+      } else {
+        const old = previousPoint
+          ? document.elementFromPoint(previousPoint[0], previousPoint[1])
+          : null;
+        const emit = (node: Element, type: string, related: Element | null) => {
+          const ctor = type.startsWith("pointer") ? PointerEvent : MouseEvent;
+          node.dispatchEvent(
+            new ctor(type, {
+              bubbles: !/(enter|leave)$/.test(type),
+              pointerType: "mouse",
+              isPrimary: true,
+              view: window,
+              clientX: item.x,
+              clientY: item.y,
+              relatedTarget: related,
+            }),
+          );
+        };
+        if (old && old !== hit) {
+          for (const t of ["pointerout", "mouseout"]) emit(old, t, hit);
+          for (
+            let n: Element | null = old;
+            n && !n.contains(hit);
+            n = n.parentElement
+          )
+            for (const t of ["pointerleave", "mouseleave"]) emit(n, t, hit);
+        }
+        if (old !== hit) {
+          const path: Element[] = [];
+          for (
+            let n: Element | null = hit;
+            n && (!old || !n.contains(old));
+            n = n.parentElement
+          )
+            path.unshift(n);
+          for (const t of ["pointerover", "mouseover"]) emit(hit, t, old);
+          for (const n of path)
+            for (const t of ["pointerenter", "mouseenter"]) emit(n, t, old);
+        }
+        for (const t of ["pointermove", "mousemove"]) emit(hit, t, null);
+      }
+    }
     if (delta) {
       if (
         !deep ||
@@ -421,6 +532,39 @@ export function inspect(
         throw Error("Input lost focus");
     }
     return item;
+  }
+  // Check actual pagination items against non-scrollable clipping ancestors.
+  if (deep) {
+    const bars = document.querySelectorAll<HTMLElement>(
+      '.ant-pagination,.el-pagination,[aria-label*="pagination" i],[aria-label*="分页"]',
+    );
+    for (const bar of [...bars].slice(0, 60)) {
+      if (!visible(bar)) continue;
+      const item = bar.querySelector<HTMLElement>(
+        "[aria-current=page],.ant-pagination-item-active,.is-active,button",
+      );
+      if (!item || !visible(item)) continue;
+      const r = item.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > innerHeight || r.height < 10) continue;
+      for (
+        let p = item.parentElement;
+        p && p !== document.body;
+        p = p.parentElement
+      ) {
+        const overflow = getComputedStyle(p).overflowY;
+        if (/auto|scroll/.test(overflow) && p.scrollHeight > p.clientHeight + 2)
+          break;
+        if (!/hidden|clip/.test(overflow)) continue;
+        const b = p.getBoundingClientRect();
+        const loss = Math.round(Math.max(b.top - r.top, r.bottom - b.bottom));
+        if (loss >= 4 && loss < r.height && r.height - loss >= 3) {
+          issues.push("分页控件疑似被裁切 · 约 " + loss + "px");
+          explain(item, "分页控件");
+          explain(p, "裁切容器");
+          break;
+        }
+      }
+    }
   }
   const w = document.documentElement.scrollWidth;
   if (w > innerWidth + 2)

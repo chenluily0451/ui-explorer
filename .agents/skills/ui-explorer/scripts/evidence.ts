@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import type { Run, Step, Issue } from "./report.ts";
 import type { View } from "./page.ts";
@@ -9,13 +10,16 @@ import { budget } from "./explore.ts";
 import { renderClips } from "./record.ts";
 export { startClip, checkRecording } from "./record.ts";
 
+export function shotCount(steps: Step[]) {
+  return new Set(steps.flatMap((s) => (s.shot ? [s.shot] : []))).size;
+}
 export function shouldCapture(
   r: Run,
   force: boolean,
   changed: boolean,
   op?: string,
 ) {
-  const count = r.steps.filter((s) => s.shot).length;
+  const count = shotCount(r.steps);
   const limit = budget(r.deep).shots;
   return (
     (force || changed || !r.steps.length || !!op) &&
@@ -46,7 +50,15 @@ export async function captureEvidence(
     const size = [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
     // Frames report child viewport coordinates, but the screenshot covers the top document.
     const canvas = (r.scopes?.length ? size : view.viewport).join("×");
-    return { file, canvas };
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    const prior = r.steps.findIndex(
+      (s) => s.digest === digest && s.shot && s.canvas === canvas,
+    );
+    if (prior >= 0) {
+      unlinkSync(join(dir(r), file));
+      return { file: r.steps[prior].shot, canvas, digest, reused: prior + 1 };
+    }
+    return { file, canvas, digest, reused: undefined };
   } catch (err) {
     const screenshotWarning =
       "截图失败" + (r.native ? " · " + (err as Error).message : "");
