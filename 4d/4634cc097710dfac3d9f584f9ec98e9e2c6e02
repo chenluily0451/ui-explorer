@@ -1,0 +1,25 @@
+install.mjs
+  s_415338e42bb5de::t_429562ac7cb7d2 1-2,10,13,16,24-27,95-104,107-111,113-114,116-119,122-124,134-135,137,141,145-146,153,161-214,217-250,264-267,269,272-274,289-290,299,303-305,314-321,323,326,332-336,338-339,341-343,350-353
+  s_415338e42bb5de::t_b097385aa1b5d4 105-106,215-216,327-331,337
+tests/install.test.ts
+  s_415338e42bb5de::t_dbb0dce1ca1980 3,5,31,68,72,78-81,125-173,175-273,277,285
+  s_415338e42bb5de::t_87036f74a1317a 174,274-276,278-284
+README.md
+  s_415338e42bb5de::t_c0b6b6b511c5ae 21,26,68,71,74-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4d4634cc097710dfac3d9f584f9ec98e9e2c6e02",
+  "prompts": {},
+  "sessions": {
+    "s_415338e42bb5de": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22bba-fd76-7360-beef-ab7027d2357d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
