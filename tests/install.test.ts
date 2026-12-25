@@ -1,3 +1,4 @@
+import { checkForUpdate } from "../.agents/skills/ui-explorer/scripts/update.ts";
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -282,4 +283,39 @@ test("an existing executable is never overwritten or partially linked", (t) => {
   assert.match(result.stderr, /未覆盖/);
   assert.equal(readFileSync(command, "utf8"), "other tool");
   assert.ok(!existsSync(shared) && !existsSync(gemini));
+});
+
+test("read-only update notice for an older install, never for a local edit branch or offline run", async (t) => {
+  const { checkout, env, git, before, after, run, home } = legacy(t);
+  const refs = git("show-ref");
+  const notice = await checkForUpdate(checkout, env);
+  assert.ok(notice);
+  assert.ok(notice.includes(before.slice(0, 8)));
+  assert.ok(notice.includes(after.slice(0, 8)));
+  assert.match(notice, /ui-explorer update/);
+  assert.equal(git("show-ref"), refs);
+  assert.equal(git("status", "--porcelain"), "");
+  assert.equal(
+    await checkForUpdate(checkout, {
+      ...env,
+      UI_EXPLORER_NO_UPDATE_CHECK: "1",
+    }),
+    undefined,
+  );
+  assert.equal(
+    await checkForUpdate(checkout, {
+      ...env,
+      GIT_ALLOW_PROTOCOL: "https-disabled",
+    }),
+    undefined,
+  );
+  assert.equal(await checkForUpdate(home, env), undefined);
+  git("switch", "-qc", "feature");
+  assert.equal(await checkForUpdate(checkout, env), undefined);
+  git("switch", "-q", "main");
+  const result = run("-", "--update");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(await checkForUpdate(checkout, env), undefined);
+  git("commit", "--allow-empty", "-qm", "private commit");
+  assert.equal(await checkForUpdate(checkout, env), undefined);
 });

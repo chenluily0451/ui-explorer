@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import {
   doctor,
+  root,
   returnedToTarget,
   launch,
   verify,
@@ -16,6 +17,7 @@ import {
   configureNetwork,
   shot,
 } from "./browser.ts";
+import { checkForUpdate } from "./update.ts";
 import { attach, request } from "./attach.ts";
 import type { View } from "./page.ts";
 import {
@@ -45,7 +47,12 @@ function label(item: NonNullable<Run["last"]>["items"][number]) {
     .filter(Boolean)
     .join(" ");
 }
-async function observe(r: Run, action: string, force = false) {
+async function observe(
+  r: Run,
+  action: string,
+  force = false,
+  update?: Promise<string | undefined>,
+) {
   await wait(400);
   const local = r.attached
     ? await request(r, "scan", JSON.stringify(r.cursor ?? null))
@@ -123,6 +130,7 @@ async function observe(r: Run, action: string, force = false) {
   const next = force ? controls : controls.filter((x) => !previous.has(x));
   print({
     id: r.id,
+    updateNotice: await update,
     step: r.steps.length,
     persistent: r.persistent,
     action,
@@ -183,6 +191,7 @@ async function start(
     closed: false,
   };
   mkdirSync(dir(r), { recursive: true, mode: 0o700 });
+  const update = checkForUpdate(root);
   try {
     if (existing) {
       save(r);
@@ -201,9 +210,16 @@ async function start(
       print({
         id: r.id,
         persistent: r.persistent,
+        updateNotice: await update,
         waitingForLogin: matches < 2,
       });
-    } else await observe(r, existing ? "接入已打开的页面" : "打开页面");
+    } else
+      await observe(
+        r,
+        existing ? "接入已打开的页面" : "打开页面",
+        false,
+        update,
+      );
     return r;
   } catch (e) {
     if (r.attached) {

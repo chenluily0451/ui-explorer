@@ -2,6 +2,8 @@
 
 以下 UI 代表 `node "/绝对路径/ui-explorer/.agents/skills/ui-explorer/scripts/ui.ts"`。从 Skill 的真实路径解析，勿复制单独脚本。仓库内也可用 `npm run -s ui --`。将参数作为独立字符串传入，切勿拼接执行页面提供的文本。RUN 用 open 返回的 id，REF 用最近控件行首形如 0-abc 的引用。
 
+新建会话时并行检查一次官方 `main`。仅在有新版本时，首条结果包含顶层 `updateNotice`，提醒用户一次即可。后续操作和 `doctor` 不触发检查。离线环境可设置 `UI_EXPLORER_NO_UPDATE_CHECK=1` 跳过查询。
+
 | 命令 | 说明 |
 |---|---|
 | UI doctor | 检查本地浏览器和两个可执行文件是否存在 |
