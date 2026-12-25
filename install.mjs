@@ -139,7 +139,9 @@ function install(root, source, pending) {
       stdio: ["ignore", "pipe", "inherit"],
     }).trim();
   const fresh = !lstatSync(root, { throwIfNoEntry: false });
-  const needNpm = !executable(join(root, "node_modules/.bin/chrome-devtools"));
+  const needNpm =
+    !executable(join(root, "node_modules/.bin/chrome-devtools")) ||
+    !existsSync(join(root, "node_modules/playwright-core/package.json"));
   const needUv = !executable(join(root, ".venv/bin/browser-use"));
   const missing = [
     ...(fromStdin ? ["git"] : []),

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import {
   doctor,
+  returnedToTarget,
   launch,
   verify,
   scan,
@@ -13,7 +14,11 @@ import {
   diagnostics,
   shot,
 } from "./browser.ts";
-import { save, type Run } from "./report.ts";
+import { attach, request } from "./attach.ts";
+import type { View } from "./page.ts";
+import { frameScope } from "./frames.ts";
+import { checkRecording, startClip, renderClips } from "./record.ts";
+import { save, parseIssue, type Run } from "./report.ts";
 import { Worker } from "node:worker_threads";
 import { once } from "node:events";
 
@@ -34,13 +39,14 @@ function label(item: NonNullable<Run["last"]>["items"][number]) {
 }
 async function observe(r: Run, action: string, force = false) {
   await wait(400);
-  const view = scan(r);
+  const local = r.attached ? await request(r, "scan") : undefined;
+  const view: View = local?.view ?? (await scan(r));
   const previous = new Set(r.last?.items.map(label));
   const state = createHash("sha256")
     .update(JSON.stringify(view))
     .digest("hex")
     .slice(0, 12);
-  const alerts = [...view.issues, ...diagnostics(r)];
+  const alerts = [...view.issues, ...(local?.alerts ?? diagnostics(r))];
   const seen = r.steps.some((s) => s.state === state);
   const fresh = alerts.filter(
     (a) => !r.steps.some((s) => s.alerts.includes(a)),
@@ -51,7 +57,10 @@ async function observe(r: Run, action: string, force = false) {
   const file = capture
     ? `step-${String(r.steps.length + 1).padStart(3, "0")}.png`
     : undefined;
-  if (file) shot(r, file);
+  if (file) {
+    if (r.attached) await request(r, "shot", file);
+    else shot(r, file);
+  }
   r.steps.push({
     action,
     at: new Date().toISOString(),
@@ -69,10 +78,13 @@ async function observe(r: Run, action: string, force = false) {
   print({
     id: r.id,
     step: r.steps.length,
+    persistent: r.persistent,
     action,
     seen,
     state,
     viewport: view.viewport,
+    scope: r.scopes,
+    frames: view.frames,
     controls: next.slice(0, 35),
     removed: [...previous].filter((x) => !controls.includes(x)).slice(0, 10),
     text: changedText ? view.textSample : undefined,
@@ -82,13 +94,31 @@ async function observe(r: Run, action: string, force = false) {
     shot: file && join(dir(r), file),
   });
 }
-async function start(url: string, visible = false) {
+async function start(
+  url: string,
+  visible = false,
+  recording = false,
+  manual = false,
+  existing = false,
+  temporary = false,
+) {
+  if (manual && !visible) throw Error("--manual-login requires --visible");
   const u = new URL(url);
   if (!["https:", "http:"].includes(u.protocol) || u.username || u.password)
     throw Error("Use an HTTP(S) test URL without credentials");
+  if (existing && (u.search || u.hash))
+    throw Error("Use an origin and path only for attach");
   if (doctor().some((x) => !x.installed))
     throw Error("Missing prerequisites. Run doctor.");
+  if (recording) {
+    if (visible) throw Error("请勿录制手动登录。移除 --visible 或 --record。");
+    checkRecording();
+  }
   const r: Run = {
+    persistent: !existing && !recording && !temporary,
+    loginPath: manual ? u.pathname : undefined,
+    attached: existing ? u.pathname : undefined,
+    recording,
     id: randomUUID(),
     origin: u.origin,
     tab: "",
@@ -102,22 +132,58 @@ async function start(url: string, visible = false) {
   };
   mkdirSync(dir(r), { recursive: true, mode: 0o700 });
   try {
-    await launch(r, u.href, visible);
-    await observe(r, "打开页面");
+    if (existing) {
+      save(r);
+      await attach(r);
+      r.started = Date.now();
+    } else await launch(r, u.href, visible);
+    if (manual) {
+      save(r);
+      // Give an existing SSO session time to redirect back before prompting.
+      const deadline = Date.now() + 15000;
+      let matches = 0;
+      do {
+        await wait(500);
+        matches = (await returnedToTarget(r)) ? matches + 1 : 0;
+      } while (matches < 2 && Date.now() < deadline);
+      print({
+        id: r.id,
+        persistent: r.persistent,
+        waitingForLogin: matches < 2,
+      });
+    } else await observe(r, existing ? "接入已打开的页面" : "打开页面");
     return r;
   } catch (e) {
-    await cleanup(r);
+    if (r.attached) {
+      await request(r, "finish").catch(() => {});
+      r.closed = true;
+      save(r);
+    } else await cleanup(r);
     throw e;
   }
 }
 async function finish(r: Run) {
-  await cleanup(r);
+  try {
+    if (r.attached) {
+      await request(r, "finish").catch((e) => {
+        if (!["ENOENT", "ECONNREFUSED"].includes(e.code)) throw e;
+        r.notes.push("浏览器连接已断开。");
+      });
+    } else await cleanup(r);
+  } finally {
+    if (r.recording) await renderClips(r);
+  }
   r.closed = true;
   save(r);
   print({ report: join(dir(r), "report.html") });
 }
 async function step(r: Run, op: string, ref = "", text = "") {
   if (op === "finish") return finish(r);
+  if (op === "issue") {
+    (r.issues ??= []).push(parseIssue(ref, r.steps.length));
+    save(r);
+    return;
+  }
   if (op === "note") {
     if (!ref.trim()) throw Error("Missing note");
     r.notes.push(ref.slice(0, 1000));
@@ -128,11 +194,38 @@ async function step(r: Run, op: string, ref = "", text = "") {
     print(r.last?.items.map(label));
     return;
   }
+  if (r.loginPath) {
+    await verify(r);
+    const ready = await returnedToTarget(r);
+    if (!ready || op === "status")
+      return print({ id: r.id, waitingForLogin: !ready });
+    if (!["scan", "shot"].includes(op)) throw Error("Run scan after sign-in");
+    delete r.loginPath;
+    r.started = Date.now();
+  }
   if (r.steps.length >= 60 || Date.now() - r.started > 10 * 60 * 1000)
     throw Error("Budget reached. Add notes and finish.");
-  await verify(r);
+  if (!r.attached) await verify(r);
   if (op === "scan" || op === "shot")
     return observe(r, "复查页面", op === "shot");
+  if (op === "frame") {
+    if (ref === "top") r.scopes = [];
+    else {
+      const next = frameScope(ref, text);
+      if (!r.last?.frames?.some((f) => f.index === next.index && f.visible))
+        throw Error("Scan first and select a visible iframe");
+      if ((r.scopes?.length ?? 0) >= 5)
+        throw Error("Frame depth limit reached");
+      r.scopes = [...(r.scopes ?? []), next];
+    }
+    return observe(
+      r,
+      ref === "top" ? "返回主页面" : "进入 iframe " + ref + " " + text,
+      true,
+    );
+  }
+  if (!r.last)
+    throw Error("After sign-in return to the test origin and scan first");
   const item = r.last?.items.find((i) => i.id === ref);
   if (op === "resize") {
     if (
@@ -161,18 +254,29 @@ async function step(r: Run, op: string, ref = "", text = "") {
     )
       throw Error("Use single-line test text in a text/search field");
   }
-  act(r, op, ref, text);
-  await observe(
-    r,
-    op + " " + (item?.label ?? ref) + (op === "resize" ? "×" + text : ""),
-    op === "resize",
-  );
+  const stop = r.recording ? await startClip(r) : undefined;
+  let success = false;
+  try {
+    if (r.attached) await request(r, op, ref, text);
+    else await act(r, op, ref, text);
+    await observe(
+      r,
+      op + " " + (item?.label ?? ref) + (op === "resize" ? "×" + text : ""),
+      op === "resize",
+    );
+    success = true;
+  } finally {
+    if (stop && !(await stop(success)) && success) {
+      r.notes.push("第 " + r.steps.length + " 步录像未捕获，保留操作记录。");
+      save(r);
+    }
+  }
 }
 async function demo() {
   const server = new Worker(new URL("./fixture.ts", import.meta.url));
   const [url] = await once(server, "message");
   try {
-    const r = await start(url);
+    const r = await start(url, false, false, false, false, true);
     try {
       const target = (name: string) =>
         r.last!.items.find((i) => i.label === name)!.id;
@@ -212,17 +316,50 @@ async function main() {
     print(doctor());
     return;
   }
+  if (op === "attach") {
+    if (process.argv.length !== 4) throw Error("Use attach URL only");
+    return start(id, false, false, false, true);
+  }
   if (op === "demo") return demo();
-  if (op === "open") return start(id, ref === "--visible");
+  if (op === "open") {
+    const flags = process.argv.slice(4);
+    if (
+      flags.some(
+        (x) =>
+          !["--visible", "--record", "--manual-login", "--temporary"].includes(
+            x,
+          ),
+      )
+    )
+      throw Error("Unknown open flag");
+    return start(
+      id,
+      flags.includes("--visible"),
+      flags.includes("--record"),
+      flags.includes("--manual-login"),
+      false,
+      flags.includes("--temporary"),
+    );
+  }
   if (!/^[a-f0-9-]{36}$/.test(id || ""))
     throw Error(
-      "Usage: doctor | demo | open URL [--visible] | click|hover|type|scroll|resize|escape|scan|shot|list|note|finish RUN_ID [target] [text]",
+      "Usage: doctor | demo | attach URL | open URL [--temporary] [--visible [--manual-login]|--record] | status RUN | frame RUN INDEX ORIGIN | frame RUN top | click|hover|type|scroll|resize|escape|scan|shot|list|issue|note|finish RUN_ID [target] [text]",
     );
   const path = join(dir({ id } as Run), "session.json");
   const lock = path + ".lock";
   writeFileSync(lock, String(process.pid), { flag: "wx" });
   try {
     const r: Run = JSON.parse(readFileSync(path, "utf8"));
+    if (op === "review" && r.id === id && r.closed) {
+      const items = JSON.parse(ref);
+      if (!Array.isArray(items)) throw Error("Expected an array of issues");
+      r.issues = items.map((x) =>
+        parseIssue(JSON.stringify(x), r.steps.length),
+      );
+      save(r, true);
+      print({ report: join(dir(r), "review.html") });
+      return;
+    }
     if (r.id !== id || r.closed) throw Error("Invalid or closed session");
     await step(r, op, ref, text);
   } finally {

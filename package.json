@@ -13,10 +13,12 @@
     "e2e": "UI_E2E=1 node --test tests/*.test.ts",
     "demo": "npm run ui -- demo",
     "setup": "uv venv --python 3.12 --allow-existing && uv pip install --python .venv/bin/python -r requirements.txt",
-    "playground": "node tests/playground.ts"
+    "playground": "node tests/playground.ts",
+    "lab": "node tests/lab/server.mjs"
   },
   "dependencies": {
-    "chrome-devtools-mcp": "1.17.0"
+    "chrome-devtools-mcp": "1.17.0",
+    "playwright-core": "1.66.1"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

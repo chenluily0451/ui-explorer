@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>运单管理 · 途迹物流</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <svg
+            width="39"
+            height="31"
+            viewBox="0 0 64 44"
+            fill="#2460ed"
+            aria-hidden="true"
+          >
+            <path d="M1 3h63L48 16H10zm12 17h31L24 36z" />
+            <path fill="#6cabff" d="M45 20h15L26 43z" /></svg
+          >途迹物流
+        </div>
+        <nav>
+          <button id="all" aria-pressed="true">运单管理</button
+          ><button id="favorites" aria-pressed="false">
+            我的关注 <b id="num"></b>
+          </button>
+        </nav>
+        <div class="profile">
+          <span class="online">系统在线</span
+          ><span class="avatar">林</span>林小舟
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="hero">
+        <div class="heading">
+          <h1>运输概览</h1>
+          <span>2026 年 12 月 25 日</span>
+        </div>
+        <div id="metrics"></div>
+      </section>
+      <section class="board">
+        <div class="toolbar">
+          <div class="heading">
+            <h2 id="title">运单列表</h2>
+            <span id="count" aria-live="polite"></span>
+          </div>
+          <div class="tools">
+            <label id="searchBox"
+              ><input
+                id="search"
+                placeholder="搜索运单号、城市或货物"
+                autocomplete="off" /><button
+                id="clear"
+                aria-label="清除搜索"
+                hidden
+              ></button
+            ></label>
+            <button
+              id="toggle"
+              aria-expanded="false"
+              aria-controls="panel"
+              class="outline"
+            ></button>
+          </div>
+        </div>
+        <div id="panel" hidden>
+          <div id="origins" class="options"></div>
+          <div id="types" class="options"></div>
+          <div class="actions">
+            <button id="reset" class="outline">重置筛选</button
+            ><button id="apply" class="primary">应用筛选</button>
+          </div>
+        </div>
+        <div class="grid head">
+          <div>运单号</div>
+          <div>运输路线</div>
+          <div>货物名称</div>
+          <div>运输状态</div>
+          <button id="sort">预计送达</button>
+          <div>操作</div>
+        </div>
+        <div id="rows"></div>
+        <footer>
+          <span id="summary"></span>
+          <div id="pages"></div>
+        </footer>
+      </section>
+      <p class="foot">途迹物流 · 本地演示环境　/　全部为模拟数据</p>
+    </main>
+    <dialog id="drawer" aria-labelledby="detailTitle">
+      <div class="dialogHead">
+        <h2 id="detailTitle">运单详情</h2>
+        <button id="close" aria-label="关闭详情"></button>
+      </div>
+      <div id="detail"></div>
+    </dialog>
+  </body>
+</html>

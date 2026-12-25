@@ -41,6 +41,13 @@ function fixture(t: TestContext) {
     mkdirSync(dirname(file), { recursive: true });
     symlinkSync(process.execPath, file);
   }
+  mkdirSync(join(checkout, "node_modules/playwright-core"), {
+    recursive: true,
+  });
+  writeFileSync(
+    join(checkout, "node_modules/playwright-core/package.json"),
+    "{}",
+  );
   const env = { HOME: home, PATH: bin, CHROME_PATH: process.execPath };
   function run(...args: string[]) {
     const stdin = args[0] === "-";

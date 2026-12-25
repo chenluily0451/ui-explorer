@@ -1,7 +1,13 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, mkdirSync, rmSync } from "node:fs";
+import {
+  persistentProfile,
+  startChrome,
+  waitForProfileRelease,
+} from "./profile.ts";
+import { existsSync, rmSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
+import { scanFrame, actFrame, type FrameScope } from "./frames.ts";
 import { inspect, type View } from "./page.ts";
 
 export const root = resolve(import.meta.dirname, "../../../..");
@@ -14,12 +20,21 @@ const chrome =
 const bu = join(root, ".venv/bin/browser-use");
 const dt = join(root, "node_modules/.bin/chrome-devtools");
 export const doctor = () =>
-  Object.entries({ chrome, bu, dt }).map(([name, path]) => ({
+  Object.entries({
+    chrome,
+    bu,
+    dt,
+    frames: join(root, "node_modules/playwright-core/package.json"),
+  }).map(([name, path]) => ({
     name,
     path,
     installed: existsSync(path),
   }));
 export type Session = {
+  attached?: string;
+  persistent?: boolean;
+  loginPath?: string;
+  scopes?: FrameScope[];
   id: string;
   origin: string;
   endpoint: string;
@@ -88,35 +103,26 @@ function evaluate(s: Session, body: string) {
   return JSON.parse(json[1]);
 }
 export async function launch(s: Session, url: string, visible: boolean) {
-  const profile = join(dir(s), "profile");
-  mkdirSync(profile, { recursive: true, mode: 0o700 });
-  const ch = spawn(
-    chrome,
-    [
-      "--user-data-dir=" + profile,
-      "--remote-debugging-address=127.0.0.1",
-      "--remote-debugging-port=0",
-      "--no-first-run",
-      "--no-default-browser-check",
-      "--disable-background-networking",
-      "--window-size=1366,860",
-      ...(visible ? [] : ["--headless"]),
-      "about:blank",
-    ],
-    { detached: true, stdio: "ignore" },
+  const profile = s.persistent ? persistentProfile : join(dir(s), "profile");
+  const connection = await startChrome(profile, () =>
+    spawn(
+      chrome,
+      [
+        "--user-data-dir=" + profile,
+        "--remote-debugging-address=127.0.0.1",
+        "--remote-debugging-port=0",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--disable-background-networking",
+        "--window-size=1366,860",
+        ...(visible ? [] : ["--headless"]),
+        "about:blank",
+      ],
+      { detached: true, stdio: "ignore" },
+    ),
   );
-  ch.on("error", () => {});
-  ch.unref();
-  const file = join(profile, "DevToolsActivePort");
-  for (let n = 0; n < 100 && !existsSync(file); n++) await wait(100);
-  if (!existsSync(file)) {
-    ch.kill();
-    throw Error("Chrome startup timeout");
-  }
-  const [port, path] = readFileSync(file, "utf8").trim().split("\n");
-  s.endpoint = "http://127.0.0.1:" + port;
-  s.ws = "ws://127.0.0.1:" + port + path;
-  await verify(s);
+  await verify({ ...s, ...connection });
+  Object.assign(s, connection);
   run(s, dt, [
     "start",
     "--browserUrl=" + s.endpoint,
@@ -140,7 +146,8 @@ export async function launch(s: Session, url: string, visible: boolean) {
     `switch_tab("${s.tab}",activate=True)\ngoto_url(${JSON.stringify(url)})`,
   );
 }
-export function scan(s: Session): View {
+export async function scan(s: Session): Promise<View> {
+  if (s.scopes?.length) return scanFrame(s);
   return evaluate(s, `() => (${inspect})(${JSON.stringify(s.origin)})`);
 }
 export function diagnostics(s: Session): string[] {
@@ -182,7 +189,8 @@ export function shot(s: Session, file: string) {
   ]);
   if (!existsSync(join(dir(s), file))) throw Error("Missing screenshot");
 }
-export function act(s: Session, op: string, ref: string, text: string) {
+export async function act(s: Session, op: string, ref: string, text: string) {
+  if (s.scopes?.length && op !== "resize") return actFrame(s, op, ref, text);
   const steps = [
     `switch_tab("${s.tab}")`,
     `assert js("location.origin")==${JSON.stringify(s.origin)}`,
@@ -242,14 +250,28 @@ export async function cleanup(s: Session) {
         };
       });
       await wait(400);
-      rmSync(join(dir(s), "profile"), {
-        recursive: true,
-        force: true,
-        maxRetries: 4,
-      });
+      if (s.persistent) await waitForProfileRelease();
+      else
+        rmSync(join(dir(s), "profile"), {
+          recursive: true,
+          force: true,
+          maxRetries: 4,
+        });
     } catch {
       errors.push("Chrome/profile");
     }
   }
   if (errors.length) throw Error("Check cleanup: " + errors.join(", "));
+}
+
+// Only compare the target URL. Do not inspect the login document or its fields.
+export async function returnedToTarget(s: Session) {
+  const pages = (await (
+    await fetch(s.endpoint + "/json/list", {
+      signal: AbortSignal.timeout(2000),
+    })
+  ).json()) as { id: string; url: string }[];
+  const target = pages.find((p) => p.id === s.tab);
+  const url = target && URL.parse(target.url);
+  return !!url && url.origin === s.origin && url.pathname === s.loginPath;
 }

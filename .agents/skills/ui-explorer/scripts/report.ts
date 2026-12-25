@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { dir, type Session } from "./browser.ts";
 import type { View } from "./page.ts";
@@ -12,13 +12,57 @@ export type Step = {
   shot?: string;
   clipped: boolean;
 };
+export type Issue = {
+  title: string;
+  category: string;
+  severity: string;
+  steps: number[];
+  expected: string;
+  actual: string;
+  path?: string[];
+  video?: string;
+};
 export type Run = Session & {
   steps: Step[];
   notes: string[];
   last?: View;
   started: number;
   closed: boolean;
+  issues?: Issue[];
+  recording?: boolean;
 };
+const categories = ["功能逻辑", "接口异常", "布局显示", "交互体验", "其他"];
+export function parseIssue(input: string, max: number): Issue {
+  const x = JSON.parse(input);
+  if (
+    !x ||
+    !categories.includes(x.category) ||
+    !["P1", "P2", "P3"].includes(x.severity) ||
+    ![x.title, x.expected, x.actual].every(
+      (v) => typeof v === "string" && v.trim() && v.length <= 500,
+    ) ||
+    (x.path !== undefined &&
+      (!Array.isArray(x.path) ||
+        !x.path.length ||
+        x.path.length > 20 ||
+        !x.path.every(
+          (v: unknown) => typeof v === "string" && v.trim() && v.length <= 150,
+        ))) ||
+    !Array.isArray(x.steps) ||
+    !x.steps.length ||
+    !x.steps.every(
+      (v: number, i: number) =>
+        Number.isInteger(v) && v > 0 && v <= max && (!i || v > x.steps[i - 1]),
+    )
+  )
+    throw Error(
+      "需提供 title、expected、actual、severity (P1/P2/P3)、category (" +
+        categories.join("/") +
+        ") 及递增的有效步骤号 steps",
+    );
+  const { category, severity, title, expected, actual, steps, path } = x;
+  return { category, severity, title, expected, actual, steps, path };
+}
 export function escapeHtml(s: string) {
   return s
     .replaceAll("&", "&amp;")
@@ -26,16 +70,61 @@ export function escapeHtml(s: string) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 }
-export function save(r: Run) {
+export function actionName(action: string) {
+  const [op, ...words] = action.trim().split(" ");
+  const label = words.join(" ");
+  switch (op) {
+    case "click":
+      return "点击「" + label + "」";
+    case "type":
+      return "在「" + label + "」输入测试内容";
+    case "hover":
+      return "悬停「" + label + "」";
+    case "resize":
+      return "切换至 " + label;
+    case "scroll":
+      return (
+        (Number(label) < 0 ? "向上" : "向下") +
+        "滚动 " +
+        Math.abs(Number(label)) +
+        " px"
+      );
+    case "escape":
+      return "按 Esc 返回";
+    default:
+      return action;
+  }
+}
+export function firstSignals(steps: Step[]) {
+  const seen = new Set<string>();
+  return steps.map((s) =>
+    s.alerts.filter((a) => {
+      if (seen.has(a)) return false;
+      seen.add(a);
+      return true;
+    }),
+  );
+}
+const e = escapeHtml;
+const md = (s: string) =>
+  e(s)
+    .replace(/([\\\x60_*[\]()!|#])/g, "\\$1")
+    .replace(/[\r\n]/g, " ");
+const css = readFileSync(new URL("./report.css", import.meta.url), "utf8");
+export function save(r: Run, review = false) {
   const write = (file: string, data: string) =>
     writeFileSync(join(dir(r), file), data, { mode: 0o600 });
-  const alerts = [...new Set(r.steps.flatMap((s) => s.alerts))];
-  const shots = r.steps.filter((s) => s.shot);
+  const issues = r.issues || [];
+  const steps = r.steps;
+  const fresh = firstSignals(steps);
+  const alerts = fresh.flat();
   const stats = [
-    ["观察记录", r.steps.length],
-    ["不同状态", new Set(r.steps.map((s) => s.state)).size],
-    ["待核查信号", alerts.length],
-    ["截图", shots.length],
+    ["已确认问题", issues.length],
+    ["不同状态", new Set(steps.map((s) => s.state)).size],
+    ["观察记录", steps.length],
+    ["截图", steps.filter((s) => s.shot).length],
+    ["录像", issues.filter((i) => i.video).length],
+    ["原始信号", alerts.length],
   ];
   const summary = {
     id: r.id,
@@ -43,67 +132,121 @@ export function save(r: Run) {
     closed: r.closed,
     stats: Object.fromEntries(stats),
     alerts,
+    issues,
     notes: r.notes,
-    steps: r.steps,
+    steps,
   };
-  write("session.json", JSON.stringify(r));
-  write("summary.json", JSON.stringify(summary, null, 2));
-  write(
-    "actions.jsonl",
-    r.steps.map((s) => JSON.stringify(s)).join("\n") + "\n",
-  );
-  const e = escapeHtml;
-  const list = (arr: string[]) =>
-    arr.map((x) => `<li>${e(x)}</li>`).join("") || "<li>暂无</li>";
+  const prefix = review ? "review" : "report";
+  if (!review) {
+    write("session.json", JSON.stringify(r));
+    write("summary.json", JSON.stringify(summary, null, 2));
+    write(
+      "actions.jsonl",
+      steps.map((s) => JSON.stringify(s)).join("\n") + "\n",
+    );
+  }
   const status = r.closed ? "已结束" : "进行中";
+  const time = (s: Step) =>
+    new Date(s.at).toLocaleTimeString("zh-CN", { hour12: false });
   const limits =
-    "仅记录已探索的视口与主文档。信号需复核，未发现信号不代表全部通过。" +
-    (r.steps.some((t) => t.clipped) ? " 存在采样截断。" : "");
+    "只覆盖本次探索的视口和主文档。原始信号按首次出现展示，不等同于确认的问题。" +
+    (steps.some((s) => s.clipped) ? " 部分页面采样被截断。" : "");
+  const photo = (n: number) => {
+    const s = steps[n - 1];
+    if (!s.shot || !/^step-\d+\.png$/.test(s.shot)) return "";
+    return `<a class="shot" href="${s.shot}" target="_blank" rel="noopener"><img loading="lazy" src="${s.shot}" alt="查看第 ${n} 步截图"><span>第 ${n} 步 · ${e(s.screen)} ↗</span></a>`;
+  };
+  const route = (x: Issue) =>
+    x.path ??
+    x.steps
+      .filter((n) => steps[n - 1].action !== "复查页面")
+      .map((n) => actionName(steps[n - 1].action));
+  const signalsFor = (x: Issue) =>
+    x.steps
+      .flatMap((n) => fresh[n - 1])
+      .filter((a) => {
+        const diagnostic = /^(HTTP|Console) · /.test(a);
+        if (x.category === "接口异常") return diagnostic;
+        if (x.category === "布局显示") return !diagnostic;
+        return true;
+      });
+  const number = (i: number) => String(i + 1).padStart(2, "0");
+  const group = categories
+    .map((name) => ({
+      name,
+      items: issues
+        .map((x, i) => ({ x, i }))
+        .filter(({ x }) => x.category === name),
+    }))
+    .filter((g) => g.items.length);
+  const log = (arr: string[]) => arr.map((a) => `<p>${e(a)}</p>`).join("");
+  const card = (x: Issue, i: number) => {
+    const signals = signalsFor(x);
+    const photos = x.steps.filter((n) => steps[n - 1].shot);
+    const video =
+      x.video && /^issue-\d+\.webm$/.test(x.video) ? x.video : undefined;
+    return `<article id="issue-${i + 1}">
+  <div class="top"><small>问题 ${number(i)}</small><span class="tag ${e(x.severity)}">${e(x.severity)}</span><small>${e(steps[x.steps.at(-1)! - 1].screen)}</small></div>
+  <h3>${e(x.title)}</h3>
+  <div class="comparison"><div><b>实际表现</b>${e(x.actual)}</div><div><b>预期表现</b>${e(x.expected)}</div></div>
+  <h4>复现路径</h4><ol>${
+    route(x)
+      .map((n) => `<li>${e(n)}</li>`)
+      .join("") || "<li>查看当前页面</li>"
+  }</ol>
+  ${signals.length ? `<aside><strong>关联信号</strong>${log(signals)}</aside>` : ""}
+  ${video ? `<details class="video"><summary>播放复现录像</summary><video preload="none" controls playsinline src="${video}"></video><a href="${video}" download>保存 WebM 录像</a></details>` : ""}
+  ${photos.length ? `<div class="photos">${photos.map(photo).join("")}</div>` : ""}
+  <details class="trace"><summary>查看对应的原始步骤</summary>${x.steps.map((n) => `<p>#${n}　${e(actionName(steps[n - 1].action))}</p>`).join("")}</details>
+  </article>`;
+  };
+  const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'">
+<title>UI Explorer · ${e(r.origin)}</title><style>${css}</style></head><body id="start">
+<header><div class="top"><strong>UI EXPLORER</strong><span>${status}</span></div>
+<h1>页面验收报告</h1><p>${e(r.origin)}　·　${new Date(r.started).toLocaleString("zh-CN")}　·　${e(r.id.slice(0, 8))}</p>
+<div class="stats">${stats.map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join("")}</div></header>
+<nav>${group.map(({ name, items }) => `<a href="#cat-${categories.indexOf(name)}">${name}　${items.length}</a>`).join("")}<a href="#evidence">原始记录 ↓</a></nav>
+${group.map(({ name, items }) => `<section id="cat-${categories.indexOf(name)}"><h2>${name} <a href="#start">返回顶部 ↑</a></h2>${items.map(({ x, i }) => card(x, i)).join("")}</section>`).join("")}
+${!issues.length ? "<p>尚未登记结构化问题。请查看验收记录和待核查信号。</p>" : ""}
+<section id="evidence"><h2>验收记录</h2><div class="notes">${log(r.notes)}<small>${limits}</small></div>
+<details><summary>原始信号 · ${alerts.length} 条</summary>${fresh.map((arr, i) => (arr.length ? `<aside>第 ${i + 1} 步 · ${e(actionName(steps[i].action))}${log(arr)}</aside>` : "")).join("")}</details>
+<details><summary>完整操作记录 · ${steps.length} 步</summary>${steps.map((s, i) => `<div class="entry"><small>#${i + 1}　${time(s)}　${e(s.screen)}</small><p>${e(actionName(s.action))}</p>${fresh[i].length ? `<aside>${log(fresh[i])}</aside>` : ""}${photo(i + 1)}</div>`).join("")}</details></section></body></html>`;
+  write(prefix + ".html", html);
   write(
-    "report.html",
-    `<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
-<title>UI Explorer · ${e(r.origin)}</title><style>
-body{background:#f3f6fa;color:#182c3c;font:15px/1.6 system-ui;margin:0 auto;padding:5vw;max-width:1024px}
-header,section{border-radius:16px;background:white;padding:24px;margin:16px 0;overflow-wrap:anywhere}
-header{background:#102939;color:white}small{color:#7193a1}header small{color:#7de4cb;letter-spacing:2px}
-h1,h2{margin:6px 0}h2{font-size:18px}nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px}
-b{font-size:28px;display:block}li{margin:6px 0}article{border-top:1px solid #e4ebef;padding:14px 0}
-img{width:100%;border:1px solid #dde6ef;border-radius:8px;margin-top:10px}aside{color:#984216}
-</style><header><small>UI EXPLORER　/　${status}</small><h1>${e(r.origin)}</h1>
-<p>${new Date(r.started).toLocaleString("zh-CN")} · ${r.id.slice(0, 8)}</p>
-<nav>${stats.map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join("")}</nav></header>
-<section><h2>验收记录</h2><ul>${list(r.notes)}</ul><p>${limits}</p></section>
-<section><h2>待核查信号</h2><ul>${list(alerts)}</ul></section>
-<section><h2>操作与证据</h2>${r.steps
-      .map(
-        (
-          s,
-          i,
-        ) => `<article><small>${i + 1}　·　${e(s.screen)}　·　${s.at.slice(11, 19)} UTC</small>
-<h2>${e(s.action)}</h2><aside>${s.alerts.map(e).join("<br>")}</aside>
-${s.shot ? `<a href="${s.shot}"><img loading="lazy" alt="第 ${i + 1} 步" src="${s.shot}"></a>` : ""}</article>`,
-      )
-      .join("")}</section></html>`,
-  );
-  const md = (s: string) =>
-    e(s)
-      .replace(/([\\\x60_*[\]()!|#])/g, "\\$1")
-      .replace(/[\r\n]/g, " ");
-  write(
-    "report.md",
+    prefix + ".md",
     [
       `# UI Explorer · ${md(r.origin)} · ${status}`,
       stats.map((a) => a.join(" ")).join(" / "),
       limits,
+      ...group.flatMap(({ name, items }) => [
+        "## " + name,
+        ...items.map(({ x, i }) =>
+          [
+            `### ${number(i)} · ${x.severity}　${md(x.title)}`,
+            "**实际表现**　" + md(x.actual),
+            "**预期表现**　" + md(x.expected),
+            "**复现路径**　" + route(x).map(md).join(" → "),
+            ...signalsFor(x).map(md),
+            x.steps
+              .map((n) =>
+                steps[n - 1].shot
+                  ? `[第 ${n} 步](${steps[n - 1].shot})`
+                  : `第 ${n} 步`,
+              )
+              .join(" · "),
+            x.video ? `[播放复现录像](${x.video})` : "",
+          ]
+            .filter(Boolean)
+            .join("\n\n"),
+        ),
+      ]),
       "## 验收记录",
       ...r.notes.map((n) => "- " + md(n)),
-      "## 待核查信号",
-      ...alerts.map((a) => "- " + md(a)),
-      "## 操作与证据",
-      ...r.steps.map(
+      "## 完整操作记录",
+      ...steps.map(
         (s, i) =>
-          `${i + 1}. ${md(s.action)} · ${md(s.screen)} ${s.alerts.map(md).join(" / ")}` +
+          `${i + 1}. ${md(actionName(s.action))} · ${md(s.screen)} ${fresh[i].map(md).join(" / ")}` +
           (s.shot ? `\n\n   ![截图](${s.shot})` : ""),
       ),
     ].join("\n\n"),

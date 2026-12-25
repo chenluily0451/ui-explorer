@@ -1,6 +1,12 @@
 // Serialized into the test page. Keep this function self-contained.
-export function inspect(origin: string, ref?: string) {
-  if (location.origin !== origin) throw Error("Unexpected origin");
+export function inspect(
+  origin: string,
+  ref?: string,
+  scope = "",
+  focus = false,
+) {
+  if (location.origin !== origin || (scope && self.origin !== origin))
+    throw Error("Unexpected origin");
   const visible = (el: Element) => {
     const r = el.getBoundingClientRect();
     return (
@@ -19,6 +25,8 @@ export function inspect(origin: string, ref?: string) {
       e.getAttribute("placeholder") ||
       e.innerText ||
       e.title ||
+      e.getAttribute("data-icon") ||
+      e.querySelector("[data-icon]")?.getAttribute("data-icon") ||
       e.id ||
       e.tagName
     )
@@ -30,6 +38,38 @@ export function inspect(origin: string, ref?: string) {
       'button,a[href],input,textarea,select,summary,[role=button],[role=tab],[role=option],[role=combobox],[role=checkbox],[role=menuitem],[tabindex="0"]',
     ),
   ].filter(visible);
+  // Many dashboard controls are custom clickable spans, without a role.
+  // Only add independent pointer targets outside semantic controls.
+  if (scope) {
+    const semantic = new Set(controls);
+    const extra = [
+      ...document.querySelectorAll<HTMLElement>("span,div,i,li,label"),
+    ]
+      .slice(0, 4000)
+      .filter((e) => {
+        if (!visible(e) || getComputedStyle(e).cursor !== "pointer")
+          return false;
+        for (
+          let parent: HTMLElement | null = e;
+          parent;
+          parent = parent.parentElement
+        )
+          if (semantic.has(parent)) return false;
+        return (
+          !e.querySelector(
+            "button,a,input,textarea,select,[role=button],[role=combobox]",
+          ) &&
+          (!!e.innerText.trim() ||
+            !!e.title ||
+            !!e.getAttribute("aria-label") ||
+            !!e.querySelector("svg"))
+        );
+      });
+    const parents = new Set<HTMLElement>();
+    for (const el of extra)
+      for (let p = el.parentElement; p; p = p.parentElement) parents.add(p);
+    controls.push(...extra.filter((e) => !parents.has(e)));
+  }
   const issues: string[] = [];
   const hash = (s: string) => {
     let n = 0;
@@ -49,6 +89,7 @@ export function inspect(origin: string, ref?: string) {
       e.getAttribute("role") ||
       (e instanceof HTMLInputElement ? e.type : e.localName);
     const signature = [
+      ...(scope ? [scope, origin, performance.timeOrigin, location.href] : []),
       i,
       role,
       label,
@@ -59,7 +100,11 @@ export function inspect(origin: string, ref?: string) {
       Math.round(r.left),
       Math.round(r.top),
     ];
-    const id = i + "-" + hash(JSON.stringify(signature));
+    const id =
+      (scope ? "f" + scope + "-" : "") +
+      i +
+      "-" +
+      hash(JSON.stringify(signature));
     const hit = document.elementFromPoint(x, y);
     const state = ["expanded", "selected", "pressed", "checked"]
       .map((k) => e.getAttribute("aria-" + k))
@@ -69,9 +114,17 @@ export function inspect(origin: string, ref?: string) {
     const covered = !hit || !e.contains(hit);
     const link = e.closest("a");
     const risk =
-      /删除|发布|提交|保存|支付|移除|发送|登出|退出登录|确认|确定|创建|新增|上传|清空数据库|重置密码|授权|购买|导出|下载|delete|submit|publish|remove|save|send|purchase|logout|sign out|download|upload|confirm/i;
+      /推送|分享|同步|新建|删除|发布|提交|保存|支付|移除|发送|登出|退出登录|确认|确定|创建|新增|上传|清空数据库|重置密码|授权|购买|导出|下载|delete|submit|publish|remove|save|send|purchase|logout|sign out|download|upload|confirm/i;
     const blocked =
       disabled ||
+      !!(
+        scope &&
+        hit &&
+        hit.closest("a,button,input,select,textarea,[role=button]") &&
+        !hit
+          .closest("a,button,input,select,textarea,[role=button]")!
+          .contains(e)
+      ) ||
       !!e.closest(
         "form button:not([type]),button[type=submit],input[type=submit],input[type=file],input[type=password]",
       ) ||
@@ -122,6 +175,17 @@ export function inspect(origin: string, ref?: string) {
     const item = items.find((t) => t.id === ref);
     if (!item || item.blocked || item.covered)
       throw Error("Stale, blocked or covered control");
+    if (focus) {
+      const el = controls[items.indexOf(item)];
+      if (
+        document.activeElement !== el ||
+        !el.matches(
+          "input:not([type]),input[type=text],input[type=search],textarea",
+        ) ||
+        el.matches(":read-only")
+      )
+        throw Error("Input lost focus");
+    }
     return item;
   }
   const w = document.documentElement.scrollWidth;
@@ -160,7 +224,14 @@ export function inspect(origin: string, ref?: string) {
   }
   return {
     items,
-    textSample: document.body.innerText.replace(/\s+/g, " ").slice(0, 320),
+    frames: [...document.querySelectorAll("iframe")].map((el, index) => ({
+      index,
+      origin: URL.parse(el.src)?.origin || "unknown",
+      visible: visible(el),
+    })),
+    textSample: (document.body?.innerText || "")
+      .replace(/\s+/g, " ")
+      .slice(0, 320),
     issues: [...new Set(issues)].slice(0, 30),
     viewport: [innerWidth, innerHeight],
     scroll: [scrollX, scrollY],
