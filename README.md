@@ -11,7 +11,7 @@
 准备好 Git、[Node.js](https://nodejs.org/)（22.18+，含 npm）、[uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [Google Chrome](https://www.google.com/chrome/)。在终端执行以下命令，无需 sudo。已在 macOS 验证，Linux 支持常见安装路径，暂不支持原生 Windows。
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/main/install.mjs | node --input-type=module -
+curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/refs/heads/main/install.mjs | node --input-type=module -
 ```
 
 命令会执行 [安装脚本](install.mjs)。它会检查 PATH 和常用应用目录，识别已安装的编辑器，下载一份仓库，安装项目依赖。Chrome 和两个 CLI 检查通过后才会创建全局软链接。看到「安装完成」后，新建 Agent 对话，直接试试上面的提示词。
@@ -32,11 +32,12 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/main/inst
 请使用能在本机执行命令和查看截图的 Agent。编辑器没有发现 Skill 时，可参考下方的「报告与排查」。
 
 <details>
-<summary>手动安装或只在仓库内试用</summary>
+<summary>下载地址不可用时手动安装，或只在仓库内试用</summary>
 
 ```sh
 git clone https://github.com/chenluily0451/ui-explorer.git "$HOME/ui-explorer"
 cd "$HOME/ui-explorer"
+# 也可以在这里直接运行 node install.mjs 完成自动安装，跳过下面的手动步骤
 npm ci
 npm run setup
 npm run -s ui -- doctor
