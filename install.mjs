@@ -193,7 +193,6 @@ function manifests(root) {
   }
   return {
     npm: fingerprint("package.json", "package-lock.json"),
-    uv: fingerprint("requirements.txt"),
   };
 }
 
@@ -269,13 +268,9 @@ function install(root, source, pending) {
     current.npm !== previous.npm ||
     !executable(join(root, "node_modules/.bin/chrome-devtools")) ||
     !existsSync(join(root, "node_modules/playwright-core/package.json"));
-  const needUv =
-    current.uv !== previous.uv ||
-    !executable(join(root, ".venv/bin/browser-use"));
   const missing = [
     ...(fromStdin ? ["git"] : []),
-    ...(needNpm || needUv ? ["npm"] : []),
-    ...(needUv ? ["uv"] : []),
+    ...(needNpm ? ["npm"] : []),
   ].filter((bin) => !onPath(bin));
   if (missing.length)
     throw Error("请先安装 " + missing.join(", ") + "，再重试。");
@@ -292,11 +287,10 @@ function install(root, source, pending) {
   if (!existsSync(join(source, "SKILL.md")))
     throw Error("仓库不完整，缺少 SKILL.md");
   if (needNpm) run("npm", ["ci", "--no-audit", "--no-fund"]);
-  if (needUv) run("npm", ["run", "setup"]);
   const checks = JSON.parse(
     read(process.execPath, [join(source, "scripts/ui.ts"), "doctor"]),
   );
-  for (const name of ["chrome", "bu", "dt", "frames"]) {
+  for (const name of ["chrome", "dt", "frames"]) {
     if (
       !checks.some(
         (check) =>

@@ -128,7 +128,7 @@ async function project(owners: Owner[], points: Point[], focus = false) {
   }
   return points;
 }
-function expression(s: Session, ref = "", focus = false) {
+function expression(s: Session, ref = "", focus = false, scroll = 0) {
   const path = s.scopes ?? [];
   return (
     "(" +
@@ -141,6 +141,10 @@ function expression(s: Session, ref = "", focus = false) {
     JSON.stringify(path.map((x) => x.index).join(".") || "top") +
     "," +
     focus +
+    "," +
+    !!s.deep +
+    "," +
+    scroll +
     ")"
   );
 }
@@ -194,6 +198,10 @@ export async function actFrame(
     const { x, y } = await resolve();
     await page.mouse.move(x, y);
     if (op === "hover") return;
+    if (op === "pan") {
+      await frame.evaluate(expression(s, ref, false, Number(text)));
+      return;
+    }
     const next = await resolve();
     if (next.x !== x || next.y !== y)
       throw Error("Control moved after hover. Scan again.");

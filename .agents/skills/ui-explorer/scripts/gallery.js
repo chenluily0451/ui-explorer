@@ -10,7 +10,10 @@
   syncBackTop();
   backTop.onclick = () => {
     document.querySelector("header").focus({ preventScroll: true });
-    window.scrollTo({ top: 0, behavior: motion.matches ? "instant" : "smooth" });
+    window.scrollTo({
+      top: 0,
+      behavior: motion.matches ? "instant" : "smooth",
+    });
   };
 
   const viewer = document.querySelector("#gallery");
@@ -93,3 +96,38 @@
     track.classList.remove("dragging");
   });
 })();
+
+for (const panel of document.querySelectorAll(".replay")) {
+  const frames = [...panel.querySelectorAll("[data-label]")];
+  if (!frames.length) continue;
+  const button = panel.querySelector("button");
+  let index = 0,
+    timer;
+  function show(n) {
+    frames[index].hidden = true;
+    index = n;
+    frames[n].hidden = false;
+    panel.querySelector("span").textContent = frames[n].dataset.label;
+  }
+  function stop() {
+    clearInterval(timer);
+    timer = undefined;
+    button.textContent = index === frames.length - 1 ? "重播" : "播放";
+  }
+  button.onclick = () => {
+    if (timer) {
+      stop();
+      return;
+    }
+    if (index === frames.length - 1) show(0);
+    button.textContent = "暂停";
+    timer = setInterval(() => {
+      show(index + 1);
+      if (index === frames.length - 1) stop();
+    }, 1500);
+  };
+  panel.ontoggle = () => {
+    if (!panel.open) stop();
+  };
+  show(0);
+}

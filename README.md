@@ -4,7 +4,7 @@
 
 > 用 UI Explorer 检查 http://localhost:15002 的筛选器。试试展开、选择、清空和重新打开，再缩到 390px 宽，看看有没有文字被截断或按钮被挡住。只做可逆操作，不改代码，给我 HTML 报告。
 
-Agent 使用编辑器当前的模型和额度，无需单独的 API Key 或 MCP 配置。Browser Use CLI 和 Chrome DevTools CLI 共用一个专用 Chrome，跨域 iframe 由 Playwright 通过 CDP 操作。
+Agent 使用编辑器当前的模型和额度，无需单独的 API Key 或 MCP 配置。Playwright 和 Chrome DevTools CLI 共用一个专用 Chrome，跨域 iframe 由 Playwright 通过 CDP 操作。
 
 **默认保留专用浏览器的登录状态。** 首次访问需要登录的测试站点时，在专用窗口里完成认证。后续验收可以复用仍有效的登录状态，无需开启日常 Chrome 的远程调试。
 
@@ -12,7 +12,7 @@ Agent 使用编辑器当前的模型和额度，无需单独的 API Key 或 MCP 
 
 ## 一条命令安装
 
-准备好 Git、[Node.js](https://nodejs.org/)（22.18+，含 npm）、[uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [Google Chrome](https://www.google.com/chrome/)。在终端执行以下命令，无需 sudo。已在 macOS 验证，Linux 支持常见安装路径，暂不支持原生 Windows。
+准备好 Git、[Node.js](https://nodejs.org/)（22.18+，含 npm） 和 [Google Chrome](https://www.google.com/chrome/)。在终端执行以下命令，无需 sudo。已在 macOS 验证，Linux 支持常见安装路径，暂不支持原生 Windows。
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/refs/heads/main/install.mjs | node --input-type=module -
@@ -43,11 +43,10 @@ git clone https://github.com/chenluily0451/ui-explorer.git "$HOME/ui-explorer"
 cd "$HOME/ui-explorer"
 # 也可以在这里直接运行 node install.mjs 完成自动安装，跳过下面的手动步骤
 npm ci
-npm run setup
 npm run -s ui -- doctor
 ```
 
-`npm run setup` 用 uv 创建 Python 3.12 虚拟环境并安装 Browser Use。确认 `chrome`、`bu`、`dt`、`frames` 四项都显示 `"installed": true`。只想试用时，直接在编辑器中打开这个仓库并让 Agent 读取 [SKILL.md](.agents/skills/ui-explorer/SKILL.md)。
+无需 Python 或 uv。确认 `chrome`、`dt`、`frames` 三项都显示 `"installed": true`。只想试用时，直接在编辑器中打开这个仓库并让 Agent 读取 [SKILL.md](.agents/skills/ui-explorer/SKILL.md)。
 
 如需手动注册到其他项目，按需从仓库根目录执行以下命令。只复制 Skill 文件夹会找不到依赖。
 
@@ -87,7 +86,7 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/refs/head
 | 对比本地和远端版本，不修改文件 | `ui-explorer update --dry-run` |
 | 暂时不调整 PATH，使用完整路径 | `~/.local/bin/ui-explorer update` |
 
-更新会检查已有链接和仓库来源，快进到官方 `main` 分支，显示前后提交号和最近 10 条变更。依赖清单有变化或工具缺失时才重新安装对应依赖。更新后会检查 Chrome、Browser Use、DevTools 和 Playwright。原来的浏览器配置和本地报告会保留。完成后新建 Agent 对话即可。
+更新会检查已有链接和仓库来源，快进到官方 `main` 分支，显示前后提交号和最近 10 条变更。依赖清单有变化或工具缺失时才重新安装对应依赖。更新后会检查 Chrome、DevTools 和 Playwright。原来的浏览器配置和本地报告会保留。完成后新建 Agent 对话即可。
 
 - **命令找不到**。如果 `~/.local/bin/ui-explorer` 已存在，将 `export PATH="$HOME/.local/bin:$PATH"` 加入 `~/.zshrc` 或 `~/.bashrc`，重新打开终端。
 - **更新停止**。若存在未提交改动、本地独有提交、分支不匹配或链接冲突，请先在提示的目录检查原因。脚本不会强制覆盖本地修改。依赖安装失败时，解决网络或环境问题后重新执行更新即可。
@@ -116,6 +115,34 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/refs/head
 打开业务项目，启动本地服务，把下面的地址替换为实际测试页面。让 Agent 留在业务项目目录，这样它才能读取当前项目的 Git 差异。
 
 > 使用 UI Explorer 验收本次 Git 改动，包括已暂存和未暂存的内容。打开 http://localhost:15002 进入测试页面。先找出受影响的功能，再自主探索主流程和一个边界场景。对比桌面和窄屏布局，检查弹窗、控制台和失败请求。不要保存、删除、提交数据或修改代码。列出已确认问题、疑似问题和未覆盖项，附复现步骤、截图和报告路径。
+
+## 深度探索
+
+在 Cursor、Antigravity 或 Codex 中直接说：
+
+> 用 UI Explorer 深度探索这个看板，优先走查组件工具栏、更多菜单和各级配置。检查切换、滚动和弹层遮挡。只读，报告未测分支。
+
+宿主模型依据每步结果选择后续动作。CLI 负责发现控件、记录已访问入口、提供候选和生成报告。只运行 open 不会自动点击。无需维护固定脚本。
+
+如果团队已经在日常 Chrome 的 localhost 配好 Cookie，保留该页面，先在 Chrome 允许本机调试，然后说：
+
+> 用 UI Explorer 深度探索日常 Chrome 里已登录的 http://localhost:3000/#/dashboard，直接接入已有标签页。
+
+手动命令任选一种启动方式。
+
+```sh
+npm run -s ui -- attach 'http://localhost:3000/#/dashboard' --deep
+# 或者使用专用浏览器
+npm run -s ui -- open https://example.org/workbench --deep --visible --manual-login
+```
+
+接入模式沿用页面自己的会话，不复制 Cookie。localhost 与 127.0.0.1 请按地址栏原样填写，端口与路径也要一致。可指定简单的 `#/route` 限定标签页，省略查询参数。匹配不到或匹配多个时会停止。需要 Chrome 允许调试和系统允许读取调试入口，详见下方接入说明。
+
+登录完成后执行 `scan RUN`，用 `plan RUN` 看候选和未覆盖项。悬停卡片用 `hover RUN REF`，在抽屉内滚动用 `pan RUN REF 400`。用 `checked RUN KEY '实际观察与步骤号'` 或 `skip RUN KEY '原因'` 标记分支。结束时执行 `finish RUN`。详见[命令手册](.agents/skills/ui-explorer/references/commands.md)。
+
+HTML、Markdown 和 JSON 报告记录已发现的入口和验证证据。探索率按悬停、点击或局部滚动的入口去重，已核验数单列。重复控件及动态名称可能影响统计。工具拦截输入、常见开关和风险操作，无法判断所有自定义控件的副作用。请在授权测试环境使用并避开自动保存操作。
+
+**请求保护** 在接入已有标签页后或专用浏览器首次交互前启用。深度模式会拦截目标页可路由的非 GET、HEAD、OPTIONS 请求，包括只读 POST。报告将这些拦截标为测试限制。运行期间请勿同时操作该标签页。深度模式不支持 network 模拟。保护无法覆盖所有情况，例如服务工作线程、WebSocket、GET 写入、本地存储、其他标签页和断开后的延迟操作。请避开任何可能自动保存的交互。
 
 ## 验收需要登录的工作台
 
@@ -171,7 +198,7 @@ npm run -s ui -- finish RUN
 <details>
 <summary>可选操作：接入日常 Chrome 中已打开的标签页</summary>
 
-在日常 Chrome 打开 `chrome://inspect/#remote-debugging` 并允许远程调试。只保留一个匹配目标来源和路径的标签页，命令中省略查询参数和片段。调试权限覆盖整个浏览器，仅在可信环境中开启，完成后可关闭。
+在日常 Chrome 打开 `chrome://inspect/#remote-debugging` 并允许远程调试。只保留一个匹配目标来源和路径的标签页，命令中省略查询参数，可保留简单的 #/route。调试权限覆盖整个浏览器，仅在可信环境中开启，完成后可关闭。
 
 ```sh
 npm run -s ui -- attach https://example.org/workbench
@@ -219,6 +246,14 @@ npm run -s ui -- network RUN reset
 | 播放录像 | 展开问题卡片的「播放复现录像」，点击播放，也可选择「保存 WebM 录像」。 |
 | 回到分类导航 | 向下滚动后，点击窗口右下角的「↑ 返回顶部」。窄屏只显示 ↑。 |
 
+### 截图与录像如何对应
+
+在截图额度内，首屏、新异常和每次交互后自动保存 PNG。上一张截图可作为操作前的参照。普通模式上限 15 张，深度模式前 20 张自动采集；20 张后可用 `shot` 主动取证，最多 40 张。权限不足或超出额度时，报告标明缺图原因。
+
+每个问题引用自己的步骤。至少有两张截图时，可以播放「截图回放」，在原生 Chrome 和 CDP 接入模式下也能使用。登记的红绿框会同时显示在局部放大图和截图回放里。原始 PNG 保持不变。
+
+录制模式保留操作过程。合成时每步有截图就用该 PNG 生成 1.5 秒的停帧，共用同一组标注。动作过程中不跟踪移动元素。视频经过缩放和压缩，`summary.json` 的 `issues[].keyframes` 记录步骤号及停帧起止秒数。缺少编码器时仍使用临时浏览器，降级为截图回放。
+
 ### 如何生成复现录像
 
 **录像默认关闭。** 开始前告诉 Agent「开启复现录像」，只录制获准且仅含模拟数据的页面。录像可能包含输入内容。录制和编码在本机完成，视频不会发给模型。
@@ -236,7 +271,7 @@ npm run -s ui -- network RUN reset
 | 看不到「播放复现录像」 | 先看报告顶部的录像数量。若为 0，检查「验收记录」中的编码提示、是否开启 `--record`，以及问题是否引用了录制步骤。旧报告可用 [`review`](.agents/skills/ui-explorer/references/commands.md) 重新分类，未录制的操作需要重新跑。 |
 | 找不到 Skill              | 新建对话或重启编辑器。仍未发现时，在仓库根目录运行 `pwd`，把真实路径发给 Agent，要求它读取 `<仓库绝对路径>/.agents/skills/ui-explorer/SKILL.md` 并照此执行。 |
 | 链接冲突或失效            | 用 `ls -ld ~/.agents/skills/ui-explorer` 检查指向。反重力 IDE 对应 `~/.gemini/config/skills/ui-explorer`。指向正确即可使用，勿覆盖其他安装。                 |
-| `doctor` 有一项为 `false` | 在仓库根目录重新执行 `npm ci` 和 `npm run setup`。若缺少的是 Chrome，检查安装位置，按需在 Agent 的运行环境中设置 `CHROME_PATH` 指向浏览器可执行文件。        |
+| `doctor` 有一项为 `false` | 在仓库根目录重新执行 `npm ci`。若缺少的是 Chrome，检查安装位置，按需在 Agent 的运行环境中设置 `CHROME_PATH` 指向浏览器可执行文件。        |
 | 在别的项目里运行失败      | 检查 Agent 能否读取 UI Explorer 仓库、写入其 `.ui-explorer/` 目录、启动 Chrome 并访问测试地址。                                                              |
 | 提示专用 Chrome 正在使用 | 等当前运行结束，或用 `--temporary` 另开一次隔离测试。不要删除正在使用的浏览器目录。 |
 | 只能看到外层菜单 | 等看板加载后重新 `scan`，核对 `frames` 中的可见性和来源，再进入获准检查的框架。 |
@@ -246,6 +281,26 @@ npm run -s ui -- network RUN reset
 
 - 仅用于获准的本地或测试环境，使用合成数据。不要在生产系统运行。工具会拦截部分高风险操作，但无法防止页面自动保存或发起请求。
 - 可检查横向溢出、文字裁切、控件遮挡、弹窗越界、坏图及控制台和 HTTP 错误。检测结果需要复核。Canvas 图表依赖截图判断，窄屏模拟不能替代真机验证。
-- 支持单标签页中的常用控件和指定来源的同域、跨域 iframe。暂不支持旋转或缩放的框架、复杂拖拽或像素基准对比。每次运行最多 60 次观察、15 张截图、10 分钟。到达预算后仍需执行 `finish` 清理。
+- 支持单标签页中的常用控件和指定来源的同域、跨域 iframe。暂不支持旋转或缩放的框架、复杂拖拽或像素基准对比。普通模式最多 60 次观察、15 张截图、10 分钟。深度模式最多 120 次观察、40 张截图、25 分钟。到达预算后仍需执行 `finish` 清理。
 
 更多操作见 [命令手册](.agents/skills/ui-explorer/references/commands.md)。开发验证可运行 `npm run check`、`npm test` 和 `npm run e2e`，其中 `e2e` 会实际启动 Chrome。
+
+### macOS 直接复用 Chrome
+
+在日常 Google Chrome 里保留一个已登录的目标标签页。示例在仓库根目录运行。
+
+```bash
+npm run -s ui -- attach 'http://localhost:5002/#/project/239/dashboards/2888' --native --deep
+npm run -s ui -- plan RUN
+npm run -s ui -- scan RUN
+npm run -s ui -- finish RUN
+```
+
+用首行返回的 id 替换 RUN。无需开启远程调试或复制 Cookie。系统需要允许调用方自动化 Chrome，Chrome 需要允许 Apple 事件执行 JavaScript。只对可信调用方开放此权限，用完可关闭。完整 URL 和标签页 ID 必须匹配，不能带查询参数。
+
+支持主文档扫描、scroll、pan 和模拟 hover。模拟事件无法触发所有 CSS 悬停效果。原生模式没有网络拦截、点击、输入、录像、iframe 或接口诊断。需要观察配置时可以手动展开后 scan。需要受保护的自动点击时用常规 attach --deep。报告保存在本机，可能含页面文字，请勿公开。
+
+
+原生截图需要 macOS 14+、Swift 命令行工具及录屏权限。请保持目标标签在所属窗口内选中，默认缩放，关闭侧栏和停靠的开发者工具。仅保存目标网页区域，截图失败会提示 screenshotWarning，仍可扫描。首屏、交互后、出现新信号及手动 shot 时按额度生成截图。
+
+issue 可附加 regions 数组，以截图所在步骤的视口 CSS 像素为准。例如 `[{"step":1,"x":40,"y":80,"width":200,"height":40,"caption":"分页被裁切"}]`。step 必须在 steps 中。正常对照项加 `"reference":true`。报告中同时展示局部放大图和可点击的原图。

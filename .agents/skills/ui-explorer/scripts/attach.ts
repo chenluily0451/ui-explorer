@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import type { Session } from "./browser.ts";
 import { collect, type Packet, type Message } from "./signals.ts";
 import { scanFrame, actFrame, cssEvidence } from "./frames.ts";
+import { budget } from "./explore.ts";
 import { dir } from "./browser.ts";
 import { setTimeout as wait } from "node:timers/promises";
 
@@ -136,26 +137,53 @@ function chromeEndpoint() {
 async function serve() {
   const { chromium } = await import("playwright-core");
   const session = JSON.parse(readFileSync("session.json", "utf8")) as Session;
-  const browser = await chromium.connectOverCDP(chromeEndpoint(), {
-    noDefaults: true,
-    timeout: 40000,
-  });
+  const browser = await chromium.connectOverCDP(
+    session.attached ? chromeEndpoint() : session.ws,
+    {
+      noDefaults: true,
+      timeout: 40000,
+    },
+  );
   const match = (raw: string) => {
     const u = URL.parse(raw);
     return (
-      !!u && u.origin === session.origin && u.pathname === session.attached
+      !!u &&
+      u.origin === session.origin &&
+      (!session.attached || u.pathname === session.attached) &&
+      (!session.route || u.hash.split("?")[0] === session.route)
     );
   };
-  const tabs = browser
-    .contexts()
-    .flatMap((c) => c.pages())
-    .filter((p) => match(p.url()));
+  const tabs = [];
+  for (const page of browser.contexts().flatMap((c) => c.pages())) {
+    if (!match(page.url())) continue;
+    if (!session.attached) {
+      const client = await page.context().newCDPSession(page);
+      const { targetInfo } = await client
+        .send("Target.getTargetInfo")
+        .finally(() => client.detach());
+      if (targetInfo.targetId !== session.tab) continue;
+    }
+    tabs.push(page);
+  }
   if (tabs.length !== 1) {
     await browser.close();
     process.exit(2);
   }
   const page = tabs[0];
   const client = await page.context().newCDPSession(page);
+  // Keep interception alive across CLI calls, including debounced writes.
+  // Abort unknown POSTs too. A block is a test limitation, not a product failure.
+  const prevented: string[] = [];
+  if (session.deep) {
+    await page.route("**/*", async (route) => {
+      const req = route.request();
+      if (["GET", "HEAD", "OPTIONS"].includes(req.method()))
+        return route.continue();
+      if (prevented.length < 50)
+        prevented.push("深度模式已拦截 " + req.method() + " 请求");
+      await route.abort("blockedbyclient");
+    });
+  }
   let resized = false;
   let closing = false;
   let requestId = 0,
@@ -197,6 +225,8 @@ async function serve() {
     if (closing) return;
     closing = true;
     server.close();
+    if (session.deep)
+      await page.unrouteAll({ behavior: "wait" }).catch(() => {});
     if (resized)
       await client.send("Emulation.clearDeviceMetricsOverride").catch(() => {});
     await client.detach().catch(() => {});
@@ -209,9 +239,15 @@ async function serve() {
       await disconnect();
       return true;
     }
+    if (op === "guard" && session.deep) return prevented.splice(0);
     if (page.isClosed() || !match(page.url()))
       throw Error("Attached page moved or closed");
     const s = { ...session, scopes };
+    if (
+      !session.attached &&
+      !["click", "hover", "pan", "scroll", "escape"].includes(op)
+    )
+      throw Error("Unsupported operation");
     if (op === "scan") {
       const view = await scanFrame(s, page);
       const observation = collect(
@@ -241,7 +277,10 @@ async function serve() {
       });
       return true;
     }
-    if (!["click", "hover", "type", "escape", "scroll"].includes(op))
+    if (
+      !["click", "hover", "type", "escape", "scroll"].includes(op) &&
+      !(session.deep && op === "pan")
+    )
       throw Error("Unsupported operation");
     await actFrame(s, op, args[0], args[1], page);
     return true;
@@ -271,7 +310,10 @@ async function serve() {
     });
   });
   server.listen(socket);
-  const timer = setTimeout(() => void disconnect(), 610000);
+  const timer = setTimeout(
+    () => void disconnect(),
+    budget(session.deep).minutes * 60000 + 10000,
+  );
   timer.unref();
   browser.on("disconnected", () => {
     clearTimeout(timer);

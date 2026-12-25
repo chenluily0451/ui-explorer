@@ -4,6 +4,8 @@ export function inspect(
   ref?: string,
   scope = "",
   focus = false,
+  deep = false,
+  delta = 0,
 ) {
   if (location.origin !== origin || (scope && self.origin !== origin))
     throw Error("Unexpected origin");
@@ -40,7 +42,7 @@ export function inspect(
   ].filter(visible);
   // Many dashboard controls are custom clickable spans, without a role.
   // Only add independent pointer targets outside semantic controls.
-  if (scope) {
+  if (scope || deep) {
     const semantic = new Set(controls);
     const extra = [
       ...document.querySelectorAll<HTMLElement>("span,div,i,li,label"),
@@ -56,19 +58,101 @@ export function inspect(
         )
           if (semantic.has(parent)) return false;
         return (
+          !(
+            deep &&
+            e.querySelector(
+              "[role=tab],[role=menuitem],[role=option],[role=switch]",
+            )
+          ) &&
           !e.querySelector(
             "button,a,input,textarea,select,[role=button],[role=combobox]",
           ) &&
           (!!e.innerText.trim() ||
             !!e.title ||
             !!e.getAttribute("aria-label") ||
-            !!e.querySelector("svg"))
+            !!e.querySelector("svg") ||
+            (deep && e.hasAttribute("data-icon")))
         );
       });
     const parents = new Set<HTMLElement>();
     for (const el of extra)
       for (let p = el.parentElement; p; p = p.parentElement) parents.add(p);
     controls.push(...extra.filter((e) => !parents.has(e)));
+  }
+  const branches = new Map<HTMLElement, "region" | "scrollbox">();
+  const cardSelector =
+    'article,section,[role=region],[data-widget-id],[class*="card" i],[class*="widget" i],[class*="panel" i],[class*="drawer" i],[role=dialog],aside';
+  const actionable =
+    "a,button,input,select,textarea,label,summary,[role=button],[role=tab],[role=option],[role=switch],[role=checkbox],[contenteditable=true],[draggable=true]";
+  const heading = (e: HTMLElement) =>
+    (
+      e.getAttribute("aria-label") ||
+      e.querySelector<HTMLElement>(
+        'h1,h2,h3,h4,[role=heading],[class*="title" i]',
+      )?.innerText ||
+      ""
+    )
+      .trim()
+      .split("\n")[0]
+      .slice(0, 40);
+  const regions = new Map<HTMLElement, string>();
+  const clip = (e: HTMLElement) => {
+    const r = e.getBoundingClientRect();
+    let left = Math.max(0, r.left),
+      top = Math.max(0, r.top),
+      right = Math.min(innerWidth, r.right),
+      bottom = Math.min(innerHeight, r.bottom);
+    for (let p = e.parentElement; p; p = p.parentElement) {
+      const st = getComputedStyle(p);
+      if (st.overflowX === "visible" && st.overflowY === "visible") continue;
+      const b = p.getBoundingClientRect();
+      if (st.overflowY !== "visible") {
+        top = Math.max(top, b.top);
+        bottom = Math.min(bottom, b.bottom);
+      }
+      if (st.overflowX !== "visible") {
+        left = Math.max(left, b.left);
+        right = Math.min(right, b.right);
+      }
+    }
+    return { left, top, right, bottom };
+  };
+  if (deep) {
+    for (const el of document.querySelectorAll<HTMLElement>(
+      "[role=switch],[aria-haspopup],[aria-expanded],[role=treeitem]",
+    )) {
+      if (visible(el) && !controls.includes(el)) controls.push(el);
+    }
+    const boxes = [
+      ...document.querySelectorAll<HTMLElement>(
+        "div,section,aside,main,article,ul,dialog,form",
+      ),
+    ].slice(0, 5000);
+    for (const e of boxes) {
+      if (
+        e === document.scrollingElement ||
+        e.clientHeight < 55 ||
+        e.clientWidth < 80 ||
+        !visible(e) ||
+        e.closest(actionable)
+      )
+        continue;
+      const scroll =
+        e.scrollHeight > e.clientHeight + 2 &&
+        /auto|scroll/.test(getComputedStyle(e).overflowY);
+      const region =
+        e.matches(cardSelector) && e.clientWidth >= 150 && e.clientHeight >= 90;
+      if (!region && !scroll) continue;
+      if (region) regions.set(e, heading(e) || "区域 " + (regions.size + 1));
+      if (!controls.includes(e))
+        branches.set(e, scroll ? "scrollbox" : "region");
+    }
+    controls.unshift(...branches.keys());
+    const keep = controls.filter((e) => {
+      const b = clip(e);
+      return b.bottom > b.top && b.right > b.left;
+    });
+    controls.splice(0, controls.length, ...keep);
   }
   const issues: string[] = [];
   const layout: { selector: string; kind: string; detail: string }[] = [];
@@ -112,19 +196,100 @@ export function inspect(
     for (const c of s) n = (Math.imul(31, n) + c.charCodeAt(0)) | 0;
     return (n >>> 0).toString(36);
   };
-  const items = controls.slice(0, 150).map((e, i) => {
+  const limit = deep ? 350 : 150;
+  const ids = new Map<string, number>();
+  const items = controls.slice(0, limit).map((e, i) => {
     const r = e.getBoundingClientRect();
-    const x = Math.floor(
+    let x = Math.floor(
       (Math.max(0, r.left) + Math.min(innerWidth, r.right)) / 2,
     );
-    const y = Math.floor(
+    let y = Math.floor(
       (Math.max(0, r.top) + Math.min(innerHeight, r.bottom)) / 2,
     );
-    const label = name(e);
+    const branch = branches.get(e);
+    let hoverOnly = false;
+    let group = "";
+    let label = name(e);
+    if (deep) {
+      const b = clip(e);
+      x = Math.floor((b.left + b.right) / 2);
+      y = Math.floor((b.top + b.bottom) / 2);
+      if (branch === "region") {
+        hoverOnly = true;
+        // Prefer blank title/header space. Never delegate a region click to a nested control.
+        for (const [u, v] of [
+          [0.4, 16],
+          [0.15, 16],
+          [0.6, 10],
+          [0.5, 5],
+          [0.5, (b.bottom - b.top) / 2],
+        ]) {
+          const px = Math.floor(b.left + (b.right - b.left) * u),
+            py = Math.floor(b.top + v);
+          const target = document.elementFromPoint(px, py);
+          if (
+            !target ||
+            !e.contains(target) ||
+            target.closest(actionable) ||
+            getComputedStyle(target).cursor === "pointer" ||
+            target.closest("svg,canvas,td,th,[onclick]")
+          )
+            continue;
+          if (
+            controls.some(
+              (c) =>
+                c !== e &&
+                !branches.has(c) &&
+                e.contains(c) &&
+                c.contains(target),
+            )
+          )
+            continue;
+          x = px;
+          y = py;
+          hoverOnly = false;
+          break;
+        }
+      }
+      let parent = e.parentElement;
+      while (parent && !regions.has(parent)) parent = parent.parentElement;
+      group = parent ? regions.get(parent)! : "主页面";
+      const pane = e.closest("[role=tabpanel]");
+      const tab = pane?.getAttribute("aria-labelledby");
+      const tabName =
+        tab && document.getElementById(tab)?.innerText.trim().slice(0, 36);
+      if (tabName) group += " / " + tabName;
+      if (branch) label = regions.get(e) || heading(e) || "滚动区";
+      else if (e.matches("input,textarea,[role=combobox]")) {
+        const field = e
+          .closest('label,[class*="form-item" i],[class*="formItem"]')
+          ?.querySelector<HTMLElement>("label")?.innerText;
+        if (field) label = field.trim().slice(0, 40);
+      }
+    }
     const role =
+      branch ||
       e.getAttribute("role") ||
       (e instanceof HTMLInputElement ? e.type : e.localName);
+    const readonly =
+      deep &&
+      (!!e.closest(
+        "input:not([role=combobox]),textarea,select,[role=switch],[role=checkbox],[role=radio],[role=option],[contenteditable=true],label:has(input[type=checkbox],input[type=radio]),.ant-select-item-option,.ant-checkbox-wrapper,.ant-radio-wrapper,.ant-switch",
+      ) ||
+        /重置|清空|清除|复制|导入|移除|恢复默认|恢复生产|添加|开启|关闭合计|自动刷新|手动刷新|应用设置|切换开关|close-circle|clear|reset|duplicate|apply changes/i.test(
+          label.replace(/\s+/g, ""),
+        ));
+    const key = JSON.stringify([
+      scope,
+      location.pathname,
+      location.hash.split("?")[0],
+      group,
+      role,
+      label,
+    ]);
+    ids.set(key, (ids.get(key) ?? 0) + 1);
     const signature = [
+      ...(deep ? [group, hoverOnly, readonly] : []),
       ...(scope ? [scope, origin, performance.timeOrigin, location.href] : []),
       i,
       role,
@@ -153,7 +318,9 @@ export function inspect(
       /推送|分享|同步|新建|删除|发布|提交|保存|支付|移除|发送|登出|退出登录|确认|确定|创建|新增|上传|清空数据库|重置密码|授权|购买|导出|下载|delete|submit|publish|remove|save|send|purchase|logout|sign out|download|upload|confirm/i;
     const blocked =
       disabled ||
+      (deep && risk.test(label.replace(/\s+/g, ""))) ||
       !!(
+        !branch &&
         scope &&
         hit &&
         hit.closest("a,button,input,select,textarea,[role=button]") &&
@@ -171,7 +338,7 @@ export function inspect(
           " " +
           e.id +
           " " +
-          e.innerText +
+          (branch ? "" : e.innerText) +
           " " +
           (e instanceof HTMLInputElement && e.type === "button" ? e.value : ""),
       ) ||
@@ -183,6 +350,7 @@ export function inspect(
           risk.test(link.href))
       );
     if (
+      !branch &&
       covered &&
       !disabled &&
       !document.querySelector("[aria-modal=true],dialog[open]") &&
@@ -201,6 +369,18 @@ export function inspect(
         ? [e.checked, e.value.length]
         : [];
     return {
+      ...(deep
+        ? {
+            group,
+            key: hash(key) + "/" + ids.get(key),
+            hoverOnly,
+            position:
+              branch === "scrollbox"
+                ? [Math.round(e.scrollTop), e.scrollHeight - e.clientHeight]
+                : undefined,
+            readonly,
+          }
+        : {}),
       id,
       label,
       role,
@@ -216,6 +396,19 @@ export function inspect(
     const item = items.find((t) => t.id === ref);
     if (!item || item.blocked || item.covered)
       throw Error("Stale, blocked or covered control");
+    if (delta) {
+      if (
+        !deep ||
+        item.role !== "scrollbox" ||
+        !Number.isInteger(delta) ||
+        Math.abs(delta) > 9999
+      )
+        throw Error("Invalid scroll target");
+      controls[items.indexOf(item)].scrollBy({
+        top: delta,
+        behavior: "instant",
+      });
+    }
     if (focus) {
       const el = controls[items.indexOf(item)];
       if (
@@ -298,6 +491,16 @@ export function inspect(
     });
   return {
     contentHash: hash(content),
+    tips: deep
+      ? [
+          ...document.querySelectorAll<HTMLElement>(
+            "[role=tooltip],.ant-tooltip-inner",
+          ),
+        ]
+          .filter(visible)
+          .map((e) => e.innerText.slice(0, 80))
+          .slice(0, 3)
+      : undefined,
     feedback: [...new Set(feedback)].slice(-8),
     layout,
     items,
@@ -310,7 +513,7 @@ export function inspect(
     issues: [...new Set(issues)].slice(0, 30),
     viewport: [innerWidth, innerHeight],
     scroll: [scrollX, scrollY],
-    truncated: controls.length > 150 || candidates.length > 2500,
+    truncated: controls.length > limit || candidates.length > 2500,
     path: location.pathname,
     dialogs: document.querySelectorAll("dialog[open],[role=dialog]").length,
   };

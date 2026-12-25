@@ -476,3 +476,34 @@ html:has(#gallery[open]) {
     font-size: 12px;
   }
 }
+
+.regions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 18px;
+  padding: 16px;
+  margin: 14px 0;
+  background: #f6f8fb;
+  border-radius: 12px;
+}
+.regions svg {
+  border-radius: 6px;
+  overflow: hidden;
+}
+.replay {
+  margin: 12px 0;
+}
+.replay svg {
+  display: block;
+  max-height: 60vh;
+  width: 100%;
+}
+.replay button {
+  background: #1457ad;
+  color: white;
+  border: 0;
+  padding: 7px 16px;
+  border-radius: 6px;
+  margin: 12px 10px 12px 0;
+  cursor: pointer;
+}

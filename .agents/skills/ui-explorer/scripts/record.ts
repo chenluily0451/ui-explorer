@@ -15,7 +15,7 @@ import { pipeline } from "node:stream/promises";
 import { once } from "node:events";
 import { spawn, spawnSync } from "node:child_process";
 import { dir, type Session } from "./browser.ts";
-import type { Run } from "./report.ts";
+import type { Run, Issue } from "./report.ts";
 
 function encoder() {
   const cache =
@@ -186,39 +186,62 @@ export async function startClip(r: Run) {
   };
 }
 
-export async function renderClips(r: Run) {
+export async function renderClips(
+  r: Run,
+  keyframe: (issue: Issue, n: number) => Promise<Buffer | undefined>,
+) {
   const base = folder(r);
   try {
     const bin = encoder();
     for (const [i, issue] of (r.issues || []).entries()) {
-      const parts = issue.steps
-        .map((n) => join(base, String(n)))
-        .filter(existsSync);
-      if (!parts.length) continue;
+      if (
+        !issue.steps.some(
+          (n) => r.steps[n - 1].motion && existsSync(join(base, String(n))),
+        )
+      )
+        continue;
       const file = `issue-${i + 1}.webm`;
       const out = join(dir(r), file);
       try {
-        function* frames() {
+        const timeline: NonNullable<Issue["keyframes"]> = [];
+        async function* frames() {
+          let tick = 0;
           // 8 fps, skip long waits between operations and hold the last frame for reading.
-          for (const part of parts) {
-            const files = readdirSync(part)
-              .filter((f) => /^\d+\.jpg$/.test(f))
-              .sort();
-            for (const [k, f] of files.entries()) {
-              const data = readFileSync(join(part, f));
-              const ticks =
-                k === files.length - 1
-                  ? 8
-                  : Math.max(
-                      1,
-                      Math.min(
-                        6,
-                        Math.round(
-                          (parseInt(files[k + 1]) - parseInt(f)) / 125,
+          for (const n of issue.steps) {
+            const part = join(base, String(n));
+            const still = await keyframe(issue, n);
+            if (r.steps[n - 1].motion && existsSync(part)) {
+              const files = readdirSync(part)
+                .filter((f) => /^\d+\.jpg$/.test(f))
+                .sort();
+              for (const [k, f] of files.entries()) {
+                const data = readFileSync(join(part, f));
+                const ticks =
+                  k === files.length - 1
+                    ? still
+                      ? 1
+                      : 8
+                    : Math.max(
+                        1,
+                        Math.min(
+                          6,
+                          Math.round(
+                            (parseInt(files[k + 1]) - parseInt(f)) / 125,
+                          ),
                         ),
-                      ),
-                    );
-              for (let j = 0; j < ticks; j++) yield data;
+                      );
+                for (let j = 0; j < ticks; j++) {
+                  yield data;
+                  tick++;
+                }
+              }
+            }
+            if (still) {
+              timeline.push({ step: n, start: tick / 8, end: (tick + 12) / 8 });
+              for (let j = 0; j < 12; j++) {
+                yield still;
+                tick++;
+              }
             }
           }
         }
@@ -269,6 +292,7 @@ export async function renderClips(r: Run) {
         if (code !== 0) throw Error(log || "ffmpeg failed");
         chmodSync(out, 0o600);
         issue.video = file;
+        issue.keyframes = timeline;
       } catch (e) {
         rmSync(out, { force: true });
         r.notes.push(`问题 ${i + 1} 的录像编码失败，请查看截图。`);

@@ -1,3 +1,11 @@
+import {
+  budget,
+  discover,
+  guard,
+  mark,
+  queue,
+  type Exploration,
+} from "./explore.ts";
 import { randomUUID, createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
@@ -15,9 +23,9 @@ import {
   diagnostics,
   eventCursor,
   configureNetwork,
-  shot,
 } from "./browser.ts";
 import { checkForUpdate } from "./update.ts";
+import { native } from "./native.ts";
 import { attach, request } from "./attach.ts";
 import type { View } from "./page.ts";
 import {
@@ -27,7 +35,13 @@ import {
   type Observation,
 } from "./signals.ts";
 import { frameScope, cssEvidence } from "./frames.ts";
-import { checkRecording, startClip, renderClips } from "./record.ts";
+import {
+  checkRecording,
+  startClip,
+  finishEvidence,
+  captureEvidence,
+  validateEvidence,
+} from "./evidence.ts";
 import { save, parseIssue, type Run } from "./report.ts";
 import { Worker } from "node:worker_threads";
 import { once } from "node:events";
@@ -39,6 +53,10 @@ function label(item: NonNullable<Run["last"]>["items"][number]) {
     item.role,
     item.label,
     item.state,
+    item.group && "[" + item.group + "]",
+    item.position?.join("/"),
+    item.hoverOnly ? "仅悬停" : "",
+    item.readonly ? "只读" : "",
     item.valueState[0] ? "已选" : "",
     item.valueState[1] ? "字数" + item.valueState[1] : "",
     item.blocked ? "禁止" : "",
@@ -52,11 +70,15 @@ async function observe(
   action: string,
   force = false,
   update?: Promise<string | undefined>,
+  target?: View["items"][number],
+  op?: string,
 ) {
   await wait(400);
-  const local = r.attached
-    ? await request(r, "scan", JSON.stringify(r.cursor ?? null))
-    : undefined;
+  const local = r.native
+    ? native(r, "scan")
+    : r.attached
+      ? await request(r, "scan", JSON.stringify(r.cursor ?? null))
+      : undefined;
   let view: View = local?.view ?? (await scan(r));
   const previous = new Set(r.last?.items.map(label));
   let observed: Observation = local?.observation ?? diagnostics(r, r.cursor);
@@ -77,7 +99,9 @@ async function observe(
     .digest("hex")
     .slice(0, 12);
   const seen = r.steps.some((s) => s.state === state);
+  const prevented: string[] = r.guarded ? await request(r, "guard") : [];
   const events = [
+    ...prevented,
     ...observed.alerts,
     ...feedbackSignals(r.last?.feedback ?? [], view.feedback, observed),
   ];
@@ -100,16 +124,13 @@ async function observe(
       : view.layout.length
         ? await cssEvidence(r, view)
         : []);
-  const capture =
-    (force || fresh.length > 0 || !r.steps.length) &&
-    r.steps.filter((s) => s.shot).length < 15;
-  const file = capture
-    ? `step-${String(r.steps.length + 1).padStart(3, "0")}.png`
-    : undefined;
-  if (file) {
-    if (r.attached) await request(r, "shot", file);
-    else shot(r, file);
-  }
+  const { file, canvas, screenshotWarning } = await captureEvidence(
+    r,
+    view,
+    force,
+    fresh.length > 0,
+    op,
+  );
   r.steps.push({
     action,
     at: new Date().toISOString(),
@@ -122,8 +143,11 @@ async function observe(
     styles,
     network: r.simulation ? describe(r.simulation) : undefined,
     shot: file,
+    canvas,
+    screenshotWarning,
     clipped: view.truncated,
   });
+  if (r.plan) discover(r.plan, view, r.steps.length, target, op);
   r.last = view;
   save(r);
   const controls = view.items.map(label);
@@ -131,10 +155,23 @@ async function observe(
   print({
     id: r.id,
     updateNotice: await update,
+    screenshotWarning,
+    recordingWarning: r.steps.length === 1 ? r.recordingWarning : undefined,
+    mode: r.native ? "native" : undefined,
     step: r.steps.length,
     persistent: r.persistent,
     action,
     seen,
+    tips: view.tips,
+    prevented: prevented.length || undefined,
+    explore: r.plan
+      ? {
+          total: r.plan.branches.length,
+          shotsLeft: budget(true).shots - r.steps.filter((s) => s.shot).length,
+          remaining: budget(true).steps - r.steps.length,
+          next: queue(r.plan, view, r.native).slice(0, 8),
+        }
+      : undefined,
     state,
     viewport: view.viewport,
     scope: r.scopes,
@@ -161,23 +198,39 @@ async function start(
   manual = false,
   existing = false,
   temporary = false,
+  deep = false,
+  useNative = false,
 ) {
   if (manual && !visible) throw Error("--manual-login requires --visible");
   const u = new URL(url);
   if (!["https:", "http:"].includes(u.protocol) || u.username || u.password)
     throw Error("Use an HTTP(S) test URL without credentials");
-  if (existing && (u.search || u.hash))
-    throw Error("Use an origin and path only for attach");
+  if (
+    existing &&
+    (u.search || (u.hash && !/^#\/[a-zA-Z0-9_./-]*$/.test(u.hash)))
+  )
+    throw Error("Use an origin and path with optional #/route only for attach");
   if (doctor().some((x) => !x.installed))
     throw Error("Missing prerequisites. Run doctor.");
+  let recordingWarning: string | undefined;
   if (recording) {
     if (visible) throw Error("请勿录制手动登录。移除 --visible 或 --record。");
-    checkRecording();
+    try {
+      checkRecording();
+    } catch {
+      recordingWarning =
+        "未找到支持 libvpx 的 FFmpeg，使用临时浏览器并仅保留截图回放。";
+      temporary = true;
+      recording = false;
+    }
   }
   const r: Run = {
+    ...(deep ? { deep, plan: { branches: [] } as Exploration } : {}),
     persistent: !existing && !recording && !temporary,
     loginPath: manual ? u.pathname : undefined,
+    native: useNative || undefined,
     attached: existing ? u.pathname : undefined,
+    route: existing && u.hash ? u.hash : undefined,
     recording,
     id: randomUUID(),
     origin: u.origin,
@@ -187,15 +240,25 @@ async function start(
     ws: "",
     started: Date.now(),
     steps: [],
-    notes: [],
+    recordingWarning,
+    notes: recordingWarning ? [recordingWarning] : [],
     closed: false,
   };
   mkdirSync(dir(r), { recursive: true, mode: 0o700 });
   const update = checkForUpdate(root);
   try {
-    if (existing) {
+    if (useNative) {
+      r.notes.push(
+        "Chrome 原生模式 · 仅主文档 DOM，支持滚动与模拟悬停。无请求拦截、网络诊断、点击或录像。截图仅保留目标窗口的网页区域。",
+      );
+    } else if (existing) {
       save(r);
       await attach(r);
+      r.guarded = r.deep;
+      if (r.deep)
+        r.notes.push(
+          "已接入现有标签页，深度模式会拦截可见的非 GET、HEAD、OPTIONS 请求。被拦截的查询可能影响显示。",
+        );
       r.started = Date.now();
     } else await launch(r, u.href, visible);
     if (manual) {
@@ -223,7 +286,7 @@ async function start(
     return r;
   } catch (e) {
     if (r.attached) {
-      await request(r, "finish").catch(() => {});
+      if (!r.native) await request(r, "finish").catch(() => {});
       r.closed = true;
       save(r);
     } else await cleanup(r);
@@ -232,14 +295,24 @@ async function start(
 }
 async function finish(r: Run) {
   try {
+    if (r.guarded) {
+      await wait(750);
+      const late: string[] = await request(r, "guard").catch(() => [
+        "请求保护连接已断开，请复查末次操作。",
+      ]);
+      r.notes.push(...late);
+      // The dedicated guard stays connected until Chrome closes. This also
+      // protects late, debounced requests during CLI cleanup.
+    }
     if (r.attached) {
-      await request(r, "finish").catch((e) => {
-        if (!["ENOENT", "ECONNREFUSED"].includes(e.code)) throw e;
-        r.notes.push("浏览器连接已断开。");
-      });
+      if (!r.native)
+        await request(r, "finish").catch((e) => {
+          if (!["ENOENT", "ECONNREFUSED"].includes(e.code)) throw e;
+          r.notes.push("浏览器连接已断开。");
+        });
     } else await cleanup(r);
   } finally {
-    if (r.recording) await renderClips(r);
+    await finishEvidence(r);
   }
   r.closed = true;
   save(r);
@@ -248,13 +321,36 @@ async function finish(r: Run) {
 async function step(r: Run, op: string, ref = "", text = "") {
   if (op === "finish") return finish(r);
   if (op === "issue") {
-    (r.issues ??= []).push(parseIssue(ref, r.steps.length));
+    (r.issues ??= []).push(
+      validateEvidence(parseIssue(ref, r.steps.length), r.steps),
+    );
     save(r);
     return;
   }
   if (op === "note") {
     if (!ref.trim()) throw Error("Missing note");
     r.notes.push(ref.slice(0, 1000));
+    save(r);
+    return;
+  }
+  if (["plan", "checked", "skip"].includes(op)) {
+    if (!r.plan || !r.last) throw Error("Open with --deep and scan first");
+    if (op === "plan") {
+      const ids = new Map(r.last.items.map((i) => [i.key, i.id]));
+      print({
+        truncated: r.plan.truncated,
+        next: queue(r.plan, r.last, r.native),
+        branches: r.plan.branches.map((b) => ({ ...b, ref: ids.get(b.key) })),
+      });
+      return;
+    }
+    mark(
+      r.plan,
+      r.last.items.find((i) => i.id === ref)?.key ?? ref,
+      op,
+      text,
+      r.steps.length,
+    );
     save(r);
     return;
   }
@@ -271,8 +367,14 @@ async function step(r: Run, op: string, ref = "", text = "") {
     delete r.loginPath;
     r.started = Date.now();
   }
-  if (r.steps.length >= 60 || Date.now() - r.started > 10 * 60 * 1000)
+  const limits = budget(r.deep);
+  if (
+    r.steps.length >= limits.steps ||
+    Date.now() - r.started > limits.minutes * 60 * 1000
+  )
     throw Error("Budget reached. Add notes and finish.");
+  if (r.native && !["scan", "shot", "scroll", "pan", "hover"].includes(op))
+    throw Error("原生模式仅支持扫描、截图、滚动与模拟悬停");
   if (!r.attached) await verify(r);
   if (op === "scan" || op === "shot")
     return observe(r, "复查页面", op === "shot");
@@ -295,6 +397,10 @@ async function step(r: Run, op: string, ref = "", text = "") {
   if (!r.last)
     throw Error("After sign-in return to the test origin and scan first");
   if (op === "network") {
+    if (r.deep)
+      throw Error(
+        "Network simulation cannot be combined with deep request protection",
+      );
     const next = simulation(ref, text);
     configureNetwork(r, next);
     save(r);
@@ -313,12 +419,13 @@ async function step(r: Run, op: string, ref = "", text = "") {
       throw Error("Expected a scroll distance in px");
   } else if (op !== "escape") {
     if (
-      !["click", "type", "hover"].includes(op) ||
+      !(["click", "type", "hover"].includes(op) || (r.deep && op === "pan")) ||
       !item ||
       item.covered ||
       item.blocked
     )
       throw Error("Unsupported action or unsafe target");
+    if (r.deep) guard(item, op, text);
     if (
       op === "type" &&
       (!["text", "search", "textarea"].includes(item.role) ||
@@ -328,23 +435,62 @@ async function step(r: Run, op: string, ref = "", text = "") {
     )
       throw Error("Use single-line test text in a text/search field");
   }
-  if (["click", "type", "hover", "escape"].includes(op))
+  if (r.native) {
+    native(r, op, ref, text);
+    return observe(
+      r,
+      [op, item?.label ?? ref, text].join(" ").trim(),
+      false,
+      undefined,
+      item,
+      op,
+    );
+  }
+  if (r.deep && !r.guarded) {
+    if (r.attached) throw Error("Restart this session with deep protection");
+    await attach(r);
+    r.guarded = true;
+    r.notes.push(
+      "深度模式自首次交互起拦截目标页可见的非 GET、HEAD、OPTIONS 请求。被拦截的查询可能影响页面显示。",
+    );
+    save(r);
+  }
+  if (r.guarded && op === "resize") {
+    const late: string[] = await request(r, "guard");
+    r.notes.push(...late);
+  }
+  if (["click", "type", "hover", "escape", "pan"].includes(op))
     r.cursor = r.attached ? await request(r, "cursor") : eventCursor(r);
   const stop = r.recording ? await startClip(r) : undefined;
   let success = false;
   try {
-    if (r.attached) await request(r, op, ref, text);
+    if (r.attached || (r.guarded && op !== "resize"))
+      await request(r, op, ref, text);
     else await act(r, op, ref, text);
     await observe(
       r,
-      op + " " + (item?.label ?? ref) + (op === "resize" ? "×" + text : ""),
+      op +
+        " " +
+        (op === "pan" ? text + " " : "") +
+        (item?.label ?? ref) +
+        (op === "resize" ? "×" + text : ""),
       op === "resize",
+      undefined,
+      item,
+      op,
     );
     success = true;
   } finally {
-    if (stop && !(await stop(success)) && success) {
-      r.notes.push("第 " + r.steps.length + " 步录像未捕获，保留操作记录。");
-      save(r);
+    if (stop) {
+      const captured = await stop(success);
+      if (success) {
+        r.steps.at(-1)!.motion = captured;
+        if (!captured)
+          r.notes.push(
+            "第 " + r.steps.length + " 步录像未捕获，保留操作记录。",
+          );
+        save(r);
+      }
     }
   }
 }
@@ -377,7 +523,7 @@ async function demo() {
       await step(
         r,
         "note",
-        "本地演示 · 两个 CLI 共享页面，已验证输入、点击和六类预埋信号。",
+        "本地演示 · Playwright 与 Chrome DevTools CLI 共享页面，已验证输入、点击和六类预埋信号。",
       );
     } finally {
       await finish(r);
@@ -393,8 +539,23 @@ async function main() {
     return;
   }
   if (op === "attach") {
-    if (process.argv.length !== 4) throw Error("Use attach URL only");
-    return start(id, false, false, false, true);
+    const flags = process.argv.slice(4);
+    if (
+      !id ||
+      flags.some((f) => !["--native", "--deep"].includes(f)) ||
+      new Set(flags).size !== flags.length
+    )
+      throw Error("Use attach URL [--deep] [--native]");
+    return start(
+      id,
+      false,
+      false,
+      false,
+      true,
+      false,
+      flags.includes("--deep"),
+      flags.includes("--native"),
+    );
   }
   if (op === "demo") return demo();
   if (op === "open") {
@@ -402,9 +563,13 @@ async function main() {
     if (
       flags.some(
         (x) =>
-          !["--visible", "--record", "--manual-login", "--temporary"].includes(
-            x,
-          ),
+          ![
+            "--deep",
+            "--visible",
+            "--record",
+            "--manual-login",
+            "--temporary",
+          ].includes(x),
       )
     )
       throw Error("Unknown open flag");
@@ -415,11 +580,12 @@ async function main() {
       flags.includes("--manual-login"),
       false,
       flags.includes("--temporary"),
+      flags.includes("--deep"),
     );
   }
   if (!/^[a-f0-9-]{36}$/.test(id || ""))
     throw Error(
-      "Usage: doctor | demo | attach URL | open URL [--temporary] [--visible [--manual-login]|--record] | network RUN slow|offline|abort /path|reset | status RUN | frame RUN INDEX ORIGIN | frame RUN top | click|hover|type|scroll|resize|escape|scan|shot|list|issue|note|finish RUN_ID [target] [text]",
+      "Usage: doctor | demo | attach URL [--deep] [--native] | open URL [--deep] [--temporary] [--visible [--manual-login]|--record] | network RUN slow|offline|abort /path|reset | status RUN | frame RUN INDEX ORIGIN | frame RUN top | click|hover|type|scroll|pan|plan|checked|skip|resize|escape|scan|shot|list|issue|note|finish RUN_ID [target] [text]",
     );
   const path = join(dir({ id } as Run), "session.json");
   const lock = path + ".lock";
@@ -430,7 +596,10 @@ async function main() {
       const items = JSON.parse(ref);
       if (!Array.isArray(items)) throw Error("Expected an array of issues");
       r.issues = items.map((x) =>
-        parseIssue(JSON.stringify(x), r.steps.length),
+        validateEvidence(
+          parseIssue(JSON.stringify(x), r.steps.length),
+          r.steps,
+        ),
       );
       save(r, true);
       print({ report: join(dir(r), "review.html") });

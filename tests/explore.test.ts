@@ -82,6 +82,16 @@ test(
             severity: "P1",
             title: "<test>查询失败",
             steps: [3, 4, 5],
+            regions: [
+              {
+                step: 5,
+                x: 10,
+                y: 20,
+                width: 120,
+                height: 40,
+                caption: "查询区域",
+              },
+            ],
             path: ["展开筛选", "输入测试地区并查询"],
             expected: "展示结果",
             actual: "查询返回 503",
@@ -95,7 +105,25 @@ test(
         assert.match(html, /&lt;test&gt;查询失败/);
         assert.equal(html.includes('src="issue-1.webm"'), recording);
         assert.ok(!existsSync(join(root, ".ui-explorer/runs", id, ".frames")));
+        assert.match(html, /截图回放/);
+        assert.match(html, /查询区域/);
         if (recording) {
+          const meta = JSON.parse(
+            readFileSync(
+              join(root, ".ui-explorer/runs", id, "summary.json"),
+              "utf8",
+            ),
+          );
+          const keys = meta.issues[0].keyframes;
+          assert.deepEqual(
+            keys.map((k: { step: number }) => k.step),
+            [3, 4, 5],
+          );
+          for (const k of keys) {
+            assert.equal(k.end - k.start, 1.5);
+            assert.ok(meta.steps[k.step - 1].shot);
+          }
+
           const bytes = readFileSync(
             join(root, ".ui-explorer/runs", id, "issue-1.webm"),
           );

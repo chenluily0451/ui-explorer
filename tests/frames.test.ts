@@ -73,7 +73,7 @@ test(
       );
       return stdout && JSON.parse(stdout);
     }
-    await assert.rejects(cli("attach", top, "--record"), /attach URL only/);
+    await assert.rejects(cli("attach", top, "--record"), /attach URL/);
     await assert.rejects(cli("attach", top + "/?x=1"), /origin and path/);
     const start = await cli("open", top, "--temporary");
     const run = (op: string, ...args: string[]) => cli(op, start.id, ...args);

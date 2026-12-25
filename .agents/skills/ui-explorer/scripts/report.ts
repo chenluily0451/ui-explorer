@@ -1,3 +1,5 @@
+import { regionsAt } from "./evidence.ts";
+import { coverage, type Exploration } from "./explore.ts";
 import { createHash } from "node:crypto";
 import type { Cursor } from "./signals.ts";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -12,6 +14,9 @@ export type Step = {
   alerts: string[];
   state: string;
   shot?: string;
+  canvas?: string;
+  motion?: boolean;
+  screenshotWarning?: string;
   clipped: boolean;
   requests?: string[];
   feedback?: string[];
@@ -27,9 +32,21 @@ export type Issue = {
   expected: string;
   actual: string;
   path?: string[];
+  regions?: {
+    step: number;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    caption: string;
+    reference?: boolean;
+  }[];
+  keyframes?: { step: number; start: number; end: number }[];
   video?: string;
 };
 export type Run = Session & {
+  plan?: Exploration;
+  guarded?: boolean;
   steps: Step[];
   notes: string[];
   last?: View;
@@ -37,6 +54,7 @@ export type Run = Session & {
   closed: boolean;
   issues?: Issue[];
   recording?: boolean;
+  recordingWarning?: string;
   cursor?: Cursor;
 };
 const categories = ["功能逻辑", "接口异常", "布局显示", "交互体验", "其他"];
@@ -69,7 +87,35 @@ export function parseIssue(input: string, max: number): Issue {
         ") 及递增的有效步骤号 steps",
     );
   const { category, severity, title, expected, actual, steps, path } = x;
-  return { category, severity, title, expected, actual, steps, path };
+  if (
+    x.regions !== undefined &&
+    (!Array.isArray(x.regions) ||
+      x.regions.length > 6 ||
+      x.regions.some(
+        (b: any) =>
+          !b ||
+          !steps.includes(b.step) ||
+          ![b.x, b.y, b.width, b.height].every(Number.isSafeInteger) ||
+          b.x < 0 ||
+          b.y < 0 ||
+          b.width < 1 ||
+          b.height < 1 ||
+          typeof b.caption !== "string" ||
+          b.caption.length > 100 ||
+          (b.reference !== undefined && typeof b.reference !== "boolean"),
+      ))
+  )
+    throw Error("Invalid screenshot region");
+  return {
+    category,
+    severity,
+    title,
+    expected,
+    actual,
+    steps,
+    path,
+    ...(x.regions ? { regions: x.regions } : {}),
+  };
 }
 export function escapeHtml(s: string) {
   return s
@@ -90,6 +136,8 @@ export function actionName(action: string) {
       return "悬停「" + label + "」";
     case "resize":
       return "切换至 " + label;
+    case "pan":
+      return "在「" + words.slice(1).join(" ") + "」内滚动 " + words[0] + " px";
     case "scroll":
       return (
         (Number(label) < 0 ? "向上" : "向下") +
@@ -148,7 +196,23 @@ export function save(r: Run, review = false) {
     ["录像", issues.filter((i) => i.video).length],
     ["原始信号", alerts.length],
   ];
+  const groups = r.plan ? coverage(r.plan) : [];
+  const description =
+    "分母为已发现的控件和区域，含受限项。探索率计入悬停、点击或局部滚动。核验需记录观察结果。" +
+    (r.plan?.truncated ? " 采样已截断。" : "");
+  const title = (g: (typeof groups)[number]) =>
+    g.name +
+    "　" +
+    g.count +
+    "/" +
+    g.total +
+    " 已探索（" +
+    g.percent +
+    "%） · " +
+    g.verified +
+    " 已核验";
   const summary = {
+    exploration: r.plan,
     id: r.id,
     origin: r.origin,
     closed: r.closed,
@@ -213,11 +277,47 @@ export function save(r: Run, review = false) {
   const card = (x: Issue, i: number) => {
     const signals = [...new Set(signalsFor(x))];
     const photos = x.steps.filter((n) => steps[n - 1].shot);
+    const regions = x.steps
+      .flatMap((n) => regionsAt(x, steps, n))
+      .map((b) => {
+        const step = steps[b.step - 1];
+        const { w, h, color } = b;
+        if (!step.shot || !/^step-\d+\.png$/.test(step.shot)) return "";
+        const left = Math.max(0, b.x - 18),
+          top = Math.max(0, b.y - 24);
+        const width = Math.min(w - left, b.width + 36),
+          height = Math.min(h - top, b.height + 48);
+
+        return `<figure style="margin:0"><figcaption style="font-weight:600;color:${color};margin-bottom:8px">${e(b.caption)} · 第 ${b.step} 步</figcaption><svg style="display:block;width:100%" viewBox="${left} ${top} ${width} ${height}" role="img" aria-label="${e(b.caption)}"><image href="${step.shot}" width="${w}" height="${h}"/><rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" rx="5" stroke="${color}" stroke-width="2" fill="none"/></svg></figure>`;
+      })
+      .join("");
     const video =
       x.video && /^issue-\d+\.webm$/.test(x.video) ? x.video : undefined;
+    const missing = x.steps.filter((n) => !steps[n - 1].shot);
+    const replay =
+      photos.length > 1
+        ? `<details class="replay"><summary>截图回放 · ${photos.length} 张</summary><button type="button">播放</button><span aria-live="polite"></span>${photos
+            .map((n, i) => {
+              const step = steps[n - 1];
+              const [w, h] = (step.canvas ?? step.screen)
+                .split("×")
+                .map(Number);
+              if (!step.shot || !/^step-\d+\.png$/.test(step.shot) || !w || !h)
+                return "";
+              const boxes = regionsAt(x, steps, n)
+                .map(
+                  (b) =>
+                    `<rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" rx="5" stroke="${b.color}" stroke-width="3" fill="none"/>`,
+                )
+                .join("");
+              return `<div ${i ? "hidden" : ""} data-label="第 ${n} 步 · ${e(actionName(step.action))}"><svg viewBox="0 0 ${w} ${h}"><image href="${step.shot}" width="${w}" height="${h}"/>${boxes}</svg></div>`;
+            })
+            .join("")}</details>`
+        : "";
     return `<article id="issue-${i + 1}">
   <div class="top"><small>问题 ${number(i)}</small><span class="tag ${e(x.severity)}">${e(x.severity)}</span><small>${e(steps[x.steps.at(-1)! - 1].screen)}</small></div>
   <h3>${e(x.title)}</h3>
+  ${regions ? `<div class="regions">${regions}</div>` : ""}
   <div class="comparison"><div><b>实际表现</b>${e(x.actual)}</div><div><b>预期表现</b>${e(x.expected)}</div></div>
   <h4>复现路径</h4><ol>${
     route(x)
@@ -226,6 +326,9 @@ export function save(r: Run, review = false) {
   }</ol>
   ${signals.length ? `<aside><strong>关联信号</strong>${log(signals)}</aside>` : ""}
   ${video ? `<details class="video"><summary>播放复现录像</summary><video preload="none" controls playsinline src="${video}"></video><a href="${video}" download>保存 WebM 录像</a></details>` : ""}
+  ${!video && r.closed ? `<small>${r.recordingWarning ? "录像编码器不可用" : !r.recording ? "本次未开启录像" : x.steps.some((n) => steps[n - 1].motion) ? "录像未生成，详见验收记录" : "所选步骤没有可用的操作录像"}</small>` : ""}
+  ${missing.length ? `<p>缺少截图 · ${missing.map((n) => "#" + n + " " + e(steps[n - 1].screenshotWarning ?? "未采样")).join("，")}</p>` : ""}
+  ${replay}
   ${photos.length ? `<div class="photos">${photos.map(photo).join("")}</div>` : ""}
   <details class="trace"><summary>查看对应的原始步骤</summary>${x.steps.map((n) => `<p>#${n}　${e(actionName(steps[n - 1].action))}</p>`).join("")}</details>
   </article>`;
@@ -239,6 +342,8 @@ export function save(r: Run, review = false) {
 <nav>${group.map(({ name, items }) => `<a href="#cat-${categories.indexOf(name)}">${name}　${items.length}</a>`).join("")}<a href="#evidence">原始记录 ↓</a></nav>
 ${group.map(({ name, items }) => `<section id="cat-${categories.indexOf(name)}"><h2>${name}</h2>${items.map(({ x, i }) => card(x, i)).join("")}</section>`).join("")}
 ${!issues.length ? "<p>尚未登记结构化问题。请查看验收记录和待核查信号。</p>" : ""}
+${steps.some((s) => s.shot) ? `<section><h2>页面截图</h2><div class="photos">${steps.map((_, i) => photo(i + 1)).join("")}</div></section>` : ""}
+${r.plan ? `<section><h2>深度探索 · 入口覆盖</h2><p>${description}</p>${groups.map((g) => `<details><summary>${e(title(g))}</summary>${log(g.lines)}</details>`).join("")}</section>` : ""}
 <section id="evidence"><h2>验收记录</h2><div class="notes">${log(r.notes)}<small>${limits}</small></div>
 <details><summary>原始信号 · ${alerts.length} 条</summary>${fresh.map((arr, i) => (arr.length ? `<aside>第 ${i + 1} 步 · ${e(actionName(steps[i].action))}${log(arr)}</aside>` : "")).join("")}</details>
 <details><summary>完整操作记录 · ${steps.length} 步</summary>${steps.map((s, i) => `<div class="entry"><small>#${i + 1}　${time(s)}　${e(s.screen)}</small><p>${e(actionName(s.action))}</p>${details(s, i).length ? `<aside>${log(details(s, i))}</aside>` : ""}${photo(i + 1)}</div>`).join("")}</details></section>
@@ -256,6 +361,16 @@ ${!issues.length ? "<p>尚未登记结构化问题。请查看验收记录和待
       `# UI Explorer · ${md(r.origin)} · ${status}`,
       stats.map((a) => a.join(" ")).join(" / "),
       limits,
+      ...(r.plan
+        ? [
+            "## 深度探索 · 入口覆盖",
+            description,
+            ...groups.flatMap((g) => [
+              "### " + md(title(g)),
+              ...g.lines.map((line) => "- " + md(line)),
+            ]),
+          ]
+        : []),
       ...group.flatMap(({ name, items }) => [
         "## " + name,
         ...items.map(({ x, i }) =>

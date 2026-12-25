@@ -14,21 +14,21 @@ import { existsSync, rmSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { scanFrame, actFrame, type FrameScope } from "./frames.ts";
-import { inspect, type View } from "./page.ts";
+import { type View } from "./page.ts";
 
 export const root = resolve(import.meta.dirname, "../../../..");
-const chrome =
+export const chrome =
   process.env.CHROME_PATH ||
   (process.platform === "darwin"
     ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
     : ["/usr/bin/google-chrome", "/usr/bin/chromium"].find(existsSync) ||
       "/usr/bin/google-chrome");
-const bu = join(root, ".venv/bin/browser-use");
+
 const dt = join(root, "node_modules/.bin/chrome-devtools");
 export const doctor = () =>
   Object.entries({
     chrome,
-    bu,
+
     dt,
     frames: join(root, "node_modules/playwright-core/package.json"),
   }).map(([name, path]) => ({
@@ -37,7 +37,10 @@ export const doctor = () =>
     installed: existsSync(path),
   }));
 export type Session = {
+  native?: boolean;
+  deep?: boolean;
   attached?: string;
+  route?: string;
   persistent?: boolean;
   loginPath?: string;
   scopes?: FrameScope[];
@@ -53,14 +56,9 @@ export type Session = {
 export function dir(s: Session) {
   return join(root, ".ui-explorer/runs", s.id);
 }
-function run(s: Session, bin: string, args: string[], input?: string) {
+function run(s: Session, bin: string, args: string[]) {
   const env = {
     ...process.env,
-    BU_NAME: "uie-" + s.id.slice(0, 12),
-    BU_CDP_URL: s.endpoint,
-    BU_CDP_WS: "",
-    BROWSER_USE_API_KEY: "",
-    BH_TELEMETRY: "0",
     ANONYMIZED_TELEMETRY: "false",
     CHROME_DEVTOOLS_SESSION_ID: s.id,
     CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS: "1",
@@ -68,14 +66,13 @@ function run(s: Session, bin: string, args: string[], input?: string) {
   const r = spawnSync(bin, args, {
     cwd: root,
     env,
-    input,
     timeout: 25000,
     maxBuffer: 12 * 1024 * 1024,
     encoding: "utf8",
   });
   if (r.error || r.status !== 0)
     throw Error(
-      `${bin === bu ? "Browser Use" : "DevTools"} ${args[0] || "action"}: ${r.error?.message || (r.stderr || r.stdout).slice(-500)}`,
+      `DevTools ${args[0] || "action"}: ${r.error?.message || (r.stderr || r.stdout).slice(-500)}`,
     );
   return r.stdout.trim();
 }
@@ -83,12 +80,6 @@ function dev(s: Session, ...args: string[]) {
   const data = JSON.parse(run(s, dt, [...args, "--output-format=json"]));
   if (data.isError || data.error) throw Error("DevTools failed: " + args[0]);
   return data;
-}
-function python(s: Session, code: string) {
-  const out = run(s, bu, [], code + '\nprint("UIE_DONE")\n');
-  if (!out.includes("UIE_DONE"))
-    throw Error("No confirmation from Browser Use");
-  return out.split("UIE_DONE")[0];
 }
 export async function verify(s: Session) {
   const info = (await (
@@ -141,25 +132,32 @@ export async function launch(s: Session, url: string, visible: boolean) {
     "--idleTimeout=45m",
   ]);
   const marker = "about:blank#" + s.id;
-  const out = python(s, `print("UIE_TAB",new_tab("${marker}"))`);
-  s.tab = out.match(/UIE_TAB ([a-fA-F0-9]+)/)?.[1] || "";
-  const matches = dev(s, "list_pages").pages.filter(
-    (p: any) => p.url === marker,
-  );
-  if (!s.tab || matches.length !== 1) throw Error("Cannot identify shared tab");
-  s.page = matches[0].id;
-  if (evaluate(s, "() => location.href") !== marker)
-    throw Error("Shared tab mismatch");
-  dev(s, "list_network_requests", String(s.page));
-  dev(s, "list_console_messages", String(s.page));
-  python(
-    s,
-    `switch_tab("${s.tab}",activate=True)\ngoto_url(${JSON.stringify(url)})`,
-  );
+  const { chromium } = await import("playwright-core");
+  const browser = await chromium.connectOverCDP(s.ws, { timeout: 5000 });
+  try {
+    const page = await browser.contexts()[0].newPage();
+    await page.goto(marker);
+    const client = await page.context().newCDPSession(page);
+    s.tab = (await client.send("Target.getTargetInfo")).targetInfo.targetId;
+    await client.detach();
+    const matches = dev(s, "list_pages").pages.filter(
+      (p: any) => p.url === marker,
+    );
+    if (!s.tab || matches.length !== 1)
+      throw Error("Cannot identify shared tab");
+    s.page = matches[0].id;
+    if (evaluate(s, "() => location.href") !== marker)
+      throw Error("Shared tab mismatch");
+    dev(s, "list_network_requests", String(s.page));
+    dev(s, "list_console_messages", String(s.page));
+    await page.bringToFront();
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 25000 });
+  } finally {
+    await browser.close();
+  }
 }
 export async function scan(s: Session): Promise<View> {
-  if (s.scopes?.length) return scanFrame(s);
-  return evaluate(s, `() => (${inspect})(${JSON.stringify(s.origin)})`);
+  return scanFrame(s);
 }
 export function eventCursor(s: Session): Cursor {
   const page = String(s.page);
@@ -245,11 +243,6 @@ export function shot(s: Session, file: string) {
   if (!existsSync(join(dir(s), file))) throw Error("Missing screenshot");
 }
 export async function act(s: Session, op: string, ref: string, text: string) {
-  if (s.scopes?.length && op !== "resize") return actFrame(s, op, ref, text);
-  const steps = [
-    `switch_tab("${s.tab}")`,
-    `assert js("location.origin")==${JSON.stringify(s.origin)}`,
-  ];
   if (op === "resize") {
     if (evaluate(s, "() => location.origin") !== s.origin)
       throw Error("Outside test origin");
@@ -257,37 +250,15 @@ export async function act(s: Session, op: string, ref: string, text: string) {
     emulate(s, s.simulation);
     return;
   }
-  if (op === "escape") steps.push('press_key("Escape")');
-  else if (op === "scroll")
-    steps.push(`js("window.scrollBy(0,${Number(ref)})")`);
-  else {
-    const check = `(${inspect})(${JSON.stringify(s.origin)},${JSON.stringify(ref)})`;
-    steps.push(`el=js(${JSON.stringify(check)})`, 'x,y=el["x"],el["y"]');
-    if (op === "hover")
-      steps.push('cdp("Input.dispatchMouseEvent",type="mouseMoved",x=x,y=y)');
-    else {
-      steps.push("click_at_xy(x,y)");
-      if (op === "type")
-        steps.push(
-          'assert js("document.activeElement.matches(\\x27input:not([type=password]),textarea\\x27)")',
-          `type_text(${JSON.stringify(text)})`,
-        );
-    }
-  }
-  python(s, steps.join("\n"));
+  await actFrame(s, op, ref, text);
 }
 export async function cleanup(s: Session) {
   const errors: string[] = [];
   if (s.endpoint) {
-    for (const [bin, args] of [
-      [dt, ["stop"]],
-      [bu, ["--reload"]],
-    ] as const) {
-      try {
-        run(s, bin, [...args]);
-      } catch {
-        errors.push(bin);
-      }
+    try {
+      run(s, dt, ["stop"]);
+    } catch {
+      errors.push(dt);
     }
     try {
       await verify(s);

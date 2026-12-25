@@ -38,7 +38,6 @@ function fixture(t: TestContext) {
     join(bin, "codex"),
     join(bin, "agy"),
     join(checkout, "node_modules/.bin/chrome-devtools"),
-    join(checkout, ".venv/bin/browser-use"),
   ]) {
     mkdirSync(dirname(file), { recursive: true });
     symlinkSync(process.execPath, file);
@@ -94,7 +93,7 @@ test("stdin preview and missing prerequisites leave the home untouched", (t) => 
   assert.match(preview.stdout, /\.local\/share\/ui-explorer/);
   const missing = run("-");
   assert.notEqual(missing.status, 0);
-  assert.match(missing.stderr, /npm.*uv/);
+  assert.match(missing.stderr, /npm/);
   for (const path of [shared, gemini, join(home, ".local")])
     assert.ok(!existsSync(path));
 });
@@ -182,7 +181,6 @@ function legacy(t: TestContext) {
     '#!/bin/sh\necho "$*" >> "$HOME/npm.log"\n[ ! -f "$HOME/fail" ]\n',
     { mode: 0o755 },
   );
-  symlinkSync(process.execPath, join(bin, "uv"));
   const cli = (...args: string[]) =>
     spawnSync("ui-explorer", args, { cwd: home, env, encoding: "utf8" });
   return {
@@ -257,9 +255,9 @@ test("only changed dependencies are installed and failed setup is retryable", (t
   const { run, cli, publish, home, log } = legacy(t);
   const upgrade = run("-", "--update");
   assert.equal(upgrade.status, 0, upgrade.stderr);
-  publish("requirements.txt", "new");
+  publish("README.md", "docs only");
   assert.equal(cli("update").status, 0);
-  assert.equal(readFileSync(log, "utf8"), "run setup\n");
+  assert.equal(existsSync(log), false);
   publish("package-lock.json", "{}");
   writeFileSync(join(home, "fail"), "");
   assert.notEqual(cli("update").status, 0);
@@ -267,7 +265,6 @@ test("only changed dependencies are installed and failed setup is retryable", (t
   assert.equal(cli("update").status, 0);
   assert.equal(cli("update").status, 0);
   assert.deepEqual(readFileSync(log, "utf8").trim().split("\n"), [
-    "run setup",
     "ci --no-audit --no-fund",
     "ci --no-audit --no-fund",
   ]);
