@@ -18,12 +18,12 @@ Agent 使用编辑器当前的模型和额度，无需单独的 API Key 或 MCP 
 curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/refs/heads/main/install.mjs | node --input-type=module -
 ```
 
-命令会执行 [安装脚本](install.mjs)。它会检查 PATH 和常用应用目录，识别已安装的编辑器，下载一份仓库，安装项目依赖。Chrome 和两个 CLI 检查通过后才会创建全局软链接。看到「安装完成」后，新建 Agent 对话，直接试试上面的提示词。
+命令会执行 [安装脚本](install.mjs)。它会检查 PATH 和常用应用目录，识别已安装的编辑器，下载一份仓库，安装项目依赖。依赖检查通过后，会创建编辑器的 Skill 链接和全局命令 `~/.local/bin/ui-explorer`。看到「安装完成」后，新建 Agent 对话，直接试试上面的提示词。
 
 - **先预览**。在命令末尾的 `-` 后加空格和 `--dry-run`，只查看目标编辑器、仓库和链接，不写入文件。
 - **手动选择**。自定义安装路径未被识别时，在命令末尾的 `-` 后追加 `cursor`、`codex` 或 `antigravity`，可用空格分隔多个。Cursor 和 Codex 共用目录，选其中一个，两者都可发现。
 - **已有仓库**。在仓库根目录运行 `node install.mjs` 即可。远程命令优先复用已有全局链接指向的原仓库，默认下载到 `~/.local/share/ui-explorer`。请保留整个仓库。
-- **新增编辑器**。重新执行安装命令即可补齐链接。脚本不自动拉取更新，不覆盖同名文件、其他目录或失效链接。
+- **新增编辑器**。重新执行安装命令即可补齐链接。普通安装会复用当前版本。要拉取最新代码，请用下方的 [更新命令](#升级已有安装)。
 
 ## 在编辑器中使用
 
@@ -65,16 +65,29 @@ mkdir -p "$HOME/.gemini/config/skills" &&
 
 ## 升级已有安装
 
-安装脚本会复用已有仓库，不会自动拉取新版本。在安装时打印的 **UI Explorer 仓库目录**中执行以下命令。默认目录为 `~/.local/share/ui-explorer`，自行克隆的用户请进入自己的仓库。
+在任意目录执行一条命令。Cursor、Codex 和 Antigravity 共用一份仓库时，只需更新一次。
 
 ```sh
-git pull --ff-only
-npm ci
-npm run setup
-npm run -s ui -- doctor
+ui-explorer update
 ```
 
-看到 `chrome`、`bu`、`dt`、`frames` 四项均为 `"installed": true` 后，新建 Agent 对话即可。原有全局链接继续生效。跨域 iframe 依赖 `playwright-core`，升级时请保留 `npm ci` 这一步。
+**旧版用户第一次升级**，如果还没有 `ui-explorer` 命令，复制下面这一行。脚本会通过已有的 Skill 链接找到原仓库，支持自定义安装路径。升级成功后就能使用上面的短命令。
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/refs/heads/main/install.mjs | node --input-type=module - --update
+```
+
+| 想做什么 | 命令 |
+| --- | --- |
+| 查看当前提交和安装目录 | `ui-explorer --version` |
+| 对比本地和远端版本，不修改文件 | `ui-explorer update --dry-run` |
+| 暂时不调整 PATH，使用完整路径 | `~/.local/bin/ui-explorer update` |
+
+更新会检查已有链接和仓库来源，快进到官方 `main` 分支，显示前后提交号和最近 10 条变更。依赖清单有变化或工具缺失时才重新安装对应依赖。更新后会检查 Chrome、Browser Use、DevTools 和 Playwright。原来的浏览器配置和本地报告会保留。完成后新建 Agent 对话即可。
+
+- **命令找不到**。如果 `~/.local/bin/ui-explorer` 已存在，将 `export PATH="$HOME/.local/bin:$PATH"` 加入 `~/.zshrc` 或 `~/.bashrc`，重新打开终端。
+- **更新停止**。若存在未提交改动、本地独有提交、分支不匹配或链接冲突，请先在提示的目录检查原因。脚本不会强制覆盖本地修改。依赖安装失败时，解决网络或环境问题后重新执行更新即可。
+- **只克隆了仓库，没有全局链接**。进入自己的 UI Explorer 仓库，在干净的 `main` 分支执行 `git pull --ff-only && node install.mjs` 完成首次注册。
 
 ## 第一次验收
 
