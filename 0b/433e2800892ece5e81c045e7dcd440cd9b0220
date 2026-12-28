@@ -1,0 +1,58 @@
+.agents/skills/ui-explorer/scripts/ui.ts
+  s_d530c35264d44f::t_d442a3e0350f2d 20,362-365,412-420,438,465-477,1047,1141
+.agents/skills/ui-explorer/scripts/site-policy.ts
+  s_d530c35264d44f::t_d442a3e0350f2d 9-11,91-92,97-103,107-110,114,116-118,120,125-140,142,144,149-156,158-163
+  s_d530c35264d44f::t_5e105a40bfe907 23-29,31-88,112-113,115,119
+  s_d530c35264d44f::t_f2fdfa6c8493ea 1-2,4-8,12-20,30,89-90,93,95-96,104-106,111,121-124,141,143,145-148,164
+  s_d530c35264d44f::t_e59a59e89ab8b1 3,21-22,94,157
+README.md
+  s_d530c35264d44f::t_1ffdbb90bd3484 94,122-158
+  s_d530c35264d44f::t_403fb6480307fd 159
+.agents/skills/ui-explorer/scripts/attach.ts
+  s_d530c35264d44f::t_d442a3e0350f2d 187
+.agents/skills/ui-explorer/SKILL.md
+  s_d530c35264d44f::t_473597b8af23a7 40-41
+.agents/skills/ui-explorer/scripts/performance.ts
+  s_d530c35264d44f::t_d442a3e0350f2d 142,288
+.agents/skills/ui-explorer/scripts/browser.ts
+  s_d530c35264d44f::t_d442a3e0350f2d 45
+.agents/skills/ui-explorer/scripts/network-view.ts
+  s_d530c35264d44f::t_d442a3e0350f2d 145
+.agents/skills/ui-explorer/scripts/mcp.ts
+  s_d530c35264d44f::t_d442a3e0350f2d 21
+tests/performance.test.ts
+  s_d530c35264d44f::t_1c1e02e87a3806 161-170,183,194-198,214-215
+.agents/skills/ui-explorer/scripts/network.ts
+  s_d530c35264d44f::t_d442a3e0350f2d 74,343,351,360-361,409-417,419-420,422,478,481,484-490,493
+  s_d530c35264d44f::t_e59a59e89ab8b1 1,421,479-480,482-483,491-492,494-507,509-513
+  s_d530c35264d44f::t_e2a05404d73972 508
+tests/site-policy.test.ts
+  s_d530c35264d44f::t_daf51acd6c2ed1 1-145
+tests/mcp.test.ts
+  s_d530c35264d44f::t_3ad47e917d3046 33,42,977-1104,1107-1126
+  s_d530c35264d44f::t_1c1e02e87a3806 797-802,809-812,814-817,825-827
+  s_d530c35264d44f::t_3bbd5c60511e74 1105-1106
+  s_d530c35264d44f::t_b4ec3ec21ada9a 1127-1128
+AGENT.md
+  s_d530c35264d44f::t_1ffdbb90bd3484 78
+.agents/skills/ui-explorer/references/commands.md
+  s_d530c35264d44f::t_473597b8af23a7 165-174
+docs/network-testing.md
+  s_d530c35264d44f::t_1ffdbb90bd3484 38-54,90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0b433e2800892ece5e81c045e7dcd440cd9b0220",
+  "prompts": {},
+  "sessions": {
+    "s_d530c35264d44f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba31-1241-74c2-9b45-4f194e85e759",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
