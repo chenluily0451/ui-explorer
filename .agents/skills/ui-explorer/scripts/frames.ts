@@ -1,3 +1,4 @@
+import { DashboardGate, fieldAction, isFormOp } from "./forms.ts";
 import type { Page, Frame, ElementHandle } from "playwright-core";
 import { inspect, type View } from "./page.ts";
 import type { Session } from "./browser.ts";
@@ -128,7 +129,14 @@ async function project(owners: Owner[], points: Point[], focus = false) {
   }
   return points;
 }
-function expression(s: Session, ref = "", focus = false, scroll = 0) {
+function expression(
+  s: Session,
+  ref = "",
+  focus = false,
+  scroll = 0,
+  operation = "",
+  element = false,
+) {
   const path = s.scopes ?? [];
   return (
     "(" +
@@ -145,6 +153,10 @@ function expression(s: Session, ref = "", focus = false, scroll = 0) {
     !!s.deep +
     "," +
     scroll +
+    ",'',undefined," +
+    JSON.stringify(operation) +
+    "," +
+    element +
     ")"
   );
 }
@@ -167,10 +179,13 @@ export async function actFrame(
   ref: string,
   text: string,
   attached?: Page,
+  gate?: DashboardGate,
 ) {
   return withFrame(s, attached, async (page, frame, owners) => {
     async function resolve(focus = false) {
-      const item = await frame.evaluate<Point>(expression(s, ref, focus));
+      const item = await frame.evaluate<Point>(
+        expression(s, ref, focus, 0, op),
+      );
       const [point] = await project(owners, [item], focus);
       if (
         point.covered ||
@@ -195,8 +210,12 @@ export async function actFrame(
       await page.keyboard.press("Escape");
       return;
     }
+    if (isFormOp(op) && (s.deep || s.native || !attached || !gate))
+      throw Error("Unsupported form operation");
+    if (op === "verify-created") return gate!.verify(frame);
     const { x, y } = await resolve();
-    await page.mouse.move(x, y);
+    const form = isFormOp(op);
+    if (op !== "expect" && op !== "preflight") await page.mouse.move(x, y);
     if (op === "hover") return;
     if (op === "pan") {
       await frame.evaluate(expression(s, ref, false, Number(text)));
@@ -205,6 +224,34 @@ export async function actFrame(
     const next = await resolve();
     if (next.x !== x || next.y !== y)
       throw Error("Control moved after hover. Scan again.");
+    if (form && op !== "open-form") {
+      const handle = await frame.evaluateHandle(
+        expression(s, ref, false, 0, op, true),
+      );
+      const target = handle.asElement() as ElementHandle<HTMLElement> | null;
+      if (!target) {
+        await handle.dispose();
+        throw Error("Stale form control");
+      }
+      let keep = false;
+      try {
+        if (op === "preflight" || op === "submit-create") {
+          const result = await gate!.check(
+            frame,
+            target,
+            op === "submit-create",
+          );
+          keep = op === "preflight";
+          if (!keep) await page.mouse.click(x, y);
+          return result;
+        }
+        return await fieldAction(target, op, text, () =>
+          page.mouse.click(x, y),
+        );
+      } finally {
+        if (!keep) await handle.dispose().catch(() => {});
+      }
+    }
     await page.mouse.click(x, y);
     if (op === "type") {
       await resolve(true);

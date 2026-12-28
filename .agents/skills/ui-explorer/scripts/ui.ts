@@ -1,11 +1,15 @@
 import {
-  budget,
-  discover,
-  guard,
-  mark,
-  queue,
-  type Exploration,
-} from "./explore.ts";
+  createPolicy,
+  isFormOp,
+  type FormResult,
+  type CreatePolicy,
+} from "./forms.ts";
+import { networkConfig, type NetworkConfig } from "./network.ts";
+import { advance } from "./graph.ts";
+import { planNext } from "./planner.ts";
+import { compare } from "./transition.ts";
+import { settle, type Sample } from "./stability.ts";
+import { budget, guard, mark, type Exploration } from "./explore.ts";
 import { randomUUID, createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
@@ -28,12 +32,7 @@ import { checkForUpdate } from "./update.ts";
 import { native } from "./native.ts";
 import { attach, request } from "./attach.ts";
 import type { View } from "./page.ts";
-import {
-  feedbackSignals,
-  describe,
-  simulation,
-  type Observation,
-} from "./signals.ts";
+import { feedbackSignals, describe, simulation } from "./signals.ts";
 import { frameScope, cssEvidence } from "./frames.ts";
 import {
   checkRecording,
@@ -47,7 +46,9 @@ import { save, parseIssue, type Run } from "./report.ts";
 import { Worker } from "node:worker_threads";
 import { once } from "node:events";
 
-const print = (v: unknown) => console.log(JSON.stringify(v));
+function print(v: unknown) {
+  if (v !== undefined) console.log(JSON.stringify(v));
+}
 function label(item: NonNullable<Run["last"]>["items"][number]) {
   return [
     item.id,
@@ -59,9 +60,21 @@ function label(item: NonNullable<Run["last"]>["items"][number]) {
     item.nativeClick ? "可展开" : "",
     item.hoverOnly ? "仅悬停" : "",
     item.readonly ? "只读" : "",
-    item.valueState[0] ? "已选" : "",
-    item.valueState[1] ? "字数" + item.valueState[1] : "",
-    item.blocked ? "禁止" : "",
+    item.fieldLabel && item.fieldLabel !== item.label
+      ? "[" + item.fieldLabel + "]"
+      : "",
+    item.checked === false
+      ? "未选"
+      : item.checked || item.selected || item.valueState[0]
+        ? "已选"
+        : "",
+    item.readOnly ? "只读" : "",
+    item.maxLength !== undefined ? "上限" + item.maxLength : "",
+    item.special ? "仅 " + item.special : "",
+    item.checked === undefined && item.valueState[1]
+      ? "字数" + item.valueState[1]
+      : "",
+    item.blocked && !item.special ? "禁止" : "",
     item.covered ? "遮挡" : "",
   ]
     .filter(Boolean)
@@ -74,31 +87,30 @@ async function observe(
   update?: Promise<string | undefined>,
   target?: View["items"][number],
   op?: string,
+  expected?: string,
+  form?: FormResult,
 ) {
-  await wait(400);
-  let local = r.native
-    ? native(r, "scan")
-    : r.attached
-      ? await request(r, "scan", JSON.stringify(r.cursor ?? null))
-      : undefined;
-  // Popovers are sometimes mounted before their interactive children.
-  // Re-observe after animation without replaying the click.
-  if (r.native && op === "click") {
-    await wait(350);
-    local = native(r, "scan");
-  }
-  let view: View = local?.view ?? (await scan(r));
-  const previous = new Set(r.last?.items.map(label));
-  let observed: Observation = local?.observation ?? diagnostics(r, r.cursor);
-  // Poll pending requests within a bounded window; collect against the same
-  // cursor so a completed request is attributed only once.
-  if (!local) {
-    for (let i = 0; observed.pending && i < 3; i++) {
-      await wait(450);
-      observed = diagnostics(r, r.cursor);
+  if (r.monitoring && !r.actionStarted) await begin(r);
+  // The cursor is committed once, so polling cannot lose or duplicate diagnostics.
+  async function read(): Promise<Sample> {
+    if (r.native) {
+      const result = native(r, "scan");
+      return { ...result, view: result.view! };
     }
-    if (observed.requests.length || observed.failures) view = await scan(r);
+    if (r.attached || r.monitoring)
+      return request(r, "probe", JSON.stringify(r.cursor ?? null));
+    const observation = diagnostics(r, r.cursor, r.steps.length + 1);
+    return { view: await scan(r), observation };
   }
+  const { sample, stability } = await settle(read, r.last, op);
+  const { view, observation: observed } = sample;
+  const elapsedMs = r.actionStarted ? Date.now() - r.actionStarted : undefined;
+  delete r.actionStarted;
+  if (r.monitoring) {
+    await request(r, "begin", "0", r.simulation ? describe(r.simulation) : "");
+    if (action === "打开页面") r.navigation = await request(r, "navigation");
+  }
+  const previous = new Set(r.last?.items.map(label));
   r.cursor = observed.cursor;
   const feedback = view.feedback.filter((x) => !r.last?.feedback?.includes(x));
   const changedText = r.last?.textSample !== view.textSample;
@@ -113,6 +125,23 @@ async function observe(
     ...observed.alerts,
     ...feedbackSignals(r.last?.feedback ?? [], view.feedback, observed),
   ];
+  if (form) {
+    if ("matches" in form) {
+      if (form.matches)
+        feedback.push(
+          op === "verify-created"
+            ? "侧栏选中项名称与授权名称一致"
+            : "字段与预期一致",
+        );
+      else events.push("待核查 · 字段与预期不符");
+    } else
+      feedback.push(
+        "名称匹配，外链为否，" +
+          (form.submitted
+            ? "已点击一次确定，请核对创建结果"
+            : "提交前校验通过"),
+      );
+  }
   const alerts = [...view.issues, ...events];
   const fresh = [
     ...view.issues.filter((a) => !r.last?.issues.includes(a)),
@@ -126,15 +155,43 @@ async function observe(
     r.last.path === view.path &&
     JSON.stringify(view.layout) === JSON.stringify(r.last.layout);
   const styles: string[] =
-    local?.styles ??
+    sample.styles ??
     (sameLayout
       ? previousStyles
       : view.layout.length
-        ? await cssEvidence(r, view)
+        ? r.attached
+          ? (await request(r, "scan", JSON.stringify(r.cursor))).styles
+          : await cssEvidence(r, view)
         : []);
   const { file, canvas, screenshotWarning, digest, reused } =
     await captureEvidence(r, view, force, fresh.length > 0, op);
+  const result =
+    r.plan && r.last && op
+      ? compare(r.last, view, op, target, !!prevented.length, stability.timeout)
+      : undefined;
+  const node =
+    r.plan &&
+    advance(
+      r.plan,
+      r.last,
+      view,
+      r.steps.length + 1,
+      op ?? "scan",
+      target,
+      result,
+      r.scopes,
+      expected,
+    );
+  const guidance = r.plan && planNext(r.plan, view, r.native);
   r.steps.push({
+    elapsedMs,
+    form,
+    metrics: observed.metrics,
+    runtime: observed.runtime,
+    stability,
+    result,
+    node: node?.id,
+    loop: guidance?.loop,
     action,
     at: new Date().toISOString(),
     state,
@@ -152,12 +209,12 @@ async function observe(
     screenshotWarning,
     clipped: view.truncated,
   });
-  if (r.plan) discover(r.plan, view, r.steps.length, target, op);
+
   r.last = view;
   save(r);
   const controls = view.items.map(label);
   const next = force ? controls : controls.filter((x) => !previous.has(x));
-  print({
+  return {
     id: r.id,
     updateNotice: await update,
     screenshotWarning,
@@ -165,17 +222,25 @@ async function observe(
     reused,
     mode: r.native ? "native" : undefined,
     step: r.steps.length,
+    elapsedMs,
+    navigation: r.steps.length === 1 ? r.navigation : undefined,
+    form,
+    metrics: observed.metrics?.slice(-20),
     persistent: r.persistent,
     action,
     seen,
+    stability,
+    result,
     tips: view.tips,
     prevented: prevented.length || undefined,
     explore: r.plan
       ? {
+          ...guidance,
+          node: node?.id,
           total: r.plan.branches.length,
           shotsLeft: budget(true).shots - shotCount(r.steps),
           remaining: budget(true).steps - r.steps.length,
-          next: queue(r.plan, view, r.native).slice(0, 8),
+          next: guidance!.next.slice(0, 8),
         }
       : undefined,
     state,
@@ -195,19 +260,45 @@ async function observe(
     styles:
       force || fresh.some((a) => view.issues.includes(a)) ? styles : undefined,
     shot: file && join(dir(r), file),
-  });
+  };
+}
+async function begin(r: Run) {
+  r.actionStarted = await request(
+    r,
+    "begin",
+    String(r.steps.length + 1),
+    r.simulation ? describe(r.simulation) : "",
+  );
+}
+async function connect(r: Run) {
+  r.monitoring = true;
+  save(r);
+  await attach(r);
+  await begin(r);
 }
 async function start(
   url: string,
-  visible = false,
-  recording = false,
-  manual = false,
-  existing = false,
-  temporary = false,
-  deep = false,
-  useNative = false,
+  flags: string[],
+  existing: boolean,
+  diagnostics?: NetworkConfig,
+  policy?: CreatePolicy,
 ) {
+  if (flags.includes("--standard") && flags.includes("--deep"))
+    throw Error("Choose either --deep or --standard");
+  // The explicit single-create policy has always required an ordinary session.
+  const deep =
+    flags.includes("--deep") || (!policy && !flags.includes("--standard"));
+  const visible = flags.includes("--visible");
+  const manual = flags.includes("--manual-login");
+  const useNative = flags.includes("--native");
+  let temporary = flags.includes("--temporary");
+  let recording = flags.includes("--record");
+  if (policy && (deep || useNative || recording))
+    throw Error("Dashboard authorization requires ordinary CDP mode");
   if (manual && !visible) throw Error("--manual-login requires --visible");
+  if (useNative && diagnostics) throw Error("Network diagnostics require CDP");
+  if (!deep && diagnostics?.rules?.some((x) => x.readOnlyPost))
+    throw Error("readOnlyPost requires --deep");
   const u = new URL(url);
   if (!["https:", "http:"].includes(u.protocol) || u.username || u.password)
     throw Error("Use an HTTP(S) test URL without credentials");
@@ -231,6 +322,8 @@ async function start(
     }
   }
   const r: Run = {
+    createPolicy: policy,
+    diagnostics,
     ...(deep ? { deep, plan: { branches: [] } as Exploration } : {}),
     persistent: !existing && !recording && !temporary,
     loginPath: manual ? u.pathname : undefined,
@@ -250,6 +343,19 @@ async function start(
     notes: recordingWarning ? [recordingWarning] : [],
     closed: false,
   };
+  if (policy)
+    r.notes.push(
+      "已配置新建仪表盘的一次性授权。仅允许指定页面、名称完全一致、外链为否的普通仪表盘，提交后需复查实际结果。",
+    );
+  const allowed = diagnostics?.rules
+    ?.filter((x) => x.readOnlyPost)
+    .map((x) => x.path);
+  if (allowed?.length)
+    r.notes.push(
+      "深度模式允许主文档同源只读 POST · " +
+        allowed.join("、") +
+        "。保护开启后由 Playwright 代发，不跟随重定向，耗时包含转发开销。",
+    );
   mkdirSync(dir(r), { recursive: true, mode: 0o700 });
   const update = checkForUpdate(root);
   try {
@@ -258,15 +364,15 @@ async function start(
         "Chrome 原生模式 · 仅主文档 DOM，深度模式支持受限点击、滚动与模拟悬停。无请求拦截、网络诊断或录像。截图仅保留目标窗口的网页区域。",
       );
     } else if (existing) {
-      save(r);
-      await attach(r);
+      await connect(r);
       r.guarded = r.deep;
       if (r.deep)
         r.notes.push(
-          "已接入现有标签页，深度模式会拦截可见的非 GET、HEAD、OPTIONS 请求。被拦截的查询可能影响显示。",
+          "已接入现有标签页，深度模式会拦截未获放行的非 GET、HEAD、OPTIONS 请求。被拦截的查询可能影响显示。",
         );
       r.started = Date.now();
-    } else await launch(r, u.href, visible);
+    } else
+      await launch(r, u.href, visible, manual ? undefined : () => connect(r));
     if (manual) {
       save(r);
       // Give an existing SSO session time to redirect back before prompting.
@@ -276,20 +382,23 @@ async function start(
         await wait(500);
         matches = (await returnedToTarget(r)) ? matches + 1 : 0;
       } while (matches < 2 && Date.now() < deadline);
-      print({
-        id: r.id,
-        persistent: r.persistent,
-        updateNotice: await update,
-        waitingForLogin: matches < 2,
-      });
-    } else
-      await observe(
-        r,
-        existing ? "接入已打开的页面" : "打开页面",
-        false,
-        update,
-      );
-    return r;
+      return {
+        run: r,
+        output: {
+          id: r.id,
+          persistent: r.persistent,
+          updateNotice: await update,
+          waitingForLogin: matches < 2,
+        },
+      };
+    }
+    const output = await observe(
+      r,
+      existing ? "接入已打开的页面" : "打开页面",
+      false,
+      update,
+    );
+    return { run: r, output };
   } catch (e) {
     if (r.attached) {
       if (!r.native) await request(r, "finish").catch(() => {});
@@ -310,6 +419,18 @@ async function finish(r: Run) {
       // The dedicated guard stays connected until Chrome closes. This also
       // protects late, debounced requests during CLI cleanup.
     }
+    if (r.monitoring) {
+      const tail = await request(
+        r,
+        "drain",
+        JSON.stringify(r.cursor ?? null),
+      ).catch(() => undefined);
+      if (tail) {
+        r.tail = tail.metrics;
+        r.runtimeTail = tail.runtime;
+        r.notes.push(...tail.alerts);
+      } else r.notes.push("未能采集结束前的网络事件。");
+    }
     if (r.attached) {
       if (!r.native)
         await request(r, "finish").catch((e) => {
@@ -322,7 +443,10 @@ async function finish(r: Run) {
   }
   r.closed = true;
   save(r);
-  print({ report: join(dir(r), "report.html") });
+  return {
+    report: join(dir(r), "report.html"),
+    summary: join(dir(r), "summary.json"),
+  };
 }
 async function step(r: Run, op: string, ref = "", text = "") {
   if (op === "finish") return finish(r);
@@ -343,12 +467,12 @@ async function step(r: Run, op: string, ref = "", text = "") {
     if (!r.plan || !r.last) throw Error("Open with --deep and scan first");
     if (op === "plan") {
       const ids = new Map(r.last.items.map((i) => [i.key, i.id]));
-      print({
+      return {
         truncated: r.plan.truncated,
-        next: queue(r.plan, r.last, r.native),
+        ...planNext(r.plan, r.last, r.native),
+        node: r.plan.graph?.current,
         branches: r.plan.branches.map((b) => ({ ...b, ref: ids.get(b.key) })),
-      });
-      return;
+      };
     }
     mark(
       r.plan,
@@ -361,18 +485,25 @@ async function step(r: Run, op: string, ref = "", text = "") {
     return;
   }
   if (op === "list") {
-    print(r.last?.items.map(label));
-    return;
+    return r.last?.items.map(label) ?? [];
   }
   if (r.loginPath) {
     await verify(r);
     const ready = await returnedToTarget(r);
-    if (!ready || op === "status")
-      return print({ id: r.id, waitingForLogin: !ready });
+    if (!ready || op === "status") return { id: r.id, waitingForLogin: !ready };
     if (!["scan", "shot"].includes(op)) throw Error("Run scan after sign-in");
     delete r.loginPath;
+    await connect(r);
     r.started = Date.now();
   }
+  if (op === "status")
+    return {
+      id: r.id,
+      waitingForLogin: false,
+      step: r.steps.length,
+      deep: !!r.deep,
+      origin: r.origin,
+    };
   const limits = budget(r.deep);
   if (
     r.steps.length >= limits.steps ||
@@ -387,6 +518,12 @@ async function step(r: Run, op: string, ref = "", text = "") {
   if (!r.attached) await verify(r);
   if (op === "scan" || op === "shot")
     return observe(r, "复查页面", op === "shot");
+  const recovery =
+    r.plan && r.last && planNext(r.plan, r.last, r.native).recovery;
+  const expected =
+    recovery?.action === [op, ref, text].filter(Boolean).join(" ")
+      ? recovery.expected
+      : undefined;
   if (op === "frame") {
     if (ref === "top") r.scopes = [];
     else {
@@ -401,6 +538,10 @@ async function step(r: Run, op: string, ref = "", text = "") {
       r,
       ref === "top" ? "返回主页面" : "进入 iframe " + ref + " " + text,
       true,
+      undefined,
+      undefined,
+      "frame",
+      expected,
     );
   }
   if (!r.last)
@@ -416,6 +557,32 @@ async function step(r: Run, op: string, ref = "", text = "") {
     return observe(r, "网络条件 · " + describe(next));
   }
   const item = r.last?.items.find((i) => i.id === ref);
+  const formOp = isFormOp(op);
+  if (formOp) {
+    if (r.native || r.deep || !r.monitoring)
+      throw Error("Form commands require ordinary CDP mode");
+    if (
+      ["preflight", "submit-create", "verify-created"].includes(op) &&
+      !r.createPolicy
+    )
+      throw Error("Missing --dashboard-create authorization");
+    if (
+      ((op === "choose" || op === "fill") && !text) ||
+      text.length > 200 ||
+      /[\r\n]/.test(text) ||
+      (!["choose", "fill", "expect"].includes(op) && text)
+    )
+      throw Error("Invalid form arguments");
+    if (
+      op === "submit-create" &&
+      r.steps.at(-1)?.action.split(" ")[0] !== "preflight"
+    )
+      throw Error("Dashboard preflight required");
+  }
+  const special =
+    item?.special &&
+    (op === item.special ||
+      (op === "preflight" && item.special === "submit-create"));
   if (op === "resize") {
     if (
       ![ref, text].every(
@@ -426,12 +593,16 @@ async function step(r: Run, op: string, ref = "", text = "") {
   } else if (op === "scroll") {
     if (!/^-?\d{1,4}$/.test(ref))
       throw Error("Expected a scroll distance in px");
-  } else if (op !== "escape") {
+  } else if (op !== "escape" && op !== "verify-created") {
     if (
-      !(["click", "type", "hover"].includes(op) || (r.deep && op === "pan")) ||
+      !(
+        formOp ||
+        ["click", "type", "hover"].includes(op) ||
+        (r.deep && op === "pan")
+      ) ||
       !item ||
       item.covered ||
-      item.blocked
+      (item.blocked && !special)
     )
       throw Error("Unsupported action or unsafe target");
     if (r.deep) guard(item, op, text);
@@ -458,14 +629,16 @@ async function step(r: Run, op: string, ref = "", text = "") {
       undefined,
       item,
       op,
+      expected,
     );
   }
   if (r.deep && !r.guarded) {
     if (r.attached) throw Error("Restart this session with deep protection");
-    await attach(r);
+    if (r.monitoring) await request(r, "protect");
+    else await attach(r);
     r.guarded = true;
     r.notes.push(
-      "深度模式自首次交互起拦截目标页可见的非 GET、HEAD、OPTIONS 请求。被拦截的查询可能影响页面显示。",
+      "深度模式自首次交互起拦截未获放行的非 GET、HEAD、OPTIONS 请求。被拦截的查询可能影响页面显示。",
     );
     save(r);
   }
@@ -473,27 +646,39 @@ async function step(r: Run, op: string, ref = "", text = "") {
     const late: string[] = await request(r, "guard");
     r.notes.push(...late);
   }
-  if (["click", "type", "hover", "escape", "pan"].includes(op))
+  if (!r.monitoring && ["click", "type", "hover", "escape", "pan"].includes(op))
     r.cursor = r.attached ? await request(r, "cursor") : eventCursor(r);
   const stop = r.recording ? await startClip(r) : undefined;
   let success = false;
   try {
-    if (r.attached || (r.guarded && op !== "resize"))
-      await request(r, op, ref, text);
+    if (r.monitoring) await begin(r);
+    let result;
+    if (
+      r.attached ||
+      (r.monitoring && op !== "resize") ||
+      (r.guarded && op !== "resize")
+    )
+      result = await request(r, op, ref, text);
     else await act(r, op, ref, text);
-    await observe(
+    const output = await observe(
       r,
       op +
         " " +
         (op === "pan" ? text + " " : "") +
         (item?.label ?? ref) +
         (op === "resize" ? "×" + text : ""),
-      op === "resize",
+      op === "resize" ||
+        op === "preflight" ||
+        op === "submit-create" ||
+        op === "verify-created",
       undefined,
       item,
       op,
+      expected,
+      formOp && typeof result === "object" ? result : undefined,
     );
     success = true;
+    return output;
   } finally {
     if (stop) {
       const captured = await stop(success);
@@ -512,14 +697,19 @@ async function demo() {
   const server = new Worker(new URL("./fixture.ts", import.meta.url));
   const [url] = await once(server, "message");
   try {
-    const r = await start(url, false, false, false, false, true);
+    const { run: r, output } = await start(
+      url,
+      ["--standard", "--temporary"],
+      false,
+    );
+    print(output);
     try {
       const target = (name: string) =>
         r.last!.items.find((i) => i.label === name)!.id;
-      await step(r, "click", target("更多筛选"));
-      await step(r, "type", target("搜索地区"), "Shanghai");
-      await step(r, "click", target("查询"));
-      await step(r, "shot");
+      print(await step(r, "click", target("更多筛选")));
+      print(await step(r, "type", target("搜索地区"), "Shanghai"));
+      print(await step(r, "click", target("查询")));
+      print(await step(r, "shot"));
       const found = r.steps.flatMap((s) => s.alerts).join("\n");
       for (const signal of [
         "横向溢出",
@@ -527,7 +717,7 @@ async function demo() {
         "文字疑似截断",
         "弹窗超出",
         "HTTP · GET /stats 503",
-        "Console · demo-error",
+        "Console · 控制台报错",
       ]) {
         if (!found.includes(signal))
           throw Error("Missing demo signal: " + signal);
@@ -540,67 +730,72 @@ async function demo() {
         "本地演示 · Playwright 与 Chrome DevTools CLI 共享页面，已验证输入、点击和六类预埋信号。",
       );
     } finally {
-      await finish(r);
+      print(await finish(r));
     }
   } finally {
     await server.terminate();
   }
 }
-async function main() {
-  const [op, id, ref, text] = process.argv.slice(2);
-  if (op === "doctor") {
-    print(doctor());
-    return;
-  }
-  if (op === "attach") {
-    const flags = process.argv.slice(4);
+// Both transports share argument validation, locks, safety gates and evidence.
+export async function runCommand(args: string[], transport: "cli" | "mcp") {
+  const [op, id, ref, text] = args;
+  if (op === "doctor") return doctor();
+  const flags = args.slice(2);
+  let config: NetworkConfig | undefined;
+  let policy: CreatePolicy | undefined;
+  if (op === "open" || op === "attach") {
+    const createIndex = flags.indexOf("--dashboard-create");
+    if (createIndex >= 0) {
+      const file = flags.splice(createIndex, 2)[1];
+      if (!file || file.startsWith("--"))
+        throw Error("Expected --dashboard-create FILE");
+      policy = createPolicy(readFileSync(file, "utf8"));
+    }
+    const index = flags.indexOf("--network-config");
+    if (index >= 0) {
+      const file = flags.splice(index, 2)[1];
+      if (!file || file.startsWith("--"))
+        throw Error("Expected --network-config FILE");
+      config = networkConfig(readFileSync(file, "utf8"));
+    }
+    const existing = op === "attach";
+    const allowed = existing
+      ? ["--native", "--deep", "--standard"]
+      : [
+          "--deep",
+          "--standard",
+          "--visible",
+          "--record",
+          "--manual-login",
+          "--temporary",
+        ];
     if (
       !id ||
-      flags.some((f) => !["--native", "--deep"].includes(f)) ||
+      flags.some((f) => !allowed.includes(f)) ||
       new Set(flags).size !== flags.length
     )
-      throw Error("Use attach URL [--deep] [--native]");
-    return start(
-      id,
-      false,
-      false,
-      false,
-      true,
-      false,
-      flags.includes("--deep"),
-      flags.includes("--native"),
-    );
-  }
-  if (op === "demo") return demo();
-  if (op === "open") {
-    const flags = process.argv.slice(4);
-    if (
-      flags.some(
-        (x) =>
-          ![
-            "--deep",
-            "--visible",
-            "--record",
-            "--manual-login",
-            "--temporary",
-          ].includes(x),
-      )
-    )
-      throw Error("Unknown open flag");
-    return start(
-      id,
-      flags.includes("--visible"),
-      flags.includes("--record"),
-      flags.includes("--manual-login"),
-      false,
-      flags.includes("--temporary"),
-      flags.includes("--deep"),
-    );
+      throw Error(
+        existing
+          ? "Use attach URL [--deep | --standard] [--native | --network-config FILE]"
+          : "Use open URL [--deep | --standard] [--temporary] [--visible [--manual-login] | --record]",
+      );
+    const { run, output } = await start(id, flags, existing, config, policy);
+    return { ...output, transport, deep: !!run.deep };
   }
   if (!/^[a-f0-9-]{36}$/.test(id || ""))
     throw Error(
-      "Usage: doctor | demo | attach URL [--deep] [--native] | open URL [--deep] [--temporary] [--visible [--manual-login]|--record] | network RUN slow|offline|abort /path|reset | status RUN | frame RUN INDEX ORIGIN | frame RUN top | click|hover|type|scroll|pan|plan|checked|skip|resize|escape|scan|shot|list|issue|note|finish RUN_ID [target] [text]",
+      "Usage: doctor | demo | attach URL [--deep | --standard] [--native] | open URL [--deep | --standard] [--temporary] [--visible [--manual-login]|--record] | network RUN slow|offline|abort /path|reset | status RUN | frame RUN INDEX ORIGIN | frame RUN top | click|hover|type|open-form|fill|clear|choose|expect|preflight|submit-create|verify-created|scroll|pan|plan|checked|skip|resize|escape|scan|shot|list|issue|note|finish RUN_ID [target] [text]",
     );
+  if (
+    isFormOp(op) &&
+    args.length !==
+      (op === "verify-created"
+        ? 2
+        : ["expect", "fill", "choose"].includes(op)
+          ? 4
+          : 3)
+  )
+    throw Error("Use form operation RUN REF [value]");
   const path = join(dir({ id } as Run), "session.json");
   const lock = path + ".lock";
   writeFileSync(lock, String(process.pid), { flag: "wx" });
@@ -616,16 +811,31 @@ async function main() {
         ),
       );
       save(r, true);
-      print({ report: join(dir(r), "review.html") });
-      return;
+      return { report: join(dir(r), "review.html") };
     }
     if (r.id !== id || r.closed) throw Error("Invalid or closed session");
-    await step(r, op, ref, text);
+    const output = await step(r, op, ref, text);
+    if (op === "status") return { ...output, transport, deep: !!r.deep };
+    return output;
   } finally {
     unlinkSync(lock);
   }
 }
-main().catch((e) => {
-  console.error(e.message);
-  process.exitCode = 1;
-});
+if (import.meta.main) {
+  try {
+    const raw = process.argv.slice(2);
+    // Older installers run a standalone doctor after updating the checkout.
+    // Reject implicit CLI use before reading any session or policy file.
+    const explicit = raw[0] === "--cli";
+    if (!explicit && !(raw.length === 1 && raw[0] === "doctor"))
+      throw Error(
+        "UI Explorer 默认仅使用 MCP。请检查 ui-explorer 服务，新测试用 ui_open，恢复会话用 ui_status。禁止自动回退 CLI。仅当用户明确指定 CLI 时才可在子命令前加 --cli。",
+      );
+    const args = explicit ? raw.slice(1) : raw;
+    if (args[0] === "demo") await demo();
+    else print(await runCommand(args, "cli"));
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    process.exitCode = 1;
+  }
+}

@@ -1,0 +1,308 @@
+import { test, type TestContext } from "node:test";
+import assert from "node:assert/strict";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
+import { promisify } from "node:util";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { existsSync, readFileSync } from "node:fs";
+import { fixture } from "../.agents/skills/ui-explorer/scripts/fixture.ts";
+
+const root = join(import.meta.dirname, "..");
+const ui = join(root, ".agents/skills/ui-explorer/scripts/ui.ts");
+const config = JSON.parse(
+  execFileSync(process.execPath, [join(root, "install.mjs"), "mcp-config"], {
+    encoding: "utf8",
+  }),
+).mcpServers["ui-explorer"];
+
+async function connect(t: TestContext) {
+  const client = new Client({ name: "ui-explorer-tests", version: "1.0.0" });
+  const transport = new StdioClientTransport({
+    ...config,
+    cwd: tmpdir(),
+    env: { UI_EXPLORER_NO_UPDATE_CHECK: "1" },
+  });
+  t.after(() => client.close());
+  await client.connect(transport);
+  const invoke = async (name: string, params: Record<string, unknown> = {}) => {
+    const res = await client.callTool({ name, arguments: params });
+    assert.ok(Array.isArray(res.content));
+    assert.equal(res.content[0].type, "text");
+    if (res.isError) throw Error(res.content[0].text);
+    return {
+      data: JSON.parse(res.content[0].text),
+      image: res.content.find((v) => v.type === "image")?.data,
+    };
+  };
+  return { client, invoke };
+}
+
+test("implicit CLI cannot start, resume or close a test even without an MCP client", () => {
+  const run = "f8788a8c-4591-46b7-8488-a11650741265";
+  for (const args of [
+    ["open", "https://example.test", "--network-config", "missing.json"],
+    ["attach", "invalid"],
+    ["status", run],
+    ["finish", run],
+  ]) {
+    const result = spawnSync(process.execPath, [ui, ...args], {
+      encoding: "utf8",
+      timeout: 5000,
+    });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /默认仅使用 MCP.*ui_status.*禁止自动回退 CLI/);
+    assert.doesNotMatch(result.stderr, /ENOENT|HTTP|invalid session/i);
+  }
+});
+
+test("MCP stdio lists scoped tools, rejects extra arguments and keeps stdout clean", async (t) => {
+  const { client, invoke } = await connect(t);
+  assert.match(client.getInstructions() ?? "", /禁止自动回退 CLI.*ui_status/);
+  const { tools } = await client.listTools();
+  const names = new Set(tools.map((tool) => tool.name));
+  assert.equal(names.size, tools.length);
+  for (const op of [
+    "doctor",
+    "open",
+    "attach",
+    "status",
+    "plan",
+    "hover",
+    "click",
+    "scan",
+    "issue",
+    "fill",
+    "preflight",
+    "submit_create",
+    "finish",
+  ])
+    assert.ok(names.has("ui_" + op));
+  assert.ok(
+    tools.every((tool) => tool.inputSchema.additionalProperties === false),
+  );
+  assert.equal(
+    tools.find((tool) => tool.name === "ui_click")?.annotations?.readOnlyHint,
+    false,
+  );
+  assert.equal(
+    tools.find((tool) => tool.name === "ui_plan")?.annotations?.readOnlyHint,
+    true,
+  );
+  await assert.rejects(
+    invoke("ui_doctor", { command: "pwd" }),
+    /Unrecognized key/,
+  );
+  await assert.rejects(invoke("ui_open", { url: "file:///tmp" }), /HTTP/);
+  await assert.rejects(
+    invoke("ui_open", {
+      url: "https://example.test",
+      flags: ["--dashboard-create"],
+    }),
+    /Unrecognized key/,
+  );
+  await assert.rejects(invoke("ui_status", { run: "../bad" }), /Invalid/);
+  await assert.rejects(
+    invoke("ui_resize", {
+      run: "f8788a8c-4591-46b7-8488-a11650741265",
+      width: 100,
+      height: 500,
+    }),
+    /Invalid/,
+  );
+  const cli = execFileSync(process.execPath, [ui, "doctor"], {
+    encoding: "utf8",
+  });
+  assert.deepEqual((await invoke("ui_doctor")).data, JSON.parse(cli));
+});
+
+test(
+  "MCP and CLI share a guarded Chrome run, screenshots, network data and report",
+  { skip: !process.env.UI_E2E },
+  async (t) => {
+    const { invoke } = await connect(t);
+    const { server, url } = await fixture();
+    t.after(() => {
+      server.close();
+    });
+    const { data: start, image } = await invoke("ui_open", {
+      url,
+      temporary: true,
+    });
+    const run = start.id;
+    const call = async (op: string, params: Record<string, unknown> = {}) =>
+      (await invoke("ui_" + op, { run, ...params })).data;
+    const observe = async (
+      op: string,
+      params: Record<string, unknown> = {},
+    ) => {
+      const { data, image } = await invoke("ui_" + op, { run, ...params });
+      assert.match(image, /^iVBOR/, op);
+      assert.equal(data.imageAttached, true, op);
+      assert.match(data.shot, /step-\d+\.png$/, op);
+      assert.equal(readFileSync(data.shot).toString("base64"), image, op);
+      return data;
+    };
+    const cli = (op: string) =>
+      JSON.parse(
+        execFileSync(process.execPath, [ui, "--cli", op, run], {
+          encoding: "utf8",
+        }),
+      );
+    const find = async (name: string) => {
+      const item = (await call("list")).find((s: string) => s.includes(name));
+      assert.ok(item, name);
+      return item.split(" ")[0];
+    };
+    let result;
+    try {
+      assert.match(image, /^iVBOR/);
+      assert.equal(start.imageAttached, true);
+      assert.match(start.shot, /step-001\.png$/);
+      assert.equal(start.transport, "mcp");
+      assert.equal(start.deep, true);
+      assert.equal(cli("status").transport, "cli");
+      const status = await call("status");
+      assert.equal(status.transport, "mcp");
+      assert.equal(status.deep, true);
+      assert.equal(status.step, 1);
+      assert.ok((await call("plan")).branches.length);
+      const scroll = await observe("scroll", { pixels: 200 });
+      assert.equal(scroll.step, 2);
+      await assert.rejects(
+        call("click", { ref: await find("删除报表") }),
+        /unsafe/,
+      );
+      await assert.rejects(
+        call("click", { ref: await find("查看详情") }),
+        /unsafe/,
+      );
+      const ref = await find("更多筛选");
+      await observe("hover", { ref });
+      const opened = await observe("click", { ref: await find("更多筛选") });
+      await call("checked", { key: ref, reason: "筛选区已展开" });
+      assert.ok(cli("list").some((line: string) => line.includes("搜索地区")));
+      await assert.rejects(
+        call("fill", { ref: await find("搜索地区"), value: "测试" }),
+        /ordinary CDP/,
+      );
+      await assert.rejects(
+        call("network", { mode: "offline" }),
+        /deep request protection/,
+      );
+      const query = await call("click", { ref: await find("查询") });
+      assert.ok(
+        query.metrics.some((m: { status: string }) => m.status === "503"),
+      );
+      await observe("shot");
+      const issue = {
+        category: "接口异常",
+        severity: "P2",
+        title: "查询失败",
+        expected: "返回数据",
+        actual: "接口返回 503",
+        steps: [opened.step, query.step],
+      };
+      await assert.rejects(call("issue", { ...issue, steps: [999] }), /steps/);
+      await call("issue", issue);
+      await call("note", { text: "同一会话的 MCP 验证" });
+    } finally {
+      result = await call("finish");
+    }
+    assert.equal(result.performance.http, 1);
+    assert.equal(result.stats["已确认问题"], 1);
+    assert.equal(result.findings[0].title, "查询失败");
+    assert.ok(result.progress.states > 0);
+    assert.match(readFileSync(result.report, "utf8"), /同一会话的 MCP 验证/);
+    const saved = JSON.parse(readFileSync(result.summary, "utf8"));
+    assert.equal(saved.closed, true);
+    assert.equal(
+      readFileSync(
+        join(root, ".ui-explorer", "runs", run, saved.steps[0].shot),
+      ).toString("base64"),
+      image,
+    );
+    await assert.rejects(call("scan"), /closed session/);
+  },
+);
+
+test(
+  "MCP disconnect releases its temporary Chrome and finalizes evidence",
+  { skip: !process.env.UI_E2E },
+  async (t) => {
+    const { client, invoke } = await connect(t);
+    const { server, url } = await fixture();
+    t.after(() => {
+      server.close();
+    });
+    const { data } = await invoke("ui_open", {
+      url,
+      temporary: true,
+      deep: false,
+    });
+    assert.equal(data.deep, false);
+    assert.equal(data.transport, "mcp");
+    const folder = join(root, ".ui-explorer", "runs", data.id);
+    assert.ok(existsSync(join(folder, "profile")));
+    await client.close();
+    assert.equal(existsSync(join(folder, "profile")), false);
+    assert.equal(
+      JSON.parse(readFileSync(join(folder, "summary.json"), "utf8")).closed,
+      true,
+    );
+  },
+);
+
+test(
+  "CLI-created ordinary session accepts MCP form tools without granting submit",
+  { skip: !process.env.UI_E2E },
+  async (t) => {
+    const { invoke, client } = await connect(t);
+    const { server, url } = await fixture();
+    t.after(() => {
+      server.close();
+    });
+    const { id: run, controls } = JSON.parse(
+      (
+        await promisify(execFile)(
+          process.execPath,
+          [ui, "--cli", "open", url, "--standard", "--temporary"],
+          {
+            encoding: "utf8",
+            env: { ...process.env, UI_EXPLORER_NO_UPDATE_CHECK: "1" },
+          },
+        )
+      ).stdout,
+    );
+    try {
+      const status = (await invoke("ui_status", { run })).data;
+      assert.equal(status.transport, "mcp");
+      assert.equal(status.deep, false);
+      assert.equal(status.id, run);
+      const ref = controls
+        .find((s: string) => s.includes("更多筛选"))
+        .split(" ")[0];
+      const opened = await invoke("ui_click", { run, ref });
+      const field = opened.data.controls
+        .find((s: string) => s.includes("搜索地区"))
+        .split(" ")[0];
+      const args = { run, ref: field, value: "模拟 A $(test)" };
+      await invoke("ui_fill", args);
+      assert.equal((await invoke("ui_expect", args)).data.form.matches, true);
+      await invoke("ui_clear", { run, ref: field });
+      assert.equal(
+        (await invoke("ui_expect", { ...args, value: "" })).data.form.matches,
+        true,
+      );
+      await assert.rejects(
+        invoke("ui_submit_create", { run, ref: field }),
+        /authorization/,
+      );
+      await client.close();
+    } finally {
+      execFileSync(process.execPath, [ui, "--cli", "finish", run]);
+    }
+  },
+);

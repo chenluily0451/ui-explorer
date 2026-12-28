@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>暮场 MUTO · 城市演出</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap head">
+        <div class="brand">
+          <svg width="38" height="34" viewBox="0 0 38 34">
+            <path
+              d="M0 29 8 4h6l5 13 5-13h6l8 25h-8l-4-14-5 14h-4l-5-14-4 14Z"
+              fill="#f25435"
+            /></svg
+          >暮场 <i>MUTO</i>
+        </div>
+        <nav role="tablist">
+          <button role="tab" aria-selected="true">发现演出</button
+          ><button role="tab">演出日历</button
+          ><button role="tab">我的想看 <span id="number">0</span></button>
+        </nav>
+        <div class="place">
+          <button id="place" aria-expanded="false" aria-haspopup="menu">
+            全部城市 ⌄
+          </button>
+          <div id="cities" role="menu" hidden></div>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="featured">
+        <svg
+          viewBox="0 0 1200 300"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0.65" y2="1">
+              <stop stop-color="#2c2541" />
+              <stop offset=".44" stop-color="#b04451" />
+              <stop offset=".74" stop-color="#fa7150" />
+              <stop offset="1" stop-color="#ffb467" />
+            </linearGradient>
+            <linearGradient id="shade">
+              <stop stop-color="#17152d" />
+              <stop offset=".82" stop-color="#291932" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="sun" x2="0" y2="1">
+              <stop stop-color="#fff9bc" />
+              <stop offset="1" stop-color="#ffb35b" />
+            </linearGradient>
+            <filter id="grain">
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency=".6"
+                numOctaves="3"
+                stitchTiles="stitch"
+              />
+            </filter>
+          </defs>
+          <path fill="url(#sky)" d="M0 0H1200V300H0z" />
+          <circle cx="846" cy="163" r="119" fill="url(#sun)" />
+          <g fill="none" stroke="#fff5bc" opacity=".4">
+            <ellipse cx="846" cy="160" rx="150" ry="150" />
+            <circle cx="846" cy="160" r="175" />
+            <circle cx="846" cy="160" r="201" />
+          </g>
+          <path
+            fill="#8d3b50"
+            d="M0 204L367 105 530 153 587 145 666 190 733 164 840 208 969 147 1024 136 1200 43V300H0Z"
+          />
+          <path
+            fill="#532847"
+            d="M0 164L240 90 429 183 514 140 618 175 714 223 852 230 1032 171 1200 129V300H0Z"
+          />
+          <path fill="#d95c55" d="M0 218H1200V300H0Z" />
+          <g fill="none" stroke="#ffca76" stroke-width="3">
+            <path
+              d="M770 222h157m-142 5h122m-98 6h64m-88 7h130m-116 6h92m-105 6h81m-60 9h91m-118 6h84m-34 5h60m-117 9h98"
+            />
+          </g>
+          <path
+            fill="#251e38"
+            d="M0 170L241 152 440 186 508 177 605 212 702 220 772 244 688 248 780 271 932 287 1200 301H0ZM1200 155L1071 207 965 225 913 243 1055 240 996 255 1200 248Z"
+          />
+          <path fill="#131326" d="M1200 197L1038 241 968 278 796 300H1200Z" />
+          <g stroke="#351d31" stroke-width="2" fill="none">
+            <path
+              d="M708 95q9-3 16 4 1-7 14-10m-61 14q7-4 12 1 3-6 8-6m291-17q9-2 14 5 4-6 15-7"
+            />
+          </g>
+          <path fill="url(#shade)" d="M0 0H1200V300H0z" />
+          <path filter="url(#grain)" opacity=".18" d="M0 0H1200V300H0z" />
+        </svg>
+        <div class="featureCopy">
+          <div class="kicker"><em></em> MUTO LIVE　/　特别呈现</div>
+          <h1>落日航线<span>露天音乐会</span></h1>
+          <p>07.12　上海 · 西岸露天剧场</p>
+          <button class="hot" id="feature">查看演出　↗</button>
+        </div>
+      </section>
+      <div class="title">
+        <h2>近期演出</h2>
+        <div class="search">
+          <input
+            aria-label="演出名称"
+            placeholder="搜索演出名称"
+            maxlength="36"
+            type="search"
+          /><button id="find">搜索</button>
+        </div>
+      </div>
+      <div class="filters">
+        <div id="genres">
+          <button aria-pressed="true">全部</button
+          ><button aria-pressed="false">音乐</button
+          ><button aria-pressed="false">戏剧</button
+          ><button aria-pressed="false">舞蹈</button
+          ><button aria-pressed="false">喜剧</button>
+        </div>
+        <button id="sort">价格排序 ↕</button>
+      </div>
+      <section id="shows"></section>
+      <section id="calendar" hidden></section>
+    </main>
+    <dialog aria-label="演出详情">
+      <div id="body"></div>
+      <button id="close" aria-label="关闭详情">×</button>
+    </dialog>
+    <div class="toast" role="status" hidden></div>
+  </body>
+</html>

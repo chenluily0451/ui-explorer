@@ -131,3 +131,147 @@ for (const panel of document.querySelectorAll(".replay")) {
   };
   show(0);
 }
+
+// Local, fragment-only navigation keeps reports usable without a server.
+(() => {
+  const groups = [...document.querySelectorAll('[role="tablist"]')].map(
+    (nav) => {
+      const tabs = [...nav.querySelectorAll('[role="tab"]')];
+      const panels = tabs.map((t) =>
+        document.getElementById(t.getAttribute("aria-controls")),
+      );
+      return { nav, tabs, panels };
+    },
+  );
+  function select(target, focus = false) {
+    for (const { nav, tabs, panels } of groups) {
+      const current = panels.find((p) => p.contains(target)) || panels[0];
+      const tab = tabs[panels.indexOf(current)];
+      for (const panel of panels) {
+        if (!panel.hidden && panel !== current) {
+          panel.querySelectorAll("video").forEach((v) => v.pause());
+          panel
+            .querySelectorAll(".replay[open]")
+            .forEach((r) => (r.open = false));
+        }
+        panel.hidden = panel !== current;
+      }
+      for (const t of tabs) {
+        t.setAttribute("aria-selected", String(t === tab));
+        t.tabIndex = t === tab ? 0 : -1;
+      }
+      if (nav.clientWidth)
+        nav.scrollLeft =
+          tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
+      if (focus && current === target) tab.focus({ preventScroll: true });
+    }
+    if (!target) return;
+    if (target.matches('[role="tabpanel"]')) {
+      const main = target.closest("main > section");
+      if (
+        main.getBoundingClientRect().top < 70 ||
+        main.getBoundingClientRect().top > innerHeight / 2
+      )
+        main.scrollIntoView({ block: "start" });
+    } else {
+      const details = target.closest("details");
+      if (details) details.open = true;
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start" });
+    }
+  }
+  function route(focus) {
+    const hash = location.hash.slice(1);
+    select(
+      document.getElementById(
+        hash === "panel-logic" ? "panel-interaction" : hash,
+      ),
+      focus,
+    );
+  }
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (
+      !link ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    const target = document.getElementById(link.hash.slice(1));
+    if (!target?.closest('[role="tabpanel"]')) return;
+    event.preventDefault();
+    if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+    select(target, true);
+  });
+  for (const { nav, tabs } of groups)
+    nav.addEventListener("keydown", (event) => {
+      const i = tabs.indexOf(event.target);
+      if (i < 0) return;
+      const index = {
+        ArrowLeft: (i + tabs.length - 1) % tabs.length,
+        ArrowRight: (i + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+        " ": i,
+      }[event.key];
+      if (typeof index === "number") {
+        event.preventDefault();
+        tabs[index].click();
+      }
+    });
+  window.addEventListener("popstate", () => route(false));
+  window.addEventListener("hashchange", () => route(false));
+  route(false);
+
+  document.getElementById("priority")?.addEventListener("change", (event) => {
+    const level = event.target.value;
+    const rows = [...document.querySelectorAll(".finding")];
+    for (const row of rows) row.hidden = !!level && row.dataset.level !== level;
+    document.getElementById("no-findings").hidden = rows.some(
+      (row) => !row.hidden,
+    );
+  });
+  const table = document.querySelector(".rank table");
+  if (!table) return;
+  const search = document.getElementById("endpoint-search");
+  const filter = document.getElementById("endpoint-filter");
+  const sort = document.getElementById("endpoint-sort");
+  const rows = [...table.tBodies];
+  function apply() {
+    const q = search.value.trim().toLowerCase();
+    let count = 0;
+    for (const row of rows) {
+      row.hidden =
+        !row.querySelector(".endpoint").textContent.toLowerCase().includes(q) ||
+        (!!filter.value &&
+          !row.dataset.flags.split(" ").includes(filter.value));
+      if (!row.hidden) count++;
+    }
+    document.getElementById("endpoint-count").textContent = count
+      ? count + " 个接口"
+      : "没有匹配的接口";
+  }
+  search.addEventListener("input", apply);
+  filter.addEventListener("change", apply);
+  sort.addEventListener("change", () => {
+    const key = sort.value;
+    const value = (row) =>
+      row.dataset[key] === ""
+        ? Infinity
+        : Number(row.dataset[key]) * (key === "min" ? 1 : -1);
+    rows.sort(
+      (a, b) => value(a) - value(b) || a.dataset.order - b.dataset.order,
+    );
+    table.append(...rows);
+  });
+  table.addEventListener("click", (event) => {
+    const button = event.target.closest(".endpoint");
+    if (!button) return;
+    const calls = document.getElementById(button.getAttribute("aria-controls"));
+    calls.hidden = !calls.hidden;
+    button.setAttribute("aria-expanded", String(!calls.hidden));
+  });
+})();

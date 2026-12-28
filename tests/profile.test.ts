@@ -61,7 +61,7 @@ test(
     async function cli(...args: string[]) {
       const { stdout } = await promisify(execFile)(
         process.execPath,
-        [".agents/skills/ui-explorer/scripts/ui.ts", ...args],
+        [".agents/skills/ui-explorer/scripts/ui.ts", "--cli", ...args],
         {
           env: {
             ...process.env,
@@ -73,14 +73,20 @@ test(
       );
       return stdout && JSON.parse(stdout);
     }
-    const init = await cli("open", base + "/init");
+    const init = await cli("open", base + "/init", "--standard");
     try {
       assert.equal(init.persistent, true);
+      assert.equal(init.deep, false);
       await assert.rejects(cli("network", init.id, "offline"), /--temporary/);
       assert.equal(init.text, "fresh");
       await assert.rejects(cli("open", base), /正在使用/);
       const temp = await cli("open", base, "--temporary");
       try {
+        assert.equal(temp.deep, true);
+        await assert.rejects(
+          cli("network", temp.id, "offline"),
+          /deep request protection/,
+        );
         assert.equal(temp.text, "fresh");
         assert.equal(temp.persistent, false);
       } finally {
@@ -98,6 +104,7 @@ test(
       "--manual-login",
     );
     try {
+      assert.equal(next.deep, true);
       assert.match(waitingAgent, /HeadlessChrome\//);
       assert.equal(next.waitingForLogin, false);
       assert.equal((await cli("status", next.id)).waitingForLogin, false);

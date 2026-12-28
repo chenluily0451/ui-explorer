@@ -24,11 +24,19 @@ const scripts = join(root, ".agents/skills/ui-explorer/scripts");
 function cli(...args: string[]) {
   const out = execFileSync(
     process.execPath,
-    [join(scripts, "ui.ts"), ...args],
+    [join(scripts, "ui.ts"), "--cli", ...args],
     { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
   );
   return out ? JSON.parse(out) : null;
 }
+test("reject conflicting mode flags before connecting to a browser", () => {
+  for (const op of ["open", "attach"]) {
+    assert.throws(
+      () => cli(op, "http://127.0.0.1/", "--deep", "--standard"),
+      /either --deep or --standard/,
+    );
+  }
+});
 test("refuse URL credentials and non-HTTP schemes before browser startup", () => {
   for (const url of [
     "file:///tmp/example",
@@ -47,6 +55,7 @@ test(
       const initial = cli(
         "open",
         url,
+        "--standard",
         "--temporary",
         ...(recording ? ["--record"] : []),
       );

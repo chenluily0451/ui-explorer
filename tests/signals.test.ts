@@ -99,7 +99,7 @@ test(
     async function cli(...args: string[]) {
       const { stdout } = await promisify(execFile)(
         process.execPath,
-        [".agents/skills/ui-explorer/scripts/ui.ts", ...args],
+        [".agents/skills/ui-explorer/scripts/ui.ts", "--cli", ...args],
         { timeout: 50000 },
       );
       return JSON.parse(stdout);
@@ -107,6 +107,7 @@ test(
     const first = await cli(
       "open",
       "http://127.0.0.1:" + addr.port,
+      "--standard",
       "--temporary",
     );
     const run = (op: string, ...args: string[]) => cli(op, first.id, ...args);
@@ -127,6 +128,8 @@ test(
       const b = await run("click", button);
       assert.equal(hits, 2);
       assert.match(b.alerts.join(), /ERR_|failed/i);
+      assert.equal(b.metrics[0].outcome, "network");
+      assert.ok(b.metrics[0].durationMs < 30000);
       assert.match((await run("click", button)).alerts.join(), /ERR_|failed/i);
       await run("network", "reset");
       await run("network", "offline");
@@ -136,6 +139,7 @@ test(
       await run("network", "slow");
       const slow = await run("click", button);
       assert.equal(slow.network, "Slow 3G");
+      assert.equal(slow.metrics[0].network, "Slow 3G");
       assert.equal(hits, 4);
       assert.match(slow.alerts.join(), /503/);
       await run("network", "reset");

@@ -1,3 +1,9 @@
+import { reportTabs, categories } from "./tabs.ts";
+import { networkReport } from "./performance.ts";
+import type { Result } from "./transition.ts";
+import type { Stability } from "./stability.ts";
+import { progress, pending } from "./planner.ts";
+import { trail } from "./graph.ts";
 import { regionsAt, shotCount } from "./evidence.ts";
 import { coverage, type Exploration } from "./explore.ts";
 import { createHash } from "node:crypto";
@@ -7,7 +13,16 @@ import { join } from "node:path";
 import { dir, type Session } from "./browser.ts";
 import type { View } from "./page.ts";
 
+import type { Metric, Navigation } from "./network.ts";
 export type Step = {
+  form?: import("./forms.ts").FormResult;
+  metrics?: Metric[];
+  runtime?: import("./runtime.ts").RuntimeEvent[];
+  elapsedMs?: number;
+  node?: string;
+  stability?: Stability;
+  result?: Result;
+  loop?: string;
   action: string;
   at: string;
   screen: string;
@@ -47,6 +62,10 @@ export type Issue = {
   video?: string;
 };
 export type Run = Session & {
+  navigation?: Navigation;
+  actionStarted?: number;
+  tail?: Metric[];
+  runtimeTail?: import("./runtime.ts").RuntimeEvent[];
   plan?: Exploration;
   guarded?: boolean;
   steps: Step[];
@@ -59,7 +78,7 @@ export type Run = Session & {
   recordingWarning?: string;
   cursor?: Cursor;
 };
-const categories = ["功能逻辑", "接口异常", "布局显示", "交互体验", "其他"];
+
 export function parseIssue(input: string, max: number): Issue {
   const x = JSON.parse(input);
   if (
@@ -132,6 +151,22 @@ export function actionName(action: string) {
   switch (op) {
     case "click":
       return "点击「" + label + "」";
+    case "open-form":
+      return "打开新建仪表盘表单";
+    case "fill":
+      return "替换「" + label + "」的内容";
+    case "clear":
+      return "清空「" + label + "」";
+    case "choose":
+      return "选择「" + label + "」";
+    case "expect":
+      return "核对「" + label + "」";
+    case "verify-created":
+      return "核对新建后的侧栏选中项";
+    case "preflight":
+      return "核对新建仪表盘的名称和外链状态";
+    case "submit-create":
+      return "单次授权提交新建仪表盘";
     case "type":
       return "在「" + label + "」输入测试内容";
     case "hover":
@@ -188,6 +223,20 @@ export function save(r: Run, review = false) {
     ...(step.styles ?? []).map((x) => "CSS · " + x),
   ];
   const details = (s: Step, i: number) => [
+    ...(s.result
+      ? [
+          s.result.status +
+            " · " +
+            s.result.expected +
+            " · " +
+            s.result.observed,
+        ]
+      : []),
+    ...(s.result?.recovery
+      ? [s.result.recovery.matched ? "回溯到达预期状态" : "回溯偏离预期状态"]
+      : []),
+    ...(s.stability?.timeout ? ["等待超时 · " + s.stability.reason] : []),
+    ...(s.loop ? [s.loop] : []),
     ...(s.reused ? ["画面与第 " + s.reused + " 步相同，复用该截图"] : []),
     ...new Set([...fresh[i], ...(s.events ?? []), ...evidence(s)]),
   ];
@@ -200,6 +249,37 @@ export function save(r: Run, review = false) {
     ["原始信号", alerts.length],
   ];
   const groups = r.plan ? coverage(r.plan) : [];
+  const graph = r.plan?.graph;
+  const info = r.plan && graph && progress(r.plan);
+  const paths =
+    graph && info
+      ? [
+          "状态 " +
+            info.states +
+            " · 最大深度 " +
+            info.maxDepth +
+            " · 待探索入口 " +
+            info.pending +
+            " · 已操作或悬停待核验 " +
+            info.unverified +
+            " · 已跳过 " +
+            info.skipped +
+            " · 请求受限 " +
+            info.intercepted,
+          ...graph.nodes.map((n) => {
+            const path = trail(graph, n.id)
+              .filter((e) => e.op !== "scan")
+              .map((e) => e.label);
+            const todo = r
+              .plan!.branches.filter((b) => b.node === n.id && pending(b))
+              .map((b) => b.label);
+            return (
+              ["#" + n.first, "起点", ...path].join(" → ") +
+              (todo.length ? "　待探索 · " + todo.join("、") : "")
+            );
+          }),
+        ]
+      : [];
   const description =
     "分母为已发现的控件和区域，含受限项。探索率计入悬停、点击或局部滚动。核验需记录观察结果。" +
     (r.plan?.truncated ? " 采样已截断。" : "");
@@ -214,8 +294,12 @@ export function save(r: Run, review = false) {
     "%） · " +
     g.verified +
     " 已核验";
+  const performance = networkReport(r, md, actionName);
   const summary = {
+    performance: performance.data,
+    runtimeTail: r.runtimeTail,
     exploration: r.plan,
+    progress: info,
     id: r.id,
     origin: r.origin,
     closed: r.closed,
@@ -255,11 +339,12 @@ export function save(r: Run, review = false) {
       .flatMap((n) => details(steps[n - 1], n - 1))
       .filter((a) => {
         const diagnostic =
-          /^(HTTP|Console|请求 |疑似重复请求|参数疑似|疑似反馈|待核查|页面反馈|模拟条件)/.test(
+          /^(HTTP|Console|JavaScript|资源加载失败|业务失败|网络失败|慢请求|疑似业务异常|请求 |疑似重复请求|参数疑似|疑似反馈|待核查|页面反馈|模拟条件)/.test(
             a,
           );
-        if (x.category === "接口异常") return diagnostic;
-        if (x.category === "布局显示") return !diagnostic;
+        if (["接口异常", "网络性能", "网络与性能"].includes(x.category))
+          return diagnostic;
+        if (["布局显示", "布局展示"].includes(x.category)) return !diagnostic;
         if (
           a.startsWith("CSS · ") ||
           /^(文字疑似截断|弹窗超出视口|控件中心被遮挡|页面横向溢出)/.test(a)
@@ -337,28 +422,44 @@ export function save(r: Run, review = false) {
       .join("") || "<li>查看当前页面</li>"
   }</ol>
   ${signals.length ? `<aside><strong>关联信号</strong>${log(signals)}</aside>` : ""}
-  ${video ? `<details class="video"><summary>播放复现录像</summary><video preload="none" controls playsinline src="${video}"></video><a href="${video}" download>保存 WebM 录像</a></details>` : ""}
+  ${video ? `<details class="video"><summary>播放复现录像</summary><video preload="none" controls controlslist="nodownload" playsinline src="${video}"></video></details>` : ""}
   ${!video && r.closed ? `<small>${r.recordingWarning ? "录像编码器不可用" : !r.recording ? "本次未开启录像" : x.steps.some((n) => steps[n - 1].motion) ? "录像未生成，详见验收记录" : "所选步骤没有可用的操作录像"}</small>` : ""}
   ${missing.length ? `<p>缺少截图 · ${missing.map((n) => "#" + n + " " + e(steps[n - 1].screenshotWarning ?? "未采样")).join("，")}</p>` : ""}
   ${replay}
   ${photos.length ? `<div class="photos">${uniquePhotos.map(photo).join("")}</div>` : ""}
-  <details class="trace"><summary>查看对应的原始步骤</summary>${x.steps.map((n) => `<p>#${n}　${e(actionName(steps[n - 1].action))}</p>`).join("")}</details>
+  <details class="trace"><summary>查看对应的原始步骤</summary>${x.steps.map((n) => `<p><a href="#step-${n}">#${n}　${e(actionName(steps[n - 1].action))} ↗</a></p>`).join("")}</details>
   </article>`;
   };
+  const requestLinks = new Map<number, string[]>();
+  for (const m of performance.data?.requests ?? []) {
+    if (!m.step) continue;
+    if (!requestLinks.has(m.step)) requestLinks.set(m.step, []);
+    requestLinks
+      .get(m.step)!
+      .push(`<a href="#request-${m.id}">请求 #${m.id} ↗</a>`);
+  }
+  const trace = `${steps.some((s) => s.shot) ? `<section><h2>页面截图</h2><div class="photos">${steps.map((_, i) => photo(i + 1)).join("")}</div></section>` : ""}
+${r.plan ? `<section><h2>深度探索 · 入口覆盖</h2><p>${description}</p>${paths.length ? `<details><summary>探索路径与待测分支</summary>${log(paths)}</details>` : ""}${groups.map((g) => `<details><summary>${e(title(g))}</summary>${log(g.lines)}</details>`).join("")}</section>` : ""}
+<section id="evidence"><h2>验收记录</h2><div class="notes">${log(r.notes)}<small>${limits}</small></div>
+<details><summary>原始信号 · ${alerts.length} 条</summary>${fresh.map((arr, i) => (arr.length ? `<aside>第 ${i + 1} 步 · ${e(actionName(steps[i].action))}${log(arr)}</aside>` : "")).join("")}</details>
+<details><summary>完整操作记录 · ${steps.length} 步</summary>${steps.map((s, i) => `<div class="entry" id="step-${i + 1}"><small>#${i + 1}　${time(s)}　${e(s.screen)}</small><p>${e(actionName(s.action))}</p>${requestLinks.has(i + 1) ? `<div class="jump">${requestLinks.get(i + 1)!.join("")}</div>` : ""}${details(s, i).length ? `<aside>${log(details(s, i))}</aside>` : ""}${s.reused ? `<small>画面相同，复用第 ${s.reused} 步截图</small>` : photo(i + 1)}</div>`).join("")}</details></section>
+`;
+  const perf = performance.data;
+  const highlights = [
+    ["已确认问题", issues.length],
+    ["观察步骤", steps.length],
+    ["截图", shotCount(steps)],
+    ["接口请求", perf?.total ?? "—"],
+    ["失败请求", perf ? perf.http + perf.network + perf.business : "—"],
+    ["慢请求", perf?.slow ?? "—"],
+  ];
   const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'sha256-${scriptHash}'">
 <title>UI Explorer · ${e(r.origin)}</title><style>${css}</style></head><body id="start">
-<header tabindex="-1"><div class="top"><strong>UI EXPLORER</strong><span>${status}</span></div>
+<header tabindex="-1"><div class="top"><strong><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M16.5 7.5 13.8 14 7.5 16.5 10 10z" fill="currentColor"/></svg> UI EXPLORER</strong><span>${status}</span></div>
 <h1>页面验收报告</h1><p>${e(r.origin)}　·　${new Date(r.started).toLocaleString("zh-CN")}　·　${e(r.id.slice(0, 8))}</p>
-<div class="stats">${stats.map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join("")}</div></header>
-<nav>${group.map(({ name, items }) => `<a href="#cat-${categories.indexOf(name)}">${name}　${items.length}</a>`).join("")}<a href="#evidence">原始记录 ↓</a></nav>
-${group.map(({ name, items }) => `<section id="cat-${categories.indexOf(name)}"><h2>${name}</h2>${items.map(({ x, i }) => card(x, i)).join("")}</section>`).join("")}
-${!issues.length ? "<p>尚未登记结构化问题。请查看验收记录和待核查信号。</p>" : ""}
-${steps.some((s) => s.shot) ? `<section><h2>页面截图</h2><div class="photos">${steps.map((_, i) => photo(i + 1)).join("")}</div></section>` : ""}
-${r.plan ? `<section><h2>深度探索 · 入口覆盖</h2><p>${description}</p>${groups.map((g) => `<details><summary>${e(title(g))}</summary>${log(g.lines)}</details>`).join("")}</section>` : ""}
-<section id="evidence"><h2>验收记录</h2><div class="notes">${log(r.notes)}<small>${limits}</small></div>
-<details><summary>原始信号 · ${alerts.length} 条</summary>${fresh.map((arr, i) => (arr.length ? `<aside>第 ${i + 1} 步 · ${e(actionName(steps[i].action))}${log(arr)}</aside>` : "")).join("")}</details>
-<details><summary>完整操作记录 · ${steps.length} 步</summary>${steps.map((s, i) => `<div class="entry"><small>#${i + 1}　${time(s)}　${e(s.screen)}</small><p>${e(actionName(s.action))}</p>${details(s, i).length ? `<aside>${log(details(s, i))}</aside>` : ""}${s.reused ? `<small>画面相同，复用第 ${s.reused} 步截图</small>` : photo(i + 1)}</div>`).join("")}</details></section>
+<div class="stats">${highlights.map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join("")}</div></header>
+${reportTabs({ run: r, actionName, performance, escape: e, card, trace })}
 <button type="button" class="back-top" title="返回顶部" aria-label="返回顶部" hidden>↑<span>返回顶部</span></button>
 <dialog id="gallery" aria-label="验收截图">
   <div class="bar"><strong>截图预览</strong><span class="count"></span><span class="hint">左右滑动或按 ← → 切换　Esc 关闭</span><button type="button" class="dismiss" aria-label="关闭预览" autofocus>×</button></div>
@@ -377,6 +478,7 @@ ${r.plan ? `<section><h2>深度探索 · 入口覆盖</h2><p>${description}</p>$
         ? [
             "## 深度探索 · 入口覆盖",
             description,
+            ...paths.map((line) => "- " + md(line)),
             ...groups.flatMap((g) => [
               "### " + md(title(g)),
               ...g.lines.map((line) => "- " + md(line)),
@@ -405,6 +507,7 @@ ${r.plan ? `<section><h2>深度探索 · 入口覆盖</h2><p>${description}</p>$
             .join("\n\n"),
         ),
       ]),
+      ...performance.markdown,
       "## 验收记录",
       ...r.notes.map((n) => "- " + md(n)),
       "## 完整操作记录",

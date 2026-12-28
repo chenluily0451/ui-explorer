@@ -68,14 +68,14 @@ test(
     async function cli(...args: string[]) {
       const { stdout } = await promisify(execFile)(
         process.execPath,
-        [".agents/skills/ui-explorer/scripts/ui.ts", ...args],
+        [".agents/skills/ui-explorer/scripts/ui.ts", "--cli", ...args],
         { timeout: 45000 },
       );
       return stdout && JSON.parse(stdout);
     }
     await assert.rejects(cli("attach", top, "--record"), /attach URL/);
     await assert.rejects(cli("attach", top + "/?x=1"), /origin and path/);
-    const start = await cli("open", top, "--temporary");
+    const start = await cli("open", top, "--standard", "--temporary");
     const run = (op: string, ...args: string[]) => cli(op, start.id, ...args);
     const find = async (label: string) =>
       (await run("list")).find((s: string) => s.includes(label)).split(" ")[0];
@@ -90,8 +90,9 @@ test(
           cli("attach", top + "/nonexistent"),
           /Chrome 标签页/,
         );
-        const local = await cli("attach", top);
+        const local = await cli("attach", top, "--standard");
         try {
+          assert.equal(local.deep, false);
           const frame = await cli("frame", local.id, "0", child);
           assert.ok(frame.controls.some((c: string) => c.includes("展开")));
           const input = frame.controls

@@ -1,3 +1,4 @@
+import type { Graph } from "./graph.ts";
 import type { View } from "./page.ts";
 
 type Item = View["items"][number];
@@ -7,13 +8,23 @@ export type Branch = {
   label: string;
   role: string;
   first: number;
+  node?: string;
+  parent?: string;
+  tooltip?: number;
+  atEnd?: boolean;
+  passive?: boolean;
+  intercepted?: boolean;
   hover?: number;
   action?: number;
   checked?: number;
   reason?: string;
   blocked?: string;
 };
-export type Exploration = { branches: Branch[]; truncated?: boolean };
+export type Exploration = {
+  graph?: Graph;
+  branches: Branch[];
+  truncated?: boolean;
+};
 export const budget = (deep?: boolean) =>
   deep
     ? { steps: 120, shots: 40, minutes: 25 }
@@ -30,7 +41,10 @@ export function guard(item: Item, op: string, text: string) {
   } else if (
     op === "type" ||
     (op === "click" &&
-      (item.readonly || item.hoverOnly || item.role === "scrollbox"))
+      (item.readonly ||
+        item.hoverOnly ||
+        item.role === "scrollbox" ||
+        item.role === "region"))
   ) {
     throw Error(
       "Deep exploration is read-only. Inspect this control without editing.",
@@ -70,6 +84,9 @@ export function discover(
       index.set(b.key, b);
       plan.branches.push(b);
     }
+    b.atEnd = i.position ? i.position[0] >= i.position[1] : undefined;
+    b.passive =
+      (i.role === "tab" && i.state?.split("/")[1] === "true") || undefined;
     b.blocked = i.blocked
       ? "禁用或风险操作"
       : i.covered
@@ -98,6 +115,14 @@ export function mark(
     throw Error("Use checked or skip RUN KEY reason (1-240 chars)");
   if (status === "checked" && !b.action && !b.hover)
     throw Error("Cannot verify an unvisited entry");
+  if (status === "checked" && !b.action && !b.tooltip)
+    throw Error("Only a visible tooltip can be verified from hover alone");
+  if (status === "checked" && b.intercepted)
+    throw Error("Cannot verify a request-blocked action");
+  if (plan.graph && !b.reason) {
+    plan.graph.progress = step;
+    delete plan.graph.loop;
+  }
   b.checked = status === "checked" ? step : undefined;
   b.reason = reason.trim();
 }
@@ -114,7 +139,7 @@ export function outcome(b: Branch) {
             ? "受限"
             : "未探索";
 }
-export function queue(plan: Exploration, view: View, native = false) {
+export function candidates(plan: Exploration, view: View, native = false) {
   const index = new Map(plan.branches.map((b) => [b.key, b]));
   const variants = new Map<string, number>();
   return view.items
@@ -123,13 +148,14 @@ export function queue(plan: Exploration, view: View, native = false) {
       if (
         !b ||
         b.reason ||
+        b.intercepted ||
         (b.action && i.role !== "scrollbox") ||
         i.blocked ||
         i.covered ||
         i.readonly ||
         (i.role === "tab" && i.state?.split("/")[1] === "true") ||
         (b.hover && /^(DIV|SPAN|BUTTON|IMG|I|SVG)$/.test(i.label)) ||
-        (b.hover && i.hoverOnly)
+        (b.hover && (i.hoverOnly || i.role === "region"))
       )
         return [];
       const op =
@@ -162,6 +188,7 @@ export function queue(plan: Exploration, view: View, native = false) {
                 : 1;
       return [
         {
+          key: i.key!,
           overlay: Number(!!i.overlay),
           weight,
           repeat,
@@ -177,8 +204,10 @@ export function queue(plan: Exploration, view: View, native = false) {
         b.first - a.first ||
         b.weight - a.weight ||
         a.repeat - b.repeat,
-    )
-    .map((n) => n.entry);
+    );
+}
+export function queue(plan: Exploration, view: View, native = false) {
+  return candidates(plan, view, native).map((n) => n.entry);
 }
 export function coverage(plan: Exploration) {
   const map = new Map<string, Branch[]>();

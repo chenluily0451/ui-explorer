@@ -8,6 +8,8 @@ export function inspect(
   delta = 0,
   nativeAction = "",
   previousPoint?: number[],
+  operation = "",
+  returnElement = false,
 ) {
   if (location.origin !== origin || (scope && self.origin !== origin))
     throw Error("Unexpected origin");
@@ -37,11 +39,36 @@ export function inspect(
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 60);
+  const radioSelector = 'input[type="checkbox"],input[type="radio"]';
+  const fieldOf = (el: HTMLElement) =>
+    el instanceof HTMLLabelElement && el.control?.matches(radioSelector)
+      ? el.control
+      : el;
+  const compact = (s: string) =>
+    s.normalize("NFKC").replace(/[\s\p{Cf}]+/gu, "");
+  const dialogSelector = '[role="dialog"],dialog[open]';
+  // Ant Design hides the input. Hit-test its label, read state from the input.
   const controls = [
     ...document.querySelectorAll<HTMLElement>(
-      'button,a[href],input,textarea,select,summary,[role=button],[role=tab],[role=option],[role=combobox],[role=checkbox],[role=menuitem],[tabindex="0"]',
+      'button,a[href],input,textarea,select,summary,label:has(input[type=radio]),label:has(input[type=checkbox]),label[for],[role=radio],[role=switch],[role=button],[role=tab],[role=option],[role=combobox],[role=checkbox],[role=menuitem],[tabindex="0"]',
     ),
-  ].filter(visible);
+  ].filter((el) => {
+    if (!visible(el)) return false;
+    if (
+      el.matches('div[tabindex="0"]:not([role])') &&
+      el.closest(dialogSelector) &&
+      el.querySelector("button,input,textarea,select")
+    )
+      return false;
+    if (el instanceof HTMLLabelElement) return fieldOf(el) !== el;
+    if (
+      el instanceof HTMLInputElement &&
+      el.matches(radioSelector) &&
+      [...(el.labels ?? [])].some(visible)
+    )
+      return false;
+    return true;
+  });
   // Many dashboard controls are custom clickable spans, without a role.
   // Only add independent pointer targets outside semantic controls.
   if (scope || deep) {
@@ -198,6 +225,16 @@ export function inspect(
     for (const c of s) n = (Math.imul(31, n) + c.charCodeAt(0)) | 0;
     return (n >>> 0).toString(36);
   };
+  // Prioritize portals on large dashboards before applying the scan limit.
+  if (!deep) {
+    const priority = (el: HTMLElement) =>
+      el.closest(
+        "[role=dialog],dialog[open],[role=menu],[role=listbox],.ant-select-dropdown",
+      )
+        ? 0
+        : 1;
+    controls.sort((a, b) => priority(a) - priority(b));
+  }
   const limit = deep ? 350 : 150;
   const ids = new Map<string, number>();
   const items = controls.slice(0, limit).map((e, i) => {
@@ -211,7 +248,34 @@ export function inspect(
     const branch = branches.get(e);
     let hoverOnly = false;
     let group = "";
+    const field = fieldOf(e);
+    const toggle =
+      field instanceof HTMLInputElement && field.matches(radioSelector);
     let label = name(e);
+    if (toggle)
+      label = (e.innerText || field.getAttribute("aria-label") || label)
+        .trim()
+        .slice(0, 60);
+    const fieldLabel = field
+      .closest(".ant-form-item")
+      ?.querySelector<HTMLElement>(".ant-form-item-label label")
+      ?.innerText?.trim()
+      .slice(0, 60);
+    if (
+      !deep &&
+      field === e &&
+      e.matches("input,textarea,select") &&
+      !e.hasAttribute("placeholder") &&
+      !e.hasAttribute("aria-label")
+    ) {
+      const linked =
+        e instanceof HTMLInputElement ||
+        e instanceof HTMLTextAreaElement ||
+        e instanceof HTMLSelectElement
+          ? e.labels?.[0]
+          : null;
+      label = fieldLabel || linked?.innerText.trim().slice(0, 60) || label;
+    }
     if (deep) {
       const b = clip(e);
       x = Math.floor((b.left + b.right) / 2);
@@ -271,6 +335,7 @@ export function inspect(
     }
     const role =
       branch ||
+      (toggle ? field.type : "") ||
       e.getAttribute("role") ||
       (e instanceof HTMLInputElement ? e.type : e.localName);
     const readonly =
@@ -283,6 +348,7 @@ export function inspect(
         ));
     const key = JSON.stringify([
       scope,
+      origin,
       location.pathname,
       location.hash.split("?")[0],
       group,
@@ -297,6 +363,9 @@ export function inspect(
       role,
       label,
       e.id,
+      field.id,
+      e.getAttribute("data-testid"),
+      fieldLabel,
       e.getAttribute("aria-expanded"),
       e.getAttribute("aria-checked"),
       ...(nativeAction && role === "summary"
@@ -316,18 +385,53 @@ export function inspect(
       .map((k) => e.getAttribute("aria-" + k))
       .join("/");
     const disabled =
-      e.matches(":disabled,[aria-disabled=true]") || !!e.closest("[inert]");
+      field.matches(":disabled,[aria-disabled=true]") ||
+      !!e.closest(
+        "[inert],[aria-disabled=true],[aria-hidden=true],.ant-radio-wrapper-disabled,.ant-checkbox-wrapper-disabled,.ant-select-item-option-disabled,.ant-dropdown-menu-item-disabled,.ant-btn-loading",
+      );
     const covered = !hit || !e.contains(hit);
     const link = e.closest("a");
     const risk =
-      /推送|分享|同步|新建|删除|发布|提交|保存|支付|移除|发送|登出|退出登录|确认|确定|创建|新增|上传|清空数据库|重置密码|授权|购买|导出|下载|delete|submit|publish|remove|save|send|purchase|logout|sign out|download|upload|confirm/i;
-    const blocked =
+      /推送|分享|同步|新建|删除|发布|提交|保存|支付|移除|发送|登出|退出登录|确认|确定|创建|新增|上传|清空数据库|重置密码|交给AI搭建|授权|购买|导出|下载|delete|submit|publish|remove|save|send|purchase|logout|signout|download|upload|confirm/i;
+    const dialog = e.closest(dialogSelector);
+    const marker =
+      '[data-testid="workbench-sidebar-v2-create-dashboard-menu-item"]';
+    const entry =
+      e.matches("[role=menuitem]") &&
+      !!(e.matches(marker) || e.querySelector(marker)) &&
+      compact(label) === "新建仪表盘" &&
+      compact(e.innerText) === "新建仪表盘" &&
+      !dialog &&
+      !e.closest("form,a") &&
+      !e.querySelector("a,button,input,[role=button]") &&
+      !e.matches("button,[form],[formaction]");
+    const confirm =
+      !!dialog &&
+      e.matches(
+        'button[data-testid="workbench-dashboard-v2-create-confirm"]',
+      ) &&
+      compact(label) === "确定" &&
+      compact(e.innerText) === "确定" &&
+      !e.closest("a,form") &&
+      !e.matches("[form],[formaction],[type=submit],[type=reset]");
+    const special =
+      !deep && !nativeAction
+        ? entry
+          ? "open-form"
+          : confirm
+            ? "submit-create"
+            : undefined
+        : undefined;
+    const hardBlock =
       disabled ||
-      (deep && risk.test(label.replace(/\s+/g, ""))) ||
+      field.matches(
+        "input[type=password],input[type=file],input[type=hidden],[autocomplete=current-password],[autocomplete=new-password],[autocomplete=one-time-code]",
+      ) ||
       !!(
         !branch &&
         scope &&
         hit &&
+        !(toggle && hit === field) &&
         hit.closest("a,button,input,select,textarea,[role=button]") &&
         !hit
           .closest("a,button,input,select,textarea,[role=button]")!
@@ -336,24 +440,26 @@ export function inspect(
       !!e.closest(
         "form button:not([type]),button[type=submit],input[type=submit],input[type=file],input[type=password]",
       ) ||
-      risk.test(
-        label +
-          " " +
-          e.title +
-          " " +
-          e.id +
-          " " +
-          (branch ? "" : e.innerText) +
-          " " +
-          (e instanceof HTMLInputElement && e.type === "button" ? e.value : ""),
-      ) ||
       !!(
         link &&
         (link.origin !== origin ||
           link.target ||
           link.hasAttribute("download") ||
-          risk.test(link.href))
+          risk.test(compact(link.href)))
       );
+    const riskText = [
+      label,
+      e.title,
+      e.id,
+      field.id,
+      field.title,
+      field.getAttribute("aria-label"),
+      branch ? "" : e.innerText,
+      e instanceof HTMLInputElement && e.type === "button" ? e.value : "",
+      e.closest<HTMLElement>("button,[role=button],[role=menuitem]")?.innerText,
+    ].join(" ");
+    const blocked = hardBlock || !!special || risk.test(compact(riskText));
+    const allowedAction = !hardBlock ? special : undefined;
     if (
       !branch &&
       covered &&
@@ -373,8 +479,12 @@ export function inspect(
       }
     }
     const valueState =
-      e instanceof HTMLInputElement && e.type !== "password"
-        ? [e.checked, e.value.length]
+      (field instanceof HTMLInputElement && field.type !== "password") ||
+      field instanceof HTMLTextAreaElement
+        ? [
+            field instanceof HTMLInputElement && field.checked,
+            field.value.length,
+          ]
         : [];
     // Plan and execute with exactly the same live DOM checks.
     const nativeClick =
@@ -422,9 +532,13 @@ export function inspect(
       ...(deep
         ? {
             group,
+            popup:
+              (!!e.getAttribute("aria-haspopup") &&
+                e.getAttribute("aria-haspopup") !== "false") ||
+              undefined,
             ...(nativeAction ? { nativeClick } : {}),
             ...(e.closest(
-              "[role=dialog],dialog[open],[popover]:popover-open,.ant-popover,.ant-dropdown,.ant-drawer,.el-popper",
+              "[role=dialog],[role=menu],[role=listbox],dialog[open],[popover]:popover-open,.ant-popover,.ant-dropdown,.ant-drawer,.el-popper",
             )
               ? { overlay: true }
               : {}),
@@ -435,6 +549,27 @@ export function inspect(
                 ? [Math.round(e.scrollTop), e.scrollHeight - e.clientHeight]
                 : undefined,
             readonly,
+          }
+        : {}),
+      ...(allowedAction ? { special: allowedAction } : {}),
+      ...(fieldLabel ? { fieldLabel } : {}),
+      ...(toggle || ["radio", "checkbox", "switch"].includes(role)
+        ? {
+            checked: toggle
+              ? field.checked
+              : field.getAttribute("aria-checked") === "true",
+          }
+        : {}),
+      ...(e.closest(
+        '.ant-tree-node-selected,.ant-menu-item-selected,[aria-current="page"]',
+      )
+        ? { selected: true }
+        : {}),
+      ...(field instanceof HTMLInputElement ||
+      field instanceof HTMLTextAreaElement
+        ? {
+            maxLength: field.maxLength >= 0 ? field.maxLength : undefined,
+            readOnly: field.readOnly || undefined,
           }
         : {}),
       id,
@@ -450,8 +585,18 @@ export function inspect(
   });
   if (ref) {
     const item = items.find((t) => t.id === ref);
-    if (!item || item.blocked || item.covered)
+    const specialAllowed =
+      item?.special &&
+      (item.special === operation ||
+        (operation === "preflight" && item.special === "submit-create"));
+    if (!item || (item.blocked && !specialAllowed) || item.covered)
       throw Error("Stale, blocked or covered control");
+    if (
+      ["open-form", "preflight", "submit-create"].includes(operation) &&
+      !specialAllowed
+    )
+      throw Error("Blocked form action");
+    if (returnElement) return controls[items.indexOf(item)];
     if (nativeAction === "click" || nativeAction === "hover") {
       const target = controls[items.indexOf(item)];
       const hit = document.elementFromPoint(item.x, item.y);
@@ -616,7 +761,7 @@ export function inspect(
   const content = (document.body?.innerText || "").replace(/\s+/g, " ").trim();
   const feedback = [
     ...document.querySelectorAll<HTMLElement>(
-      "[role=status],[role=alert],[aria-live]:not([aria-live=off]),.toast,.ant-message-notice,.el-message,[role=dialog],dialog[open]",
+      ".ant-form-item-explain-error,[role=status],[role=alert],[aria-live]:not([aria-live=off]),.toast,.ant-message-notice,.el-message,[role=dialog],dialog[open]",
     ),
   ]
     .filter(visible)
@@ -634,6 +779,24 @@ export function inspect(
       ];
     });
   return {
+    routeHash: hash(location.hash.split("?")[0]),
+    loading:
+      document.readyState === "loading" ||
+      [
+        ...document.querySelectorAll(
+          '[aria-busy="true"],.ant-spin-spinning,.el-loading-mask,[role=progressbar]:not([aria-valuenow])',
+        ),
+      ].some(visible),
+    animating: document
+      .getAnimations()
+      .some(
+        (a) =>
+          a.playState === "running" &&
+          a.effect instanceof KeyframeEffect &&
+          a.effect.target instanceof Element &&
+          Number(a.effect.getComputedTiming().endTime) <= 3000 &&
+          visible(a.effect.target),
+      ),
     contentHash: hash(content),
     tips: deep
       ? [

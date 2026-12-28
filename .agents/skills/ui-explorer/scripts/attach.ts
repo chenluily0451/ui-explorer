@@ -1,3 +1,4 @@
+import { DashboardGate, isFormOp } from "./forms.ts";
 import { spawn, spawnSync } from "node:child_process";
 import { createServer, createConnection } from "node:net";
 import { homedir } from "node:os";
@@ -5,7 +6,7 @@ import { join } from "node:path";
 import { openSync, closeSync, existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Session } from "./browser.ts";
-import { collect, type Packet, type Message } from "./signals.ts";
+import { monitor } from "./network.ts";
 import { scanFrame, actFrame, cssEvidence } from "./frames.ts";
 import { budget } from "./explore.ts";
 import { dir } from "./browser.ts";
@@ -155,7 +156,11 @@ async function serve() {
   };
   const tabs = [];
   for (const page of browser.contexts().flatMap((c) => c.pages())) {
-    if (!match(page.url())) continue;
+    if (
+      !match(page.url()) &&
+      (session.attached || page.url() !== "about:blank#" + session.id)
+    )
+      continue;
     if (!session.attached) {
       const client = await page.context().newCDPSession(page);
       const { targetInfo } = await client
@@ -171,56 +176,12 @@ async function serve() {
   }
   const page = tabs[0];
   const client = await page.context().newCDPSession(page);
-  // Keep interception alive across CLI calls, including debounced writes.
-  // Abort unknown POSTs too. A block is a test limitation, not a product failure.
-  const prevented: string[] = [];
-  if (session.deep) {
-    await page.route("**/*", async (route) => {
-      const req = route.request();
-      if (["GET", "HEAD", "OPTIONS"].includes(req.method()))
-        return route.continue();
-      if (prevented.length < 50)
-        prevented.push("深度模式已拦截 " + req.method() + " 请求");
-      await route.abort("blockedbyclient");
-    });
-  }
-  let resized = false;
-  let closing = false;
-  let requestId = 0,
-    messageId = 0;
-  const packets: Packet[] = [],
-    messages: Message[] = [];
-  function network(method: string, url: string, status: string, kind: string) {
-    if (!match(page.url())) return;
-    packets.push({
-      requestId: ++requestId,
-      method,
-      url,
-      status,
-      api: ["fetch", "xhr"].includes(kind),
-    });
-    if (packets.length > 500) packets.shift();
-  }
-  page.on("response", (res) =>
-    network(
-      res.request().method(),
-      res.url(),
-      String(res.status()),
-      res.request().resourceType(),
-    ),
-  );
-  page.on("requestfailed", (req) =>
-    network(req.method(), req.url(), "failed", req.resourceType()),
-  );
-  function error() {
-    if (!match(page.url())) return;
-    messages.push({ id: ++messageId, type: "error" });
-    if (messages.length > 100) messages.shift();
-  }
-  page.on("pageerror", error);
-  page.on("console", (m) => {
-    if (m.type() === "error") error();
-  });
+  const gate = new DashboardGate(session.createPolicy);
+  const network = monitor(page, session, match);
+  if (session.deep && (session.attached || !session.monitoring))
+    await network.protect();
+  let resized = false,
+    closing = false;
   async function disconnect() {
     if (closing) return;
     closing = true;
@@ -239,26 +200,55 @@ async function serve() {
       await disconnect();
       return true;
     }
-    if (op === "guard" && session.deep) return prevented.splice(0);
+    if (op === "guard" && session.deep) return network.guard();
+    if (op === "drain") return network.read(JSON.parse(args[0]));
+    if (op === "begin") return network.begin(Number(args[0]), args[1]);
     if (page.isClosed() || !match(page.url()))
       throw Error("Attached page moved or closed");
+    if (op === "protect" && session.deep) {
+      await network.protect();
+      return true;
+    }
+    if (op === "navigation" && !session.attached)
+      return page.evaluate(() => {
+        const nav = performance.getEntriesByType(
+          "navigation",
+        )[0] as PerformanceNavigationTiming;
+        const fcp = performance.getEntriesByName("first-contentful-paint")[0];
+        return {
+          domMs: Math.round(nav?.domContentLoadedEventEnd) || undefined,
+          loadMs: Math.round(nav?.loadEventEnd) || undefined,
+          fcpMs: Math.round(fcp?.startTime) || undefined,
+        };
+      });
     const s = { ...session, scopes };
     if (
       !session.attached &&
-      !["click", "hover", "pan", "scroll", "escape"].includes(op)
+      !isFormOp(op) &&
+      ![
+        "click",
+        "type",
+        "hover",
+        "pan",
+        "scroll",
+        "escape",
+        "scan",
+        "probe",
+      ].includes(op)
     )
       throw Error("Unsupported operation");
-    if (op === "scan") {
+    if (op === "scan" || op === "probe") {
       const view = await scanFrame(s, page);
-      const observation = collect(
-        packets,
-        messages,
+      const observation = network.read(
         args[0] ? JSON.parse(args[0]) : undefined,
       );
-      return { view, observation, styles: await cssEvidence(s, view, page) };
+      return {
+        view,
+        observation,
+        styles: op === "probe" ? undefined : await cssEvidence(s, view, page),
+      };
     }
-    if (op === "cursor")
-      return { request: requestId, message: messageId, pending: [] };
+    if (op === "cursor") return network.read().cursor;
 
     if (op === "shot" && /^step-\d{3}\.png$/.test(args[0])) {
       const bytes = await page.screenshot({ timeout: 5000, scale: "css" });
@@ -278,12 +268,13 @@ async function serve() {
       return true;
     }
     if (
+      !isFormOp(op) &&
       !["click", "hover", "type", "escape", "scroll"].includes(op) &&
       !(session.deep && op === "pan")
     )
       throw Error("Unsupported operation");
-    await actFrame(s, op, args[0], args[1], page);
-    return true;
+    if (op !== "submit-create" && op !== "expect") await gate.reset();
+    return (await actFrame(s, op, args[0], args[1], page, gate)) ?? true;
   }
   const server = createServer((stream) => {
     stream.on("error", () => {});
@@ -296,7 +287,7 @@ async function serve() {
         (result) => stream.end(JSON.stringify({ result })),
         (err) => {
           const detail = String(err.message).match(
-            /Unexpected iframe origin|Outside (test origin|frame scope)|covered|stale|Unsupported iframe transform|Attached page moved or closed/i,
+            /Dashboard (?:submission unavailable or already used|preflight mismatch|preflight required|scope changed)|Unsupported form control or value|Blocked form action|Unexpected iframe origin|Outside (test origin|frame scope)|covered|stale|Unsupported iframe transform|Attached page moved or closed/i,
           );
           stream.end(
             JSON.stringify({

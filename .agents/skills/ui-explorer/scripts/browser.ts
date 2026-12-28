@@ -37,6 +37,9 @@ export const doctor = () =>
     installed: existsSync(path),
   }));
 export type Session = {
+  createPolicy?: import("./forms.ts").CreatePolicy;
+  diagnostics?: import("./network.ts").NetworkConfig;
+  monitoring?: boolean;
   native?: boolean;
   nativePoint?: number[];
   deep?: boolean;
@@ -102,7 +105,12 @@ function evaluate(s: Session, body: string) {
     );
   return JSON.parse(json[1]);
 }
-export async function launch(s: Session, url: string, visible: boolean) {
+export async function launch(
+  s: Session,
+  url: string,
+  visible: boolean,
+  beforeNavigation?: () => Promise<void>,
+) {
   // The login fixture exercises --visible --manual-login without showing a window.
   const headless = !visible || process.env.UI_EXPLORER_TEST_HEADLESS === "1";
   const profile = s.persistent ? persistentProfile : join(dir(s), "profile");
@@ -152,6 +160,7 @@ export async function launch(s: Session, url: string, visible: boolean) {
     dev(s, "list_network_requests", String(s.page));
     dev(s, "list_console_messages", String(s.page));
     await page.bringToFront();
+    await beforeNavigation?.();
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 25000 });
   } finally {
     await browser.close();
@@ -175,7 +184,7 @@ export function eventCursor(s: Session): Cursor {
     pending: [],
   };
 }
-export function diagnostics(s: Session, last?: Cursor) {
+export function diagnostics(s: Session, last?: Cursor, step?: number) {
   const page = String(s.page);
   const messages =
     dev(s, "list_console_messages", page, "--includeStackTraces")
@@ -195,6 +204,7 @@ export function diagnostics(s: Session, last?: Cursor) {
     packets.map((p) => ({ ...p, api: ids.has(p.requestId) })),
     messages,
     last,
+    step,
   );
 }
 function emulate(s: Session, sim?: Simulation) {

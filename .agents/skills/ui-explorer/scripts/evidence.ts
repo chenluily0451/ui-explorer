@@ -21,6 +21,8 @@ export function shouldCapture(
 ) {
   const count = shotCount(r.steps);
   const limit = budget(r.deep).shots;
+  // Reserve final screenshots for authorized creation and sidebar verification.
+  if (r.createPolicy && !force && !changed && count >= limit - 3) return false;
   return (
     (force || changed || !r.steps.length || !!op) &&
     count < (r.deep && !force ? 20 : limit)

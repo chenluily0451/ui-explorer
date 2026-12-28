@@ -77,23 +77,20 @@ test(
     async function cli(...args: string[]) {
       const { stdout } = await promisify(execFile)(
         process.execPath,
-        [".agents/skills/ui-explorer/scripts/ui.ts", ...args],
+        [".agents/skills/ui-explorer/scripts/ui.ts", "--cli", ...args],
         { timeout: 45000 },
       );
       return stdout && JSON.parse(stdout);
     }
     const origin = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
-    const start = await cli(
-      "open",
-      origin + "/#/local",
-      "--deep",
-      "--temporary",
-    );
+    const start = await cli("open", origin + "/#/local", "--temporary");
     const run = (op: string, ...args: string[]) => cli(op, start.id, ...args);
     const find = async (text: string) =>
       (await run("list")).find((s: string) => s.includes(text))?.split(" ")[0];
     let report;
     try {
+      assert.equal(start.transport, "cli");
+      assert.equal(start.deep, true);
       assert.ok(!(await find("设置")));
       await run("hover", await find("region 表格"));
       await run("click", await find("设置"));
@@ -121,14 +118,18 @@ test(
           cli("attach", origin + "/#/other", "--deep"),
           /Chrome 标签页/,
         );
-        const attached = await cli("attach", origin + "/#/local", "--deep");
+        const attached = await cli("attach", origin + "/#/local");
         try {
+          assert.equal(attached.deep, true);
           const ref = async (label: string) =>
             (await cli("list", attached.id))
               .find((row: string) => row.includes(label))
               .split(" ")[0];
           await cli("pan", attached.id, await ref("scrollbox"), "-450");
           const check = await cli("click", attached.id, await ref("检查会话"));
+          assert.equal(attached.navigation, undefined);
+          assert.equal(check.metrics[0].path, "/session");
+          assert.ok(check.metrics[0].durationMs >= 0);
           assert.ok(
             check.controls.some((row: string) => row.includes("已登录")),
           );

@@ -1,19 +1,33 @@
+import { errorSummary, scriptLocation, type RuntimeEvent } from "./runtime.ts";
+import type { Metric } from "./network.ts";
+type Timed = Metric & { durationMs: number };
+export const timed = (m: Metric): m is Timed =>
+  m.outcome === "completed" &&
+  /^2\d\d$/.test(m.status) &&
+  m.check !== "suspect code" &&
+  m.durationMs !== undefined;
+export const slow = (m: Metric) => timed(m) && m.durationMs >= m.slowMs;
 export type Packet = {
   requestId: number;
   method: string;
   url: string;
   status: string;
   api?: boolean;
+  metric?: Metric;
+  step?: number;
 };
 export type Message = {
   id: number;
   type: string;
   text?: string;
   stackTrace?: string;
+  runtime?: RuntimeEvent;
 };
 export type Cursor = { request: number; message: number; pending: number[] };
 export type Observation = {
   cursor: Cursor;
+  metrics?: Metric[];
+  runtime?: RuntimeEvent[];
   alerts: string[];
   requests: string[];
   failures: number;
@@ -39,19 +53,13 @@ export const describe = (sim?: Simulation) =>
       : sim
         ? "离线"
         : "正常网络";
-const clean = (s: string) =>
-  s
-    .replace(
-      /https?:\/\/\S+|\S+@\S+|(?:token|cookie|authorization|password)[\s:=]+.*/gi,
-      "[隐藏]",
-    )
-    .slice(0, 150);
 const failed = (v: string) => /^(?:4|5)\d\d|ERR_|failed|aborted/i.test(v);
 const waiting = (v: string) => /pending|loading/i.test(v);
 export function collect(
   packets: Packet[],
   messages: Message[],
   last?: Cursor,
+  step?: number,
 ): Observation {
   const alerts = new Set<string>(),
     requests: string[] = [];
@@ -61,6 +69,8 @@ export function collect(
     pending: [],
   };
   const counts = new Map<string, { label: string; count: number }>();
+  const metrics: Metric[] = [];
+  const runtime: RuntimeEvent[] = [];
   let failures = 0;
   for (const m of messages) {
     cursor.message = Math.max(cursor.message, m.id);
@@ -69,9 +79,18 @@ export function collect(
       !["error", "exception", "assert"].includes(m.type)
     )
       continue;
-    const loc = m.stackTrace?.match(/([\w.-]+\.[cm]?[jt]sx?):(\d+):(\d+)/)?.[0];
+    const event: RuntimeEvent = m.runtime ?? {
+      kind: m.type === "exception" ? "JavaScript" : "Console",
+      summary: errorSummary(m.text ?? "", m.type),
+      step: step ?? 0,
+      location: scriptLocation(
+        undefined,
+        typeof m.stackTrace === "string" ? m.stackTrace : undefined,
+      ),
+    };
+    runtime.push(event);
     alerts.add(
-      "Console · " + clean(m.text || "Error") + (loc ? " · " + loc : ""),
+      [event.kind, event.summary, event.location].filter(Boolean).join(" · "),
     );
   }
   for (const packet of packets) {
@@ -83,12 +102,47 @@ export function collect(
     const u = URL.parse(packet.url);
     if (!u || !/^https?:$/.test(u.protocol)) continue;
     const label = method + " " + u.pathname.slice(0, 120);
-    if (packet.api && waiting(status)) cursor.pending.push(id);
+    if (waiting(status)) cursor.pending.push(id);
     if (previous && waiting(status)) continue;
-    if (failed(status)) alerts.add("HTTP · " + label + " " + status);
-    if (!packet.api) continue;
-    requests.push("#" + id + " " + label + " " + status);
-    if (failed(status)) failures++;
+    const m = packet.metric;
+    const scope =
+      m && m.step !== step ? (m.step ? "#" + m.step + " · " : "后台 · ") : "";
+    if (failed(status))
+      alerts.add(
+        scope +
+          (!packet.api
+            ? "资源加载失败 · "
+            : m?.outcome === "network"
+              ? "网络失败 · "
+              : "HTTP · ") +
+          label +
+          " " +
+          status,
+      );
+    if (!packet.api) {
+      if (failed(status))
+        runtime.push({
+          kind: "资源加载失败",
+          summary: label + " " + status,
+          step: packet.step ?? step ?? 0,
+        });
+      continue;
+    }
+    const duration =
+      m?.durationMs === undefined ? "" : " · " + m.durationMs + " ms";
+    requests.push(scope + "#" + id + " " + label + " " + status + duration);
+    if (m) {
+      metrics.push(m);
+      if (m.outcome === "blocked") continue;
+      if (slow(m)) alerts.add(scope + "慢请求 · " + label + duration);
+      if (m.outcome === "business")
+        alerts.add(
+          scope + "业务失败 · " + label + " " + status + " · " + m.check,
+        );
+      if (m.check === "suspect code")
+        alerts.add(scope + "疑似业务异常 · " + label + " · 请核对 code 契约");
+    }
+    if (!scope && (failed(status) || m?.outcome === "business")) failures++;
     if (previous) continue;
     if (
       /(?:^|\/)(?:undefined|null|NaN)(?:\/|$)/i.test(u.pathname) ||
@@ -97,6 +151,15 @@ export function collect(
       )
     )
       alerts.add("参数疑似无效 · " + label);
+    if (m) {
+      if (m.repeatOf) {
+        const key = String(m.repeatOf);
+        const group = counts.get(key) ?? { label: scope + label, count: 1 };
+        group.count++;
+        counts.set(key, group);
+      }
+      continue;
+    }
     if (!["GET", "HEAD"].includes(method)) continue;
     // Compare complete request URLs in memory. Never store query strings.
     const key = method + " " + u.href;
@@ -108,10 +171,12 @@ export function collect(
     if (count > 1) alerts.add("疑似重复请求 · " + label + " ×" + count);
   return {
     cursor,
+    metrics,
+    runtime,
     alerts: [...alerts].slice(-30),
     requests: requests.slice(-20),
     failures,
-    pending: cursor.pending.length > 0,
+    pending: packets.some((p) => p.api && waiting(p.status)),
   };
 }
 export function feedbackSignals(

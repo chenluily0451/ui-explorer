@@ -42,13 +42,11 @@ function fixture(t: TestContext) {
     mkdirSync(dirname(file), { recursive: true });
     symlinkSync(process.execPath, file);
   }
-  mkdirSync(join(checkout, "node_modules/playwright-core"), {
-    recursive: true,
-  });
-  writeFileSync(
-    join(checkout, "node_modules/playwright-core/package.json"),
-    "{}",
-  );
+  for (const pkg of ["playwright-core", "@modelcontextprotocol/sdk", "zod"]) {
+    const path = join(checkout, "node_modules", pkg);
+    mkdirSync(path, { recursive: true });
+    writeFileSync(join(path, "package.json"), "{}");
+  }
   const env = { HOME: home, PATH: bin, CHROME_PATH: process.execPath };
   function run(...args: string[]) {
     const stdin = args[0] === "-";
@@ -68,11 +66,67 @@ function fixture(t: TestContext) {
   return { home, source, shared, gemini, env, run, checkout, bin };
 }
 
+function assertAntigravityGuide(output: string) {
+  assert.match(output, /Antigravity 全局授权.*可选.*不会修改权限/);
+  assert.match(output, /Settings → Permissions.*MCP tools → Add → Allow/);
+  assert.match(output, /ui-explorer\/ui_doctor/);
+  assert.match(output, /ui-explorer\/\*.*提交.*新增/);
+  assert.match(output, /跨项目/);
+}
+
+test("MCP config is opt-in, keeps other servers and refuses conflicts", (t) => {
+  const { run, home, source } = fixture(t);
+  const file = join(home, ".gemini/config/mcp_config.json");
+  const expected = JSON.parse(run("mcp-config").stdout).mcpServers[
+    "ui-explorer"
+  ];
+  assert.deepEqual(expected, {
+    command: process.execPath,
+    args: [realpathSync(join(source, "scripts/mcp.ts"))],
+  });
+  assert.ok(!existsSync(file));
+  mkdirSync(dirname(file), { recursive: true });
+  const other = { command: "existing" };
+  const install = () => run("mcp-config", "--antigravity");
+  writeFileSync(file, JSON.stringify({ mcpServers: { other }, extra: 1 }));
+  const permissions = join(dirname(file), "config.json");
+  const original =
+    '{"userSettings":{"globalPermissionGrants":{"ask":["mcp(ui-explorer/ui_click)"]}}}';
+  writeFileSync(permissions, original);
+  for (const action of ["已添加", "已配置"]) {
+    const result = install();
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.stdout.includes(action));
+    assertAntigravityGuide(result.stdout);
+    assert.equal(readFileSync(permissions, "utf8"), original);
+  }
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), {
+    mcpServers: { other, "ui-explorer": expected },
+    extra: 1,
+  });
+  for (const invalid of [
+    '{"mcpServers":{"ui-explorer":{"command":"different"}}}',
+    "{",
+    "[]",
+  ]) {
+    writeFileSync(file, invalid);
+    const rejected = install();
+    assert.notEqual(rejected.status, 0);
+    assert.doesNotMatch(rejected.stdout, /全局授权/);
+    assert.equal(readFileSync(file, "utf8"), invalid);
+  }
+});
+
 test("detect editors, share the Cursor/Codex link and install only once", (t) => {
   const { run, shared, gemini, source, home, checkout } = fixture(t);
   const first = run();
   assert.equal(first.status, 0, first.stderr);
   assert.match(first.stdout, /Cursor, Codex, Antigravity/);
+  assertAntigravityGuide(first.stdout);
+  assert.match(
+    first.stdout,
+    /~\/.local\/bin\/ui-explorer mcp-config --antigravity/,
+  );
   for (const path of [shared, gemini])
     assert.equal(realpathSync(path), realpathSync(source));
   assert.equal(
@@ -82,6 +136,25 @@ test("detect editors, share the Cursor/Codex link and install only once", (t) =>
   const again = run();
   assert.equal(again.status, 0, again.stderr);
   assert.doesNotMatch(again.stdout, /已创建/);
+  assertAntigravityGuide(again.stdout);
+  for (const name of ["config.json", "mcp_config.json"])
+    assert.ok(!existsSync(join(home, ".gemini/config", name)));
+});
+
+test("no Antigravity permission guide for preview or other editors", (t) => {
+  const { run, gemini } = fixture(t);
+  for (const args of [
+    ["--dry-run", "antigravity"],
+    ["codex", "cursor"],
+  ]) {
+    const result = run(...args);
+    assert.equal(result.status, 0, result.stderr);
+    assert.doesNotMatch(
+      result.stdout,
+      /全局授权|ui-explorer\/\*|mcp-config --antigravity/,
+    );
+    assert.ok(!existsSync(gemini));
+  }
 });
 
 test("stdin preview and missing prerequisites leave the home untouched", (t) => {
@@ -115,10 +188,12 @@ test("doctor failure blocks linking, explicit selection only links requested dir
   const failed = run("antigravity");
   assert.notEqual(failed.status, 0);
   assert.match(failed.stderr, /CHROME_PATH/);
+  assert.doesNotMatch(failed.stdout, /全局授权/);
   assert.ok(!existsSync(gemini));
   env.CHROME_PATH = process.execPath;
   const success = run("antigravity");
   assert.equal(success.status, 0, success.stderr);
+  assertAntigravityGuide(success.stdout);
   assert.ok(existsSync(join(gemini, "SKILL.md")));
   assert.ok(!existsSync(shared));
 });

@@ -9,11 +9,13 @@ import {
   mkdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
 import { basename, delimiter, dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const home = homedir();
 const fromStdin = !process.argv[1] || process.argv[1] === "-";
@@ -86,7 +88,63 @@ function checkout() {
   return join(home, ".local/share/ui-explorer");
 }
 
-function main() {
+function showAntigravityGuide() {
+  console.log(`
+Antigravity 全局授权（可选，安装器不会修改权限）
+在 MCP Servers 刷新并确认 ui-explorer 已连接。
+打开 Settings → Permissions，在全局设置中选择 Tool permissions → MCP tools → Add → Allow。
+  逐项允许（推荐）  每条填写一个工具，如 ui-explorer/ui_doctor 或 ui-explorer/ui_status。
+  信任整个服务      填写 ui-explorer/*，包含点击、填写、提交及未来新增的工具。
+同一客户端通常只需配置一次，可跨项目使用。也可以保留逐次询问。
+新建对话，用 ui_doctor 验证连接。详见 README「反重力一次性授权」。`);
+}
+
+function configureMcp(entry) {
+  const server = { command: process.execPath, args: [entry] };
+  if (args.length === 1) {
+    console.log(
+      JSON.stringify({ mcpServers: { "ui-explorer": server } }, null, 2),
+    );
+    return;
+  }
+  if (args.length !== 2 || args[1] !== "--antigravity")
+    throw Error("用法：ui-explorer mcp-config [--antigravity]");
+  registerAntigravity(server);
+  showAntigravityGuide();
+}
+
+function registerAntigravity(server) {
+  const file = join(home, ".gemini/config/mcp_config.json");
+  const stat = lstatSync(file, { throwIfNoEntry: false });
+  if (stat && !stat.isFile()) throw Error("请手动合并配置，未修改 " + file);
+  const original = stat ? readFileSync(file, "utf8") : "{}";
+  const config = JSON.parse(original);
+  const object = (v) => v && typeof v === "object" && !Array.isArray(v);
+  if (!object(config) || ("mcpServers" in config && !object(config.mcpServers)))
+    throw Error("配置格式不正确，未修改 " + file);
+  const servers = (config.mcpServers ??= {});
+  if ("ui-explorer" in servers) {
+    const old = servers["ui-explorer"];
+    if (
+      old?.command !== server.command ||
+      JSON.stringify(old.args) !== JSON.stringify(server.args)
+    )
+      throw Error("已存在其他 ui-explorer 配置，请手动核对 " + file);
+    console.log("已配置 UI Explorer MCP", file);
+    return;
+  }
+  servers["ui-explorer"] = server;
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  const temp = file + "." + process.pid + ".tmp";
+  writeFileSync(temp, JSON.stringify(config, null, 2) + "\n", {
+    flag: "wx",
+    mode: 0o600,
+  });
+  renameSync(temp, file);
+  console.log("已添加 UI Explorer MCP", file);
+}
+
+async function main() {
   const [major, minor] = process.versions.node.split(".").map(Number);
   if (major < 22 || (major === 22 && minor < 18))
     throw Error("请安装 Node.js 22.18 或更高版本。");
@@ -95,8 +153,16 @@ function main() {
   const root = checkout();
   if (globalCLI && (args.length === 0 || args[0] === "--help")) {
     console.log(
-      "用法：ui-explorer update [--dry-run] 或 ui-explorer --version",
+      "用法：ui-explorer update [--dry-run] | --version | mcp | mcp-config [--antigravity]",
     );
+    return;
+  }
+  if (!fromStdin && ["mcp", "mcp-config"].includes(args[0])) {
+    const entry = join(root, skill, "scripts/mcp.ts");
+    if (!existsSync(entry)) throw Error("缺少 MCP 入口 " + entry);
+    if (args[0] === "mcp-config") return configureMcp(entry);
+    if (args.length !== 1) throw Error("用法：ui-explorer mcp");
+    await import(pathToFileURL(entry).href);
     return;
   }
   if (globalCLI && args[0] === "--version") {
@@ -156,6 +222,25 @@ function main() {
     return;
   }
   install(root, source, pending);
+  if (updating) {
+    console.log("更新完成。请刷新 UI Explorer MCP 服务并新建 Agent 对话。");
+  } else if (targets.includes(gemini)) {
+    console.log("Skill 安装完成。");
+    if (targets.includes(shared))
+      console.log("其他编辑器请按 README 接入 MCP。");
+    if (!executable(command) || !existsSync(join(source, "scripts/mcp.ts"))) {
+      console.log("请先升级 UI Explorer，再按 README 接入 Antigravity MCP。");
+      return;
+    }
+    console.log(
+      "尚未注册 Antigravity MCP 时，请运行 ~/.local/bin/ui-explorer mcp-config --antigravity",
+    );
+    showAntigravityGuide();
+  } else {
+    console.log(
+      "Skill 安装完成。请按 README 接入 UI Explorer MCP，刷新服务后新建对话，用 ui_doctor 验证连接。",
+    );
+  }
 }
 
 function git(root, ...params) {
@@ -267,7 +352,9 @@ function install(root, source, pending) {
   const needNpm =
     current.npm !== previous.npm ||
     !executable(join(root, "node_modules/.bin/chrome-devtools")) ||
-    !existsSync(join(root, "node_modules/playwright-core/package.json"));
+    ["playwright-core", "@modelcontextprotocol/sdk", "zod"].some(
+      (pkg) => !existsSync(join(root, "node_modules", pkg, "package.json")),
+    );
   const missing = [
     ...(fromStdin ? ["git"] : []),
     ...(needNpm ? ["npm"] : []),
@@ -331,15 +418,10 @@ function install(root, source, pending) {
       available ? "ui-explorer update" : "~/.local/bin/ui-explorer update",
     );
   }
-  console.log(
-    updating
-      ? "更新完成。请新建 Agent 对话。"
-      : "安装完成。新建 Agent 对话，输入「用 UI Explorer 检查我的测试页面」并附上地址。",
-  );
 }
 
 try {
-  main();
+  await main();
 } catch (error) {
   console.error(
     updating ? "UI Explorer 更新失败" : "UI Explorer 安装失败",

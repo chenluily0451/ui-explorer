@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>澄川零售 · 经营分析</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="9" fill="#5147e5" />
+            <path
+              d="M7 12h5v13H7zm7-6h5v15h-5zm7 4h5v13h-5z"
+              fill="white"
+            /></svg
+          >澄川零售
+        </div>
+        <nav role="tablist" aria-label="数据视图">
+          <button role="tab" aria-selected="true">经营总览</button
+          ><button role="tab" aria-selected="false">门店排行</button
+          ><button role="tab" aria-selected="false">目标进度</button>
+        </nav>
+        <div class="account"><b>林</b>华东运营中心</div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="heading">
+        <div>
+          <h1>经营总览</h1>
+          <small>数据截至 2026 年 6 月 28 日 23:59</small>
+        </div>
+        <div class="options">
+          <div id="period" class="switch">
+            <button aria-pressed="true">近 7 天</button
+            ><button aria-pressed="false">近 30 天</button>
+          </div>
+          <div class="anchor">
+            <button id="filter" aria-haspopup="menu" aria-expanded="false">
+              <svg viewBox="0 0 20 20" width="16" height="16">
+                <path
+                  d="M2 4h16l-6 7v5l-4 1v-6z"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linejoin="round"
+                /></svg
+              ><span>区域筛选</span>
+            </button>
+            <div role="menu" hidden id="regions">
+              <b>门店区域</b><button role="menuitem">华东</button
+              ><button role="menuitem">华南</button
+              ><button role="menuitem">华北</button
+              ><button role="menuitem">全部区域</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div id="overview">
+        <section id="metrics"></section>
+        <div class="charts">
+          <article>
+            <div class="row">
+              <h2>销售趋势</h2>
+              <button id="compare">对比上期</button>
+            </div>
+            <div class="legend">
+              <span>本期销售额（万元）</span><span>上期销售额</span>
+            </div>
+            <div id="trend" aria-live="polite">正在汇总销售额…</div>
+          </article>
+          <article>
+            <div class="row">
+              <h2>区域销售占比</h2>
+              <button class="link" id="regionInfo">查看明细 →</button>
+            </div>
+            <div id="mix"></div>
+          </article>
+        </div>
+      </div>
+      <article id="ranking">
+        <div class="row">
+          <h2>门店销售排行</h2>
+          <button id="sort">销售额 ↓</button>
+        </div>
+        <div class="scroller">
+          <table>
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>门店名称</th>
+                <th>区域</th>
+                <th>销售额（元）</th>
+                <th>订单量</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="row pager">
+          <small id="count"></small>
+          <div role="navigation" aria-label="分页" id="pages"></div>
+        </div>
+      </article>
+      <article id="goals" hidden>
+        <div class="row">
+          <h2>月度目标进度</h2>
+          <button id="goalInfo">指标说明</button>
+        </div>
+        <p>按当前区域统计月度销售目标达成率</p>
+        <div class="goalBar"><i></i></div>
+        <strong>0%</strong><button id="goalMore">查看差距分析</button>
+        <div id="goalText" hidden>
+          目标达成率 = 本月实际销售额 ÷ 本月目标销售额。
+        </div>
+      </article>
+    </main>
+    <dialog aria-label="经营详情">
+      <div class="row">
+        <h2 id="detailName"></h2>
+        <button aria-label="关闭详情" id="close">×</button>
+      </div>
+      <div id="detail"></div>
+    </dialog>
+    <div id="notice" role="status" hidden></div>
+  </body>
+</html>

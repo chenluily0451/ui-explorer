@@ -8,16 +8,24 @@
   },
   "scripts": {
     "ui": "node .agents/skills/ui-explorer/scripts/ui.ts",
+    "mcp": "node .agents/skills/ui-explorer/scripts/mcp.ts",
+    "mcp:config": "node install.mjs mcp-config",
     "test": "node --test tests/*.test.ts",
     "check": "tsc --noEmit",
     "e2e": "UI_E2E=1 node --test tests/*.test.ts",
-    "demo": "npm run ui -- demo",
+    "demo": "npm run ui -- --cli demo",
     "playground": "node tests/playground.ts",
-    "lab": "node tests/lab/server.mjs"
+    "lab": "node tests/lab/server.mjs",
+    "labs": "node tests/sites/server.mjs",
+    "lab:retail": "node tests/sites/server.mjs retail",
+    "lab:stage": "node tests/sites/server.mjs stage",
+    "labs:check": "node tests/sites/smoke.mjs"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
     "chrome-devtools-mcp": "1.17.0",
-    "playwright-core": "1.66.1"
+    "playwright-core": "1.66.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
