@@ -1,0 +1,58 @@
+docs/network-testing.md
+  s_d530c35264d44f::t_278b489d56454c 80-89,93,103-111
+  s_d530c35264d44f::t_3ddefd6c2139f6 79,112-113
+.agents/skills/ui-explorer/scripts/mcp.ts
+  s_d530c35264d44f::t_d2cadda183f518 21
+  s_d530c35264d44f::t_0ad238c228917f 339,378,383
+  s_d530c35264d44f::t_f3326c1ced700e 353-358,385-389
+.agents/skills/ui-explorer/scripts/network-view.ts
+  s_d530c35264d44f::t_f3326c1ced700e 145,160-174,218-219
+.agents/skills/ui-explorer/references/commands.md
+  s_d530c35264d44f::t_d2cadda183f518 167
+.agents/skills/ui-explorer/SKILL.md
+  s_d530c35264d44f::t_d2cadda183f518 70-71
+tests/performance.test.ts
+  s_d530c35264d44f::t_ed8aeb15a40966 40,262-271,308-351
+  s_d530c35264d44f::t_02ad2b5acd3364 352
+AGENT.md
+  s_d530c35264d44f::t_278b489d56454c 79
+.agents/skills/ui-explorer/scripts/signals.ts
+  s_d530c35264d44f::t_f3326c1ced700e 124-132
+  s_d530c35264d44f::t_0ad238c228917f 123
+.agents/skills/ui-explorer/scripts/ui.ts
+  s_d530c35264d44f::t_f3326c1ced700e 736-740
+  s_d530c35264d44f::t_0ad238c228917f 734-735
+.agents/skills/ui-explorer/scripts/performance.ts
+  s_d530c35264d44f::t_f3326c1ced700e 23-58,144,287,303-327
+tests/mcp.test.ts
+  s_d530c35264d44f::t_ed8aeb15a40966 858-861,914
+  s_d530c35264d44f::t_aec96a34f02b5c 857
+  s_d530c35264d44f::t_5ce26612843f66 771,796-799,823,838-850,863,874-876,882-884,890-893,899,912-913,922-925,930-952
+.agents/skills/ui-explorer/scripts/network.ts
+  s_d530c35264d44f::t_0ad238c228917f 71-72,220-223,227,374,380-385,388-390,406-412,470,503,508
+  s_d530c35264d44f::t_f3326c1ced700e 224,361-362,375-379,386-387
+  s_d530c35264d44f::t_d2cadda183f518 225-226,391-397,469
+.agents/skills/ui-explorer/scripts/report.ts
+  s_d530c35264d44f::t_0ad238c228917f 72
+.agents/skills/ui-explorer/scripts/scenarios.ts
+  s_d530c35264d44f::t_0ad238c228917f 11,34,59,66,79,91
+  s_d530c35264d44f::t_f3326c1ced700e 41-45,48-52
+.agents/skills/ui-explorer/scripts/attach.ts
+  s_d530c35264d44f::t_0ad238c228917f 223
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d9db89bcb76ea493ded4b6150f5f77d4622d3e94",
+  "prompts": {},
+  "sessions": {
+    "s_d530c35264d44f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba31-1241-74c2-9b45-4f194e85e759",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
