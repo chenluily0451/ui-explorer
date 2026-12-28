@@ -1,0 +1,57 @@
+.agents/skills/ui-explorer/scripts/network.ts
+  s_d530c35264d44f::t_4afa6e6d3eff7a 3,352-362,473-474,476,490
+.agents/skills/ui-explorer/scripts/browser.ts
+  s_d530c35264d44f::t_8f611c013ee058 1,53-55,169,174-177,183,324-325,331-339,342-343,352-353,355,357-360
+  s_d530c35264d44f::t_9a8185b467820e 349
+  s_d530c35264d44f::t_4afa6e6d3eff7a 170-172,178-182,326,330,340-341,344-348,350-351,354,356,361-364
+docs/advanced.md
+  s_d530c35264d44f::t_f12d23421de360 214,256-258,332,351
+AGENT.md
+  s_d530c35264d44f::t_f12d23421de360 73,79
+.agents/skills/ui-explorer/scripts/login.ts
+  s_d530c35264d44f::t_8f611c013ee058 2-10,12-20,29-31,36,44
+  s_d530c35264d44f::t_4afa6e6d3eff7a 1,11,21-28,32-35,37-43
+.agents/skills/ui-explorer/scripts/mcp.ts
+  s_d530c35264d44f::t_4afa6e6d3eff7a 21,249-261,269-271,276,339
+.agents/skills/ui-explorer/scripts/ui.ts
+  s_d530c35264d44f::t_9a8185b467820e 548,646,649,656,658-661,697-698
+  s_d530c35264d44f::t_4afa6e6d3eff7a 1-7,35,349-357,379,390-391,429-430,433,466-471,483,490,638-639,642-644,647-648,650-655,657,674-679,723-724,726-727,733-734,737-744,753-754,972-976,996,1007,1014,1085,1107
+.agents/skills/ui-explorer/references/commands.md
+  s_d530c35264d44f::t_a86e8bd32ebf78 9,38,48,57-59,84,167
+README.md
+  s_d530c35264d44f::t_f12d23421de360 52,96-98
+tests/login.test.ts
+  s_d530c35264d44f::t_41b4943849700a 1-87
+.agents/skills/ui-explorer/SKILL.md
+  s_d530c35264d44f::t_a86e8bd32ebf78 40,47,70
+.agents/skills/ui-explorer/scripts/scenarios.ts
+  s_d530c35264d44f::t_8f611c013ee058 83-86,90,98,110-113,126,142
+  s_d530c35264d44f::t_4afa6e6d3eff7a 87-89,91-97,99-109,114-125,127-141
+tests/mcp.test.ts
+  s_d530c35264d44f::t_db9f5431aa664a 884-893,898
+  s_d530c35264d44f::t_8578859ac24343 29-33,41,729-818,823-883,894-897,899-901
+  s_d530c35264d44f::t_a60caea7ccb800 819-822
+  s_d530c35264d44f::t_a028cbe1647e04 902-903
+.agents/skills/ui-explorer/scripts/attach.ts
+  s_d530c35264d44f::t_4afa6e6d3eff7a 1,156,172,215-219,223
+tests/profile.test.ts
+  s_d530c35264d44f::t_41b4943849700a 126-211
+docs/network-testing.md
+  s_d530c35264d44f::t_b9377870359b27 17-34,53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3d8b4d96f5c5917f11bf24868d95b3173dc3a956",
+  "prompts": {},
+  "sessions": {
+    "s_d530c35264d44f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba31-1241-74c2-9b45-4f194e85e759",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
