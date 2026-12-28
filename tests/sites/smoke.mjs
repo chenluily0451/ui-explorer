@@ -43,11 +43,81 @@ async function check(browser, kind, run) {
     );
     await run(page, expectResponses, errors);
     console.log(kind + " 桌面交互、网络异常及窄屏检查通过");
+    await page.goto(base, { waitUntil: "networkidle" });
+    errors.length = 0;
+    await demo(page, kind, expectResponses);
+    assert.deepEqual(errors, []);
+    console.log(kind + " 接口超时、500、空数据、Mock 和重试通过");
   } finally {
     await page.close();
     server.close();
     server.closeAllConnections();
   }
+}
+
+async function demo(page, kind, expectResponses) {
+  const retail = kind === "retail";
+  const path = retail ? "/api/demo/stores" : "/api/demo/shows";
+  const click = (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const rows = page.locator("tbody tr");
+  const normal = async () => {
+    await page.getByText(/HTTP 200 · 4 条/).waitFor();
+    assert.equal(await rows.count(), 4);
+    assert.equal(await page.isVisible("#feedback"), false);
+  };
+  await page.getByRole("link", { name: "接口演示" }).click();
+  await normal();
+  expectResponses(path, 200);
+  const aborted = page.waitForEvent("requestfailed", (req) =>
+    req.url().endsWith(path + "?case=timeout"),
+  );
+  await click("接口超时");
+  await page.getByText("正在查询…").waitFor();
+  assert.equal(await rows.count(), 0);
+  assert.ok(await page.isDisabled('[data-case=""]'));
+  await Promise.all([aborted, page.getByText("查询超时").waitFor()]);
+  await click("重试");
+  await normal();
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await click("HTTP 500");
+  await page.getByText("查询失败 · HTTP 500").waitFor();
+  expectResponses(path, 500);
+  assert.equal(await rows.count(), 0);
+  await click("重试");
+  await normal();
+  await click("空数据");
+  await page.getByText(retail ? "暂无门店数据" : "暂无演出场次").waitFor();
+  assert.match(await page.innerText("output"), /HTTP 200 · 0 条/);
+  assert.equal(await rows.count(), 0);
+  await click("Mock 数据");
+  await page
+    .locator("tbody")
+    .getByText(retail ? /Mock 门店/ : /Mock 演出/)
+    .waitFor();
+  assert.equal(await rows.count(), 1);
+  assert.equal(
+    await page.innerText("td:last-child"),
+    retail ? "¥12,345,678.9" : "¥0",
+  );
+  await page.setViewportSize(mobile);
+  await page.locator("summary").click();
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth === innerWidth,
+    ),
+  );
+  expectResponses(path, 200, 5);
+  const body = JSON.parse(await page.textContent("pre"));
+  const text = "<b>外部 Mock</b>";
+  body.data[0][retail ? "name" : "title"] = text;
+  await page.route("**" + path, (route) => route.fulfill({ json: body }), {
+    times: 1,
+  });
+  await click("正常查询");
+  await page.getByText(text, { exact: true }).waitFor();
+  await click("正常查询");
+  await normal();
 }
 
 async function retail(p, expectResponses, errors) {

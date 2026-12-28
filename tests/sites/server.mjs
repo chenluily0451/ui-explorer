@@ -80,6 +80,24 @@ const shows = [
 const ok = (data = {}, delay = 70) => [200, { success: true, data }, delay];
 const fail = (status, message) => [status, { success: false, message }, 100];
 
+function demo(rows, mock, scenario) {
+  switch (scenario) {
+    case "timeout":
+      // The client gives up after 4 seconds. Closing the request cancels the timer.
+      return ok(rows, 8000);
+    case "500":
+      return fail(500, "查询服务暂不可用");
+    case "empty":
+      return ok([]);
+    case "mock":
+      return ok([mock]);
+    case null:
+      return ok(rows.slice(0, 4), 350);
+    default:
+      return fail(400, "未知演示场景");
+  }
+}
+
 function retail(path, q) {
   const days = Number(q.get("days")) === 30 ? 30 : 7;
   const region = q.get("region");
@@ -91,6 +109,17 @@ function retail(path, q) {
       orders: s.orders * (days === 30 ? 4 : 1),
     }));
   switch (path) {
+    case "/api/demo/stores":
+      return demo(
+        stores,
+        {
+          name: "Mock 门店 · 上海徐汇西岸滨江艺术中心限时体验旗舰店",
+          region: "华东",
+          amount: 12345678.9,
+          orders: 0,
+        },
+        q.get("case"),
+      );
     case "/api/stores":
       return ok(rows);
     case "/api/overview":
@@ -132,6 +161,17 @@ function retail(path, q) {
 }
 function stage(path, q) {
   switch (path) {
+    case "/api/demo/shows":
+      return demo(
+        shows,
+        {
+          title: "Mock 演出 · 穿过城市的夜晚与星河巡回音乐会特别加场",
+          city: "杭州",
+          hall: "运河小剧场",
+          price: 0,
+        },
+        q.get("case"),
+      );
     case "/api/shows":
       return ok(shows);
     case "/api/cities":
@@ -162,9 +202,12 @@ function stage(path, q) {
 export function site(kind) {
   if (!["retail", "stage"].includes(kind)) throw Error("Unknown site");
   const files = new Map([
-    ["/", ["index.html", "text/html"]],
-    ["/app.js", ["app.js", "text/javascript"]],
-    ["/style.css", ["style.css", "text/css"]],
+    ["/", [kind + "/index.html", "text/html"]],
+    ["/app.js", [kind + "/app.js", "text/javascript"]],
+    ["/style.css", [kind + "/style.css", "text/css"]],
+    ["/demo", ["demo/index.html", "text/html"]],
+    ["/demo/app.js", ["demo/app.js", "text/javascript"]],
+    ["/demo/style.css", ["demo/style.css", "text/css"]],
   ]);
   return createServer((req, res) => {
     res.setHeader("Cache-Control", "no-store");
@@ -191,11 +234,8 @@ export function site(kind) {
     }
     if (files.has(path)) {
       const [file, mime] = files.get(path);
-      send(
-        200,
-        readFileSync(new URL("./" + kind + "/" + file, import.meta.url)),
-        mime,
-      );
+      const body = readFileSync(new URL(file, import.meta.url), "utf8");
+      send(200, path === "/demo" ? body.replace("{{site}}", kind) : body, mime);
       return;
     }
     const result = (kind === "retail" ? retail : stage)(path, url.searchParams);

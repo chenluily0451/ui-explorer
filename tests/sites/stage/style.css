@@ -102,6 +102,16 @@ nav [aria-selected="true"]:before {
   border-radius: 20px;
   margin-left: 3px;
 }
+.place a {
+  color: #ab351b;
+  font-size: 14px;
+  text-decoration: none;
+  padding: 10px 0;
+  margin-right: 12px;
+}
+.place a:hover {
+  text-decoration: underline;
+}
 .place {
   position: relative;
   margin-left: auto;
@@ -686,5 +696,17 @@ dialog button[aria-pressed="true"] {
   #close {
     top: 4px;
     right: 4px;
+  }
+}
+@media (max-width: 359px) {
+  .head .brand {
+    font-size: 18px;
+    gap: 4px;
+  }
+  .place a {
+    margin-right: 4px;
+  }
+  #place {
+    padding-inline: 9px;
   }
 }

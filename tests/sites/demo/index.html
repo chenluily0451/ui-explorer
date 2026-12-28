@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN" data-site="{{site}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>接口演示</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/demo/style.css" />
+    <script src="/demo/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap line">
+        <strong id="brand"></strong>
+        <a href="/">← 返回首页</a>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="line">
+        <h1></h1>
+        <code id="endpoint"></code>
+      </div>
+      <p>
+        点击场景发起一次查询。使用 UI Explorer 模拟响应时，请点击「正常查询」。
+      </p>
+      <div class="cases" role="group" aria-label="站点演示场景">
+        <button type="button" data-case="">正常查询</button>
+        <button type="button" data-case="timeout">接口超时</button>
+        <button type="button" data-case="500">HTTP 500</button>
+        <button type="button" data-case="empty">空数据</button>
+        <button type="button" data-case="mock">Mock 数据</button>
+      </div>
+      <section aria-label="查询结果">
+        <div class="line">
+          <h2>查询结果</h2>
+          <output role="status"></output>
+        </div>
+        <div id="feedback" hidden>
+          <strong id="message" role="status"></strong>
+          <p id="hint"></p>
+          <button type="button" id="retry">重试</button>
+        </div>
+        <table hidden>
+          <thead>
+            <tr></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+      <details>
+        <summary>用 UI Explorer 自定义 Mock 数据</summary>
+        <p>
+          在临时浏览器中，针对上面的 GET 接口设置 Mock
+          响应。可修改下方示例，或将 data 设为 []
+          测试空列表。恢复网络后重新查询。
+        </p>
+        <pre></pre>
+      </details>
+    </main>
+  </body>
+</html>

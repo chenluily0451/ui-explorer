@@ -95,7 +95,9 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/main/inst
 
 **想复用已登录页面？** 可以直接说「用 UI Explorer 测试 Chrome 已打开的 https://example.org/#/dashboard ，只对 POST /api/report/query 模拟 3 秒超时和 HTTP 500，每轮恢复网络，最后保留原标签页。」把地址和接口换成实际值，按提示允许 Chrome 调试。测试期间请暂停操作该标签页。
 
-定向模拟默认使用临时浏览器，也支持明确授权的已打开页面。模拟超时、HTTP 错误和 Mock 数据的请求会在报告里单独列出，不计入真实接口失败或速度排名。[查看接口测试指南与演示检查表](docs/network-testing.md)
+定向模拟默认使用临时浏览器，也支持明确授权的已打开页面。模拟超时、HTTP 错误和 Mock 数据的请求会在报告里单独列出，不计入真实接口失败或速度排名。[查看接口测试指南](docs/network-testing.md)
+
+**想直接试一下？** 在项目根目录运行 `npm run labs`，打开[门店销售查询](http://127.0.0.1:4187/demo)或[演出场次查询](http://127.0.0.1:4188/demo)，就能体验超时、500、空数据和 Mock 数据。[复制给 Agent 的测试指令](docs/network-testing.md#本地演示)
 
 ### 回归测试与报告
 
