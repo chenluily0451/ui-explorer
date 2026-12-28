@@ -60,9 +60,9 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/main/inst
 
 ## 它是怎么测试的？
 
-AI 参考 Skill 里的测试规则，通过 MCP 调用 UI Explorer。AI 决定下一步测什么，UI Explorer 负责操作浏览器、采集证据和生成报告。
+收到测试需求后，AI 先读取 Skill 里的测试规则，再从编辑器的工具列表中查找 UI Explorer 的 MCP 工具。找到后，AI 调用 `ui_doctor` 检查环境，检查通过后再调用 `ui_open` 打开网页。工具不可用时，AI 会暂停测试并提示你检查 MCP 连接。
 
-[![深度测试流程。打开网页，必要时手动登录。AI 根据页面变化反复规划、操作和核验，复查完成或达到上限后交付报告。](docs/exploration-flow.svg)](docs/exploration-flow.svg)
+[![AI 读取 Skill，查找并调用 UI Explorer 的 MCP 工具，打开网页，循环探索和核验，最后生成测试报告。](docs/exploration-flow.svg)](docs/exploration-flow.svg)
 
 比如打开筛选菜单后，AI 会检查新增选项，再回头看有没有漏测的入口。处理完已发现的分支后，AI 会复查一次。如果页面稳定、没有新入口，而且你指定的检查都已完成，就可以提前生成报告。
 
