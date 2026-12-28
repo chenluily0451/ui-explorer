@@ -60,9 +60,11 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/main/inst
 
 ## 它是怎么测试的？
 
-![给 Agent 一个网址，观察页面、选择操作、核对结果，反复探索后生成 HTML 报告](docs/exploration-flow.svg)
+AI 参考 Skill 里的测试规则，通过 MCP 调用 UI Explorer。AI 决定下一步测什么，UI Explorer 负责操作浏览器、采集证据和生成报告。
 
-Agent 会根据页面变化决定下一步。比如打开筛选菜单后，它会检查新增选项，再回头看之前有没有漏测的入口。已发现的分支都处理完后，Agent 会复查一次。页面稳定、没有新入口，并且你指定的检查都已完成，就可以提前生成报告。
+[![深度测试流程。打开网页，必要时手动登录。AI 根据页面变化反复规划、操作和核验，复查完成或达到上限后交付报告。](docs/exploration-flow.svg)](docs/exploration-flow.svg)
+
+比如打开筛选菜单后，AI 会检查新增选项，再回头看有没有漏测的入口。处理完已发现的分支后，AI 会复查一次。如果页面稳定、没有新入口，而且你指定的检查都已完成，就可以提前生成报告。
 
 ## 怎么调整探索上限？
 
