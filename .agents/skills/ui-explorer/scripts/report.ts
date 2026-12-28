@@ -1,3 +1,4 @@
+import { isLayoutSignal, layoutSummary, type compareLayout } from "./layout.ts";
 import { reportTabs, categories } from "./tabs.ts";
 import { networkReport } from "./performance.ts";
 import type { Result } from "./transition.ts";
@@ -15,6 +16,9 @@ import type { View } from "./page.ts";
 
 import type { Metric, Navigation } from "./network.ts";
 export type Step = {
+  visual?: View["visual"];
+  layoutChange?: ReturnType<typeof compareLayout>;
+  frame?: string;
   form?: import("./forms.ts").FormResult;
   metrics?: Metric[];
   runtime?: import("./runtime.ts").RuntimeEvent[];
@@ -307,7 +311,9 @@ export function save(r: Run, review = false) {
     g.verified +
     " 已核验";
   const performance = networkReport(r, md, actionName);
+  const layout = layoutSummary(steps);
   const summary = {
+    layout,
     performance: performance.data,
     runtimeTail: r.runtimeTail,
     exploration: r.plan,
@@ -366,11 +372,7 @@ export function save(r: Run, review = false) {
         if (["接口异常", "网络性能", "网络与性能"].includes(x.category))
           return diagnostic;
         if (["布局显示", "布局展示"].includes(x.category)) return !diagnostic;
-        if (
-          a.startsWith("CSS · ") ||
-          /^(文字疑似截断|弹窗超出视口|控件中心被遮挡|页面横向溢出)/.test(a)
-        )
-          return false;
+        if (isLayoutSignal(a)) return false;
         return true;
       });
   const number = (i: number) => String(i + 1).padStart(2, "0");
@@ -528,6 +530,27 @@ ${reportTabs({ run: r, actionName, performance, escape: e, card, trace })}
             .join("\n\n"),
         ),
       ]),
+      "## 布局与视觉复核",
+      "按视口汇总待核信号，不计入已确认问题。",
+      ...layout.screens.map((x) => md(x.screen) + " · " + x.candidates + " 条"),
+      ...steps.flatMap((s, i) =>
+        s.layoutChange
+          ? [
+              "第 " +
+                (i + 1) +
+                " 步 · " +
+                md(s.layoutChange.from) +
+                " → " +
+                md(s.layoutChange.to) +
+                " · 新增 " +
+                s.layoutChange.added.length +
+                " 条，未再观察到 " +
+                s.layoutChange.absent.length +
+                " 条",
+              ...s.layoutChange.added.map((x) => "- " + md(x)),
+            ]
+          : [],
+      ),
       ...performance.markdown,
       "## 验收记录",
       ...r.notes.map((n) => "- " + md(n)),

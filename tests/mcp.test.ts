@@ -469,3 +469,75 @@ test(
     }
   },
 );
+
+test(
+  "MCP visual viewport sweep compares narrow-only findings, restores the page and links evidence",
+  { skip: !process.env.UI_E2E },
+  async (t) => {
+    const { invoke } = await connect(t);
+    const server = createServer((_req, res) => {
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.end(
+        `<!doctype html><style>body{display:flex;gap:8px}button{width:60px;height:32px;background:white;color:black;font:14px Arial}@media(max-width:500px){button:last-child{height:40px;color:red;font-size:18px}}</style><button>一月</button><button>二月</button><button>三月</button><button>四月</button>`,
+      );
+    });
+    server.listen(0, "127.0.0.1");
+    t.after(() => {
+      server.close();
+    });
+    await once(server, "listening");
+    const addr = server.address();
+    assert.ok(addr && typeof addr !== "string");
+    const { data } = await invoke("ui_open", {
+      url: "http://127.0.0.1:" + addr.port,
+      temporary: true,
+      maxSteps: 10,
+      maxScreenshots: 8,
+      maxMinutes: 3,
+    });
+    const run = data.id;
+    let end;
+    try {
+      assert.deepEqual(data.visual.findings, []);
+      const {
+        data: { viewportPlan },
+      } = await invoke("ui_plan", { run });
+      const resize = async ([width, height]: number[]) =>
+        invoke("ui_resize", { run, width, height });
+      assert.deepEqual(viewportPlan.targets.slice(0, 2), [
+        [390, 844],
+        [768, 1024],
+      ]);
+      const phone = await resize(viewportPlan.targets[0]);
+      assert.ok(phone.image);
+      assert.equal(phone.data.layoutChange.to, "390×844");
+      for (const kind of ["尺寸不一致", "字体不一致", "颜色不一致"])
+        assert.ok(
+          phone.data.layoutChange.added.some((v: string) => v.includes(kind)),
+          JSON.stringify(phone.data.layoutChange),
+        );
+      const tablet = await resize(viewportPlan.targets[1]);
+      assert.deepEqual(
+        tablet.data.layoutChange.absent,
+        phone.data.layoutChange.added,
+      );
+      const restored = await resize(viewportPlan.restore);
+      assert.equal(
+        restored.data.layoutChange.to,
+        viewportPlan.restore.join("×"),
+      );
+    } finally {
+      end = (await invoke("ui_finish", { run })).data;
+    }
+    const summary = JSON.parse(readFileSync(end.summary, "utf8"));
+    assert.equal(end.layout.comparisons, 3);
+    assert.deepEqual(summary.layout, end.layout);
+    assert.deepEqual(summary.issues, []);
+    assert.ok(summary.steps[1].visual.findings.length >= 3);
+    const report = readFileSync(end.report, "utf8");
+    assert.match(report, /视口与布局信号/);
+    assert.match(report, /href="#step-2">#2 调整后/);
+    assert.match(report, /未再观察到 · 视觉待核/);
+    t.diagnostic(end.report);
+  },
+);

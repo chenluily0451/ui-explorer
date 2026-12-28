@@ -1,4 +1,10 @@
 import {
+  compareLayout,
+  visualSignals,
+  viewportPlan,
+  layoutSummary,
+} from "./layout.ts";
+import {
   createPolicy,
   isFormOp,
   type FormResult,
@@ -182,9 +188,13 @@ async function observe(
             : "提交前校验通过"),
       );
   }
-  const alerts = [...view.issues, ...events];
+  const visual = visualSignals(view);
+  const prior = new Set(visualSignals(r.last));
+  const layoutChange = compareLayout(r.last, view, op);
+  const alerts = [...view.issues, ...visual, ...events];
   const fresh = [
     ...view.issues.filter((a) => !r.last?.issues.includes(a)),
+    ...visual.filter((a) => !prior.has(a)),
     ...events,
   ];
   const previousStyles = r.steps.at(-1)?.styles;
@@ -236,6 +246,9 @@ async function observe(
     at: new Date().toISOString(),
     state,
     screen: view.viewport.join("×"),
+    frame: r.scopes?.map((x) => x.index).join(".") || undefined,
+    visual: view.visual,
+    layoutChange,
     alerts,
     events,
     requests: observed.requests,
@@ -288,6 +301,8 @@ async function observe(
       : undefined,
     state,
     viewport: view.viewport,
+    visual: view.visual,
+    layoutChange,
     scope: r.scopes,
     frames: view.frames,
     controls: next.slice(0, 35),
@@ -301,7 +316,9 @@ async function observe(
     network: describe(r.simulation),
     pending: observed.pending,
     styles:
-      force || fresh.some((a) => view.issues.includes(a)) ? styles : undefined,
+      force || fresh.some((a) => view.issues.includes(a) || visual.includes(a))
+        ? styles
+        : undefined,
     shot: file && join(dir(r), file),
   };
 }
@@ -532,6 +549,7 @@ function finalReport(
     limits,
     budget,
     ending: r.ending,
+    layout: layoutSummary(r.steps),
     report: join(dir(r), "report.html"),
     summary: join(dir(r), "summary.json"),
   };
@@ -556,10 +574,12 @@ async function step(r: Run, op: string, ref = "", text = "") {
     if (op === "plan") {
       const ids = new Map(r.last.items.map((i) => [i.key, i.id]));
       const guidance = planNext(r.plan, r.last, r.native);
+      const state = runState(r, guidance);
       return {
         truncated: r.plan.truncated,
         ...guidance,
-        ...runState(r, guidance),
+        ...state,
+        viewportPlan: viewportPlan(r, state.budget),
         node: r.plan.graph?.current,
         branches: r.plan.branches.map((b) => ({ ...b, ref: ids.get(b.key) })),
       };

@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { inspect, type View } from "./page.ts";
+import { inspectSource, type View } from "./page.ts";
 import type { Session } from "./browser.ts";
 import { collect } from "./signals.ts";
 
@@ -28,7 +28,7 @@ export function nativeCode(
     throw Error("Missing reference");
   return `(()=>{
  try { if(location.href!==${JSON.stringify(url)} || window!==top) return "";
- const read=(${inspect.toString()});
+ const read=(${inspectSource});
  const args=[${JSON.stringify(new URL(url).origin)},${JSON.stringify(ref)},"top",false,${deep},${op === "pan" ? delta : 0},${JSON.stringify(op)},${JSON.stringify(previousPoint)}];
  ${op === "scan" ? "return JSON.stringify(read(...args));" : op === "scroll" ? `window.scrollBy({top:${delta},behavior:"instant"})` : "read(...args);"}
  return "ok";

@@ -1,3 +1,4 @@
+import { isLayoutSignal, layoutSummary } from "./layout.ts";
 import { networkView, runtimeEvents } from "./network-view.ts";
 import type { Issue, Run } from "./report.ts";
 import type { networkReport } from "./performance.ts";
@@ -27,8 +28,7 @@ export const categories = [...categoryTab.keys()];
 function signalTab(s: string): Tab | "runtime" {
   s = s.replace(/^(?:#\d+|后台) · /, "");
   if (/^(Console|JavaScript|资源加载失败) · /.test(s)) return "runtime";
-  if (/^(控件中心被遮挡|弹窗超出|文字疑似|页面横向|CSS ·)/.test(s))
-    return "layout";
+  if (isLayoutSignal(s)) return "layout";
   if (/^(疑似反馈|待核查 · 字段|待核查 · 接口失败)/.test(s))
     return "interaction";
   if (
@@ -143,6 +143,24 @@ export function reportTabs({
     <div class="shortcuts"><a href="${failure ? "#exceptions" : "#panel-network"}">请求异常　${data ? failure : "—"} <span>→</span></a><a href="#panel-runtime">运行时信号　${run.native && !events.length ? "—" : events.length} <span>→</span></a><a href="#panel-exploration">探索记录　${steps.length} 步 <span>→</span></a></div>
     ${run.notes.length ? `<details><summary>测试备注与限制 · ${run.notes.length}</summary>${run.notes.map((s) => "<p>" + e(s) + "</p>").join("")}</details>` : ""}`;
   };
+  function layoutPanel() {
+    if (!steps.some((s) => s.visual || s.layoutChange)) return "";
+    const { screens } = layoutSummary(steps);
+    const changes = steps.flatMap((s, i) => {
+      const delta = s.layoutChange;
+      if (!delta) return [];
+      return [
+        `<details class="layout-delta"><summary>${e(delta.from)} → ${e(delta.to)}　新增 ${delta.added.length} 条，未再观察到 ${delta.absent.length} 条</summary>
+      <p><a href="#step-${i}">#${i} 调整前</a>　<a href="#step-${i + 1}">#${i + 1} 调整后</a></p>
+      ${delta.added.map((x) => "<p>新增 · " + e(x) + "</p>").join("")}
+      ${delta.absent.map((x) => "<p>未再观察到 · " + e(x) + "</p>").join("")}</details>`,
+      ];
+    });
+    return `<div class="notes layout-audit"><h3>视口与布局信号</h3>
+      <div class="layout-sizes">${screens.map((x) => `<span>${e(x.screen)}<b>${x.candidates} 条待核</b></span>`).join("")}</div>
+      <p class="muted">按可见区域汇总去重，方括号内为元素在文档中的位置。信号需对照截图复核，不计入已确认问题。${changes.length ? "视口变化可能让元素移出屏幕，信号消失不代表已修复。" : "尚无同一页面调整视口前后的对照。"}${steps.some((s) => s.visual?.truncated) ? "部分步骤达到视觉采样上限。" : ""}</p>
+      ${changes.join("")}</div>`;
+  }
   function panel(id: Tab) {
     if (id === "overview") return summary();
     const entries = items(id);
@@ -170,9 +188,10 @@ export function reportTabs({
     const guidance = {
       interaction:
         "按步骤复查操作响应与页面反馈。功能结论需有明确的业务预期和验证证据。仅展开筛选器、收到响应或看到数据变化，都不足以判断筛选生效。",
-      layout: "对照截图、视口尺寸和样式线索，复查重叠、裁切与遮挡。",
+      layout:
+        "对照截图与 CSS，复查遮挡、裁切、对齐、间距、尺寸、留白及字体配色差异。",
     };
-    return `<h2>${tabs[id]}</h2><p class="conclusion">${guidance[id]}</p>${cards || (candidates(id).length ? "" : '<div class="notes muted">本次没有记录到此类问题或信号。</div>')}${signalList(id)}`;
+    return `<h2>${tabs[id]}</h2><p class="conclusion">${guidance[id]}</p>${id === "layout" ? layoutPanel() : ""}${cards || (candidates(id).length ? "" : '<div class="notes muted">本次没有记录到此类问题或信号。</div>')}${signalList(id)}`;
   }
   return `<nav role="tablist" aria-label="报告分类">${menu}</nav><main>${ids.map((id) => `<section role="tabpanel" id="panel-${id}" aria-labelledby="tab-${id}" tabindex="0">${panel(id)}</section>`).join("")}</main>`;
 }

@@ -1313,3 +1313,29 @@ select {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.layout-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.layout-sizes span {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: #edf5fb;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.layout-sizes b {
+  color: #12685e;
+}
+.layout-delta {
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+.layout-delta:last-child {
+  margin-bottom: 0;
+}

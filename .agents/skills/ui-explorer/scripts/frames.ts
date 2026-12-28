@@ -1,6 +1,6 @@
 import { DashboardGate, fieldAction, isFormOp } from "./forms.ts";
 import type { Page, Frame, ElementHandle } from "playwright-core";
-import { inspect, type View } from "./page.ts";
+import { inspectSource, type View } from "./page.ts";
 import type { Session } from "./browser.ts";
 
 export type FrameScope = { index: number; origin: string };
@@ -140,7 +140,7 @@ function expression(
   const path = s.scopes ?? [];
   return (
     "(" +
-    inspect +
+    inspectSource +
     ")(" +
     JSON.stringify(path.at(-1)?.origin ?? s.origin) +
     "," +
@@ -304,7 +304,7 @@ export async function cssEvidence(s: Session, view: View, attached?: Page) {
                   !p.implicit &&
                   !!p.range &&
                   p.parsedOk !== false &&
-                  /^(?:width|max-width|min-width|overflow(?:-x|-y)?|white-space|position|z-index|left|right|inset|transform)$/.test(
+                  /^(?:width|max-width|min-width|height|min-height|max-height|gap|row-gap|column-gap|margin(?:-\w+)?|padding(?:-\w+)?|align-items|align-self|font-size|font-family|font-weight|color|background-color|text-align|overflow(?:-x|-y)?|white-space|position|z-index|left|right|inset|transform)$/.test(
                     p.name,
                   ) &&
                   !/(?:url\(|[{}])/i.test(p.value),

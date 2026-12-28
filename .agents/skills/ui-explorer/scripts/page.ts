@@ -1,4 +1,8 @@
-// Serialized into the test page. Keep this function self-contained.
+import { visualAudit } from "./visual.ts";
+
+// Both browser transports evaluate the same self-contained inspector.
+export const inspectSource =
+  "((visualAudit) => (" + inspect + "))(" + visualAudit + ")";
 export function inspect(
   origin: string,
   ref?: string,
@@ -758,6 +762,7 @@ export function inspect(
   }
   if (overflowTarget && !overflowTarget.matches("dialog,[role=dialog]"))
     explain(overflowTarget, "横向溢出候选");
+  const visual = visualAudit(visible, clip, explain);
   const content = (document.body?.innerText || "").replace(/\s+/g, " ").trim();
   const feedback = [
     ...document.querySelectorAll<HTMLElement>(
@@ -810,6 +815,7 @@ export function inspect(
       : undefined,
     feedback: [...new Set(feedback)].slice(-8),
     layout,
+    visual,
     items,
     frames: [...document.querySelectorAll("iframe")].map((el, index) => ({
       index,
