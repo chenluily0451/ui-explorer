@@ -60,11 +60,13 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/main/inst
 
 ## 它是怎么测试的？
 
-收到测试需求后，AI 先读取 Skill 里的测试规则，再从编辑器的工具列表中查找 UI Explorer 的 MCP 工具。找到后，AI 调用 `ui_doctor` 检查环境，检查通过后再调用 `ui_open` 打开网页。工具不可用时，AI 会暂停测试并提示你检查 MCP 连接。
+AI 先读取 Skill 里的测试规则，再从编辑器里查找 UI Explorer 的 MCP 工具。连接可用后，AI 检查环境并打开网页。如果你明确要求测试已打开的标签页，AI 会改用 `ui_attach` 接入。找不到工具时，AI 会暂停并提示你检查 MCP 连接。
 
-[![AI 读取 Skill，查找并调用 UI Explorer 的 MCP 工具，打开网页，循环探索和核验，最后生成测试报告。](docs/exploration-flow.svg)](docs/exploration-flow.svg)
+[![UI Explorer 深度测试流程。AI 读取 Skill 并查找 MCP 工具，打开网页后循环规划、操作、核验和记录，根据新发现决定是否继续，最后调用 ui_finish 生成报告。](docs/exploration-flow.svg)](docs/exploration-flow.svg)
 
-比如打开筛选菜单后，AI 会检查新增选项，再回头看有没有漏测的入口。处理完已发现的分支后，AI 会复查一次。如果页面稳定、没有新入口，而且你指定的检查都已完成，就可以提前生成报告。
+**每次操作的结果都会影响下一步。** 比如 AI 用 `ui_click` 打开筛选菜单后，如果发现新的子菜单，就会结合 `ui_plan` 的建议继续检查。如果页面还在加载，就先用 `ui_scan` 复查。确认页面稳定、没有待测项后，AI 调用 `ui_finish` 生成报告。
+
+图中列出了深度测试的常用工具，AI 会按需选择。检查不同屏幕宽度时可用 `ui_resize`。填写表单（`ui_fill`、`ui_choose`）需要普通模式，模拟弱网（`ui_network`）还需要获准的临时会话。
 
 ## 怎么调整探索上限？
 

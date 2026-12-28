@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1016" viewBox="0 0 900 1016" role="img" aria-labelledby="title desc" lang="zh-CN">
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1036" viewBox="0 0 900 1036" role="img" aria-labelledby="title desc" lang="zh-CN">
   <title id="title">UI Explorer 深度测试流程</title>
-  <desc id="desc">用户给出网址和需求。AI 读取 Skill，再从编辑器的工具列表查找 UI Explorer 的 MCP 工具。工具不可用时暂停并提示检查连接。工具可用时，AI 先调用 ui_doctor 检查环境，再调用 ui_open 打开网页。需要登录时由用户手动完成。UI Explorer 采集页面，给出建议，AI 选择下一步。工具执行操作并采集证据，AI 核验问题。有待测项或复查发现新入口就继续探索。复查稳定且无待测项，或步数、时间达到上限时，生成 HTML 报告并由 AI 总结。</desc>
+  <desc id="desc">AI 读取 Skill，在编辑器中查找 MCP 工具。找不到工具时暂停。找到后用 ui_doctor 检查环境，用 ui_open 打开网页。若需登录，用户手动登录后，AI 用 ui_status 确认状态并用 ui_scan 重新采集。AI 用 ui_plan 查看候选入口，按需用 ui_list 查看控件，选择安全操作。每次点击、悬停或滚动后，AI 检查截图、请求和异常，必要时用 ui_scan 或 ui_shot 复查，用 ui_checked 登记观察、ui_issue 记录确认的问题。还有待测项或出现新入口时回到 ui_plan 重新规划。复查稳定且无待测项，或步数或时间用尽时，调用 ui_finish 生成 HTML 报告，由 AI 总结结果。</desc>
   <defs>
     <linearGradient id="paper" x1="0" y1="0" x2=".9" y2="1">
       <stop stop-color="#131d3d"/><stop offset=".55" stop-color="#0c1429"/><stop offset="1" stop-color="#0b202c"/>
@@ -28,11 +28,14 @@
       .exit { stroke:#55e0c6; marker-end:url(#down) }
       .icon { fill:none; stroke:#a9c6ff; stroke-width:2; stroke-linejoin:round; stroke-linecap:round }
       .phase { fill:#b5bfff; font-weight:650; font-size:18px; text-anchor:start }
+      .tool { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; font-weight:600; font-size:17px; fill:#93deff }
+      .loop { fill:none; stroke:#66e5d0; stroke-width:3; marker-end:url(#down) }
+      .step { fill:#142d42; stroke:#316074; stroke-width:1.4 }
     </style>
   </defs>
 
-  <rect width="900" height="1016" rx="24" fill="url(#paper)"/>
-  <rect width="900" height="1016" rx="24" fill="url(#grid)"/>
+  <rect width="900" height="1036" rx="24" fill="url(#paper)"/>
+  <rect width="900" height="1036" rx="24" fill="url(#grid)"/>
 
   <!-- Start with the default, dedicated browser. -->
   <text class="phase" x="34" y="44">01　启动测试</text>
@@ -72,84 +75,92 @@
   <path class="line" d="M622 251h-42"/>
   <text class="label" x="597" y="236">是</text>
   <rect class="node" x="328" y="205" width="244" height="92" rx="16"/>
-  <text class="head" x="450" y="246">AI 调用 <tspan fill="#9bddff">ui_doctor</tspan></text>
-  <text class="sub" x="450" y="276">检查浏览器和运行环境</text>
+  <text class="head" x="450" y="244">AI 检查运行环境</text>
+  <text class="tool" x="450" y="275">ui_doctor</text>
   <path class="line" d="M321 251h-35"/>
   <rect class="node" x="34" y="205" width="244" height="92" rx="16"/>
-  <text class="head" x="156" y="246">AI 调用 <tspan fill="#9bddff">ui_open</tspan></text>
-  <text class="sub" x="156" y="276">用专用 Chrome 打开网页</text>
+  <text class="head" x="156" y="244">打开专用浏览器</text>
+  <text class="tool" x="156" y="275">ui_open</text>
   <path class="line" d="M744 297v39"/>
   <text class="label" x="766" y="323">否</text>
-  <rect x="622" y="343" width="244" height="80" rx="16" fill="#302332" stroke="#995b70" stroke-width="1.4"/>
-  <text class="head" x="744" y="377" style="fill:#ffb9c5">暂停测试</text>
-  <text class="sub" x="744" y="405">提示检查 MCP 连接</text>
+  <rect x="622" y="343" width="244" height="88" rx="16" fill="#302332" stroke="#995b70" stroke-width="1.4"/>
+  <text class="head" x="744" y="380" style="fill:#ffb9c5">暂停测试</text>
+  <text class="sub" x="744" y="410">提示检查 MCP 连接</text>
 
-  <!-- Both login paths lead to the same first observation. -->
+  <!-- Only the user signs in. Recheck the session before sampling. -->
   <path class="line" d="M156 297v39"/>
-  <path d="M62 343h188l28 40-28 40H62l-28-40Z" fill="#262e55" stroke="#8597f2" stroke-width="1.6"/>
-  <text class="head" x="156" y="390">需要登录吗？</text>
-  <path class="line" d="M278 383h42"/>
-  <text class="label" x="303" y="368">是</text>
-  <rect x="328" y="348" width="244" height="70" rx="35" fill="#342e32" stroke="#b7915d" stroke-width="1.4"/>
-  <g class="icon" transform="translate(370 370)" style="stroke:#ffcf86">
-    <rect x="3" y="10" width="19" height="14" rx="3"/><path d="M7 10V7a5.5 5.5 0 0 1 11 0v3m-5.5 6v3"/>
-  </g>
-  <text x="468" y="390" fill="#ffda9f" font-weight="600" font-size="21">你手动登录</text>
-  <path class="line" d="M450 418v64q0 14-14 14H286"/>
-  <path class="line" d="M156 423v38"/>
-  <text class="label" x="178" y="449">否</text>
-  <rect class="node" x="34" y="468" width="244" height="76" rx="16"/>
-  <text class="head" x="156" y="500">采集首屏信息</text>
-  <text class="sub" x="156" y="528">识别控件和页面状态</text>
+  <path d="M62 343h188l28 44-28 44H62l-28-44Z" fill="#262e55" stroke="#8597f2" stroke-width="1.6"/>
+  <text class="head" x="156" y="394">需要登录吗？</text>
+  <path class="line" d="M278 387h42"/>
+  <text class="label" x="303" y="372">是</text>
+  <rect x="328" y="343" width="244" height="88" rx="16" fill="#342e32" stroke="#b7915d" stroke-width="1.4"/>
+  <text x="450" y="380" fill="#ffda9f" font-weight="600" font-size="20">你登录后，AI 复查</text>
+  <text class="tool" x="450" y="411">ui_status · ui_scan</text>
+  <path class="line" d="M450 431v12q0 14-14 14H163"/>
+  <text class="label" x="132" y="463">否</text>
 
-  <!-- The inner loop returns to the planner, not the login or boot phase. -->
-  <g transform="translate(0 160)">
-  <path class="line" d="M156 384v17"/>
-  <text class="phase" x="328" y="372">02　循环探索</text>
-  <path d="M471 366H866" stroke="#405176"/>
-  <rect class="node" x="34" y="408" width="244" height="92" rx="16"/>
-  <rect class="ai" x="328" y="408" width="244" height="92" rx="16"/>
-  <rect class="node" x="622" y="408" width="244" height="92" rx="16"/>
-  <path class="line" d="M285 454h35"/>
-  <path class="line" d="M579 454h35"/>
-  <path class="line" d="M744 500v58"/>
-  <rect class="node" x="622" y="566" width="244" height="92" rx="16"/>
-  <rect class="ai" x="328" y="566" width="244" height="92" rx="16"/>
-  <path class="line" d="M615 612h-35"/>
-  <path class="line" d="M321 612h-35"/>
-  <path d="M60 566h192l26 46-26 46H60l-26-46Z" fill="#242f5a" stroke="#8597f2" stroke-width="1.6"/>
-  <path class="line" d="M156 566v-59"/>
-  <rect x="52" y="517" width="208" height="31" rx="15" fill="#243562"/>
-  <text class="label" x="156" y="539">还有待测项或新入口</text>
+  <!-- Follow the highlighted arrows clockwise. Tool names use blue labels. -->
+  <rect x="14" y="481" width="872" height="380" rx="23" fill="#0c333e" fill-opacity=".52" stroke="#26545f"/>
+  <path class="line" d="M156 431v103"/>
+  <text class="phase" x="199" y="518" style="fill:#81efdb;font-size:21px">02　AI 自主探索循环</text>
+  <path d="M416 511H572" stroke="#316074"/>
+  <text class="sub" x="865" y="518" style="text-anchor:end">每轮按需调用下方的 MCP 工具</text>
+
+  <rect class="step" x="34" y="542" width="244" height="116" rx="16"/>
+  <rect class="ai" x="328" y="542" width="244" height="116" rx="16"/>
+  <rect class="step" x="622" y="542" width="244" height="116" rx="16"/>
+  <path class="loop" d="M284 600h36"/>
+  <path class="loop" d="M578 600h36"/>
+  <path class="loop" d="M744 664v54"/>
   <g class="head">
-    <text x="156" y="448">生成探索建议</text>
-    <text x="450" y="448">AI 决定下一步</text>
-    <text x="744" y="448">UI Explorer 操作页面</text>
-    <text x="744" y="606">采集测试证据</text>
-    <text x="450" y="606">AI 核验结果</text>
-    <text x="156" y="606">可以结束吗？</text>
+    <text x="156" y="576">查看探索建议</text>
+    <text x="450" y="576">AI 选择下一步</text>
+    <text x="744" y="576">执行安全操作</text>
+  </g>
+  <text class="sub" x="156" y="606">找到待测入口和返回路径</text>
+  <text class="sub" x="450" y="606">结合截图和可见控件判断</text>
+  <g class="tool">
+    <text x="156" y="637">ui_plan</text>
+    <text x="450" y="637">ui_list</text>
+    <text x="744" y="606">ui_click · ui_hover</text>
+    <text x="744" y="637">ui_scroll · ui_pan</text>
+  </g>
+
+  <rect class="ai" x="622" y="726" width="244" height="116" rx="16"/>
+  <rect class="step" x="328" y="726" width="244" height="116" rx="16"/>
+  <path class="loop" d="M616 784h-36"/>
+  <path class="loop" d="M322 784h-36"/>
+  <path d="M60 726h192l26 58-26 58H60l-26-58Z" fill="#163e49" stroke="#66e5d0" stroke-width="1.7"/>
+  <g class="head">
+    <text x="744" y="760">AI 核验操作结果</text>
+    <text x="450" y="760">记录证据和问题</text>
+    <text x="156" y="760">继续探索吗？</text>
   </g>
   <g class="sub">
-    <text x="156" y="479">列出待测入口和返回路径</text>
-    <text x="450" y="479">选择安全的操作</text>
-    <text x="744" y="479">点击、悬停或滚动</text>
-    <text x="744" y="637">截图、请求和运行时异常</text>
-    <text x="450" y="637">对比布局变化，记录问题</text>
-    <text x="156" y="637">核对进度，复查页面</text>
+    <text x="744" y="790">检查截图、请求和异常</text>
+    <text x="450" y="790">保存步骤和复现路径</text>
+    <text x="156" y="790">核对进度和剩余额度</text>
   </g>
+  <g class="tool">
+    <text x="744" y="821">ui_scan · ui_shot</text>
+    <text x="450" y="821">ui_checked · ui_issue</text>
+    <text x="156" y="821">ui_plan</text>
+  </g>
+  <path class="loop" d="M156 720v-54"/>
+  <text x="182" y="699" fill="#81efdb" font-size="19" font-weight="600" style="text-anchor:start">是　还有待测项或发现新入口，AI 重新规划下一步</text>
 
-  <!-- A limit stops exploration even if work remains. -->
-  <path class="exit" d="M156 658v82"/>
-  <text x="184" y="709" fill="#81efdb" font-size="18" font-weight="550" style="text-anchor:start">复查稳定且无待测项，或已达到步数、时间上限</text>
-  <rect x="34" y="748" width="832" height="84" rx="16" fill="url(#out)" stroke="#29675f" stroke-width="1.4"/>
-  <text class="phase" x="58" y="797" style="fill:#81efdb">03　交付报告</text>
-  <path d="M203 770v40" stroke="#387076"/>
-  <g class="icon" transform="translate(239 776)" style="stroke:#81efdb">
+  <!-- Finalization follows either a stable review or a hard limit. -->
+  <path class="exit" d="M156 842v59"/>
+  <text class="label" x="182" y="889" style="text-anchor:start">否　复查稳定且无待测项，或步数、时间任一达上限</text>
+  <rect x="34" y="909" width="832" height="99" rx="16" fill="url(#out)" stroke="#29675f" stroke-width="1.4"/>
+  <text class="phase" x="58" y="965" style="fill:#81efdb">03　交付报告</text>
+  <path d="M203 934v49" stroke="#387076"/>
+  <g class="icon" transform="translate(239 944)" style="stroke:#81efdb">
     <path d="M2 1h15l7 7v19H2ZM17 1v7h7M8 21v-5m5 5v-9m5 9v-3"/>
   </g>
-  <text class="head" x="378" y="798">生成 HTML 报告</text>
-  <path class="exit" d="M496 790h46"/>
-  <text class="head" x="699" y="784">AI 总结测试结果</text>
-  <text class="sub" x="699" y="814">说明问题和未覆盖范围</text>
-  </g>
+  <text class="head" x="378" y="951">生成 HTML 报告</text>
+  <text class="tool" x="378" y="982">ui_finish</text>
+  <path class="exit" d="M496 958h46"/>
+  <text class="head" x="699" y="951">AI 总结测试结果</text>
+  <text class="sub" x="699" y="982">说明问题和未覆盖范围</text>
 </svg>
