@@ -17,6 +17,7 @@ import {
   type FormResult,
   type CreatePolicy,
 } from "./forms.ts";
+import { sitePolicyFor, mergePostGrants } from "./site-policy.ts";
 import { networkConfig, type NetworkConfig } from "./network.ts";
 import { advance } from "./graph.ts";
 import { limitsFor, remaining, resolveLimits, takeLimits } from "./limits.ts";
@@ -358,7 +359,10 @@ async function checkLogin(r: Run, initialWait = false) {
 async function connect(r: Run) {
   r.monitoring = true;
   // With an explicit allowlist, install the guard before initial navigation.
-  if (r.deep && r.diagnostics?.rules?.some((x) => x.readOnlyPost))
+  if (
+    r.deep &&
+    (r.sitePolicy || r.diagnostics?.rules?.some((x) => x.readOnlyPost))
+  )
     r.guarded = true;
   save(r);
   await attach(r);
@@ -405,6 +409,15 @@ async function start(
     (u.search || (u.hash && !/^#\/[a-zA-Z0-9_./-]*$/.test(u.hash)))
   )
     throw Error("Use an origin and path with optional #/route only for attach");
+  // Resolve from the trusted local configuration once, before connecting or navigating.
+  const sitePolicy = sitePolicyFor(u);
+  if (sitePolicy) {
+    if (!deep || useNative)
+      throw Error(
+        "此站点已配置接口策略，仅支持深度 CDP 模式。普通或原生模式无法执行该策略。",
+      );
+    diagnostics = mergePostGrants(sitePolicy, diagnostics);
+  }
   if (doctor().some((x) => !x.installed))
     throw Error("Missing prerequisites. Run doctor.");
   let recordingWarning: string | undefined;
@@ -422,6 +435,7 @@ async function start(
   const r: Run = {
     limits,
     createPolicy: policy,
+    sitePolicy,
     diagnostics,
     ...(deep ? { deep, plan: { branches: [] } as Exploration } : {}),
     persistent: !existing && !recording && !temporary,
@@ -447,6 +461,19 @@ async function start(
   if (policy)
     r.notes.push(
       "已配置新建仪表盘的一次性授权。仅允许指定页面、名称完全一致、外链为否的普通仪表盘，提交后需复查实际结果。",
+    );
+  if (sitePolicy)
+    r.notes.push(
+      "站点接口策略 · " +
+        sitePolicy.origin +
+        (sitePolicy.allowOnly
+          ? " · 严格白名单"
+          : " · 默认允许 " + (sitePolicy.allowedMethods.join("、") || "无")) +
+        " · 白名单 " +
+        (sitePolicy.allow.join("、") || "无") +
+        " · 黑名单 " +
+        (sitePolicy.deny.join("、") || "无") +
+        "。黑名单优先。",
     );
   const allowed = allowedPaths(r);
   if (allowed?.length)
@@ -1017,6 +1044,7 @@ export async function runCommand(
       transport,
       deep: !!run.deep,
       readOnlyPostPaths: allowedPaths(run),
+      sitePolicy: run.sitePolicy,
       simulationTargets: run.simulationTargets,
     };
   }
@@ -1110,6 +1138,7 @@ export async function runCommand(
         return {
           ...output,
           readOnlyPostPaths: allowedPaths(r),
+          sitePolicy: r.sitePolicy,
           simulationTargets: r.simulationTargets,
           network: describe(r.simulation),
           ...runState(r),

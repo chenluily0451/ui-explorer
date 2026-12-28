@@ -184,6 +184,7 @@ async function serve() {
   if (
     session.deep &&
     (session.attached ||
+      session.sitePolicy ||
       session.diagnostics?.rules?.some((r) => r.readOnlyPost) ||
       !session.monitoring)
   )

@@ -1,3 +1,4 @@
+import { blockedByPolicy, deniedBySite, safeMethods } from "./site-policy.ts";
 import { setTimeout as wait } from "node:timers/promises";
 import {
   checkSimulation,
@@ -70,6 +71,7 @@ export type Metric = {
   simulated?: Scenario["mode"];
   simulationStep?: number;
   simulationMiss?: string;
+  blockReason?: string;
   forwarded?: boolean;
   network?: string;
   id: number;
@@ -338,7 +340,7 @@ export function monitor(
     const loc = m.location();
     error("error", m.text(), scriptLocation(loc), loc.url);
   });
-  function block(req: Request) {
+  function block(req: Request, reason?: string) {
     const p = inflight.get(req)?.packet;
     if (p) {
       p.status = "blocked";
@@ -346,6 +348,7 @@ export function monitor(
         Object.assign(p.metric, {
           status: "blocked",
           outcome: "blocked",
+          blockReason: reason,
           repeatOf: undefined,
         });
     }
@@ -354,7 +357,8 @@ export function monitor(
         "深度模式已拦截 " +
           req.method() +
           " 请求" +
-          (p?.metric ? " · " + p.metric.path : ""),
+          (p?.metric ? " · " + p.metric.path : "") +
+          (reason ? " · " + reason : ""),
       );
   }
   let guarded = false;
@@ -402,9 +406,20 @@ export function monitor(
     const current = active;
     const entry = inflight.get(req);
     const metric = entry?.packet.metric;
-    // Synthetic responses have precedence even over authorized real queries.
+    const method = req.method();
+    const policy = guarded && api(req) ? session.sitePolicy : undefined;
+    const postGrant = !!url && !!rules.get(url.pathname)?.readOnlyPost;
+    const denied =
+      policy && url
+        ? blockedByPolicy(policy, method, url, postGrant)
+        : undefined;
+    // Blocklisted endpoints may not be simulated either. Other restrictions
+    // govern real traffic only: a mock never grants access to the backend.
     const candidate = current && url && current.scenario.path === url.pathname;
-    const miss = candidate ? mismatch(req, url, current.scenario) : undefined;
+    const miss = candidate
+      ? (mismatch(req, url, current.scenario) ??
+        (denied === deniedBySite ? denied : undefined))
+      : undefined;
     if (candidate && metric) {
       metric.simulationStep = current.ruleStep;
       metric.simulationMiss = miss;
@@ -460,30 +475,43 @@ export function monitor(
       }
       return;
     }
-    if (!guarded || ["GET", "HEAD", "OPTIONS"].includes(req.method()))
-      return route.continue();
-    if (
-      req.method() === "POST" &&
-      url &&
-      rules.get(url.pathname)?.readOnlyPost &&
-      url.href === session.origin + url.pathname &&
-      !mismatch(req, url)
-    ) {
-      if (metric) metric.forwarded = true;
-      // A normal continue could replay the body at an unapproved 307/308 target.
-      const response = await route
-        .fetch({ maxRedirects: 0, timeout: 30000 })
-        .catch(() => null);
-      if (!response) return route.abort("failed");
-      try {
-        if (response.status() < 300 || response.status() >= 400)
-          return await route.fulfill({ response });
-      } finally {
-        await response.dispose();
-      }
+    if (!guarded) return route.continue();
+    const prevent = (reason?: string) => {
+      block(req, reason);
+      return route.abort("blockedbyclient");
+    };
+    if (denied) return prevent(denied);
+    // Chrome does not route every hop of a redirect. Do not let an approved
+    // same-origin API call redirect into a protected endpoint.
+    const restrictRedirect =
+      policy &&
+      url?.origin === session.origin &&
+      (policy.allowOnly ||
+        policy.deny.some((rule) => rule.startsWith(method + " ")));
+    const safe = safeMethods.some((m) => m === method);
+    if (safe && !restrictRedirect) return route.continue();
+    const realPost = method === "POST" && postGrant;
+    if (!url || (!realPost && !safe)) return prevent();
+    const mismatchReason = mismatch(req, url);
+    if (mismatchReason) return prevent(mismatchReason);
+    if (realPost && url.href !== session.origin + url.pathname)
+      return prevent("真实 POST 不允许查询参数");
+    if (metric && realPost) metric.forwarded = true;
+    const response = await route
+      .fetch({ maxRedirects: 0, timeout: 30000 })
+      .catch(() => null);
+    if (!response) return route.abort("failed");
+    try {
+      if (
+        response.status() >= 300 &&
+        response.status() < 400 &&
+        (realPost || response.status() !== 304)
+      )
+        return await prevent("禁止接口重定向");
+      return await route.fulfill({ response });
+    } finally {
+      await response.dispose();
     }
-    block(req);
-    await route.abort("blockedbyclient");
   }
   async function protect() {
     if (guarded) return;

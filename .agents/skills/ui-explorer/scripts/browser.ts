@@ -42,6 +42,7 @@ export type Session = {
   limits?: Limits;
   createPolicy?: import("./forms.ts").CreatePolicy;
   diagnostics?: import("./network.ts").NetworkConfig;
+  sitePolicy?: import("./site-policy.ts").SitePolicy;
   monitoring?: boolean;
   native?: boolean;
   nativePoint?: number[];

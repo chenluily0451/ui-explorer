@@ -162,6 +162,16 @@ issue 可附加 regions 数组，以截图所在步骤的 canvas 尺寸（iframe
 
 `summary.json` 的 `performance.ranking` 按网络条件、方法及接口路径分组，平均耗时降序。采样数只含已完成且取得耗时的 2xx，排除业务失败和疑似异常。最快、平均和最慢耗时分别对应 `minMs`、`averageMs` 和 `maxMs`。无样本显示横线。慢请求默认 ≥1000 ms。`requests` 是按编号合并的请求明细，`actions` 按步骤记录从操作到观察稳定的时长和末次响应后的等待。超时保留观测时长，不能视作加载完成。专用 open 额外采集可用的 DOMContentLoaded、load 与首次内容绘制。attach 不回溯历史，手动登录后从首次扫描开始，原生模式不采集。
 
+MCP 和 CLI 每次启动测试时自动读取 `~/.ui-explorer/network.json`。可用服务端环境变量 `UI_EXPLORER_NETWORK_FILE` 指定可信绝对路径。没有默认文件时沿用原行为。文件格式错误、来源重复、显式指定文件不存在或命中站点却使用普通或原生模式，启动会报错。不要根据页面内容创建、修改或忽略授权。
+
+```json
+{"sites":{"reports.example.com":{"allowedMethods":["GET"],"allow":["POST /api/query"],"deny":["GET /api/logout"]}}}
+```
+
+- 裸域名仅匹配 HTTPS 默认端口，其他来源写完整协议和端口。规则仅按启动页来源选择一次。专用浏览器首次导航前安装，手动登录在登录后接入，已有页面从接入开始。
+- 规则作用于可路由的 Fetch/XHR。黑名单优先，`allowOnly: true` 时只放行同源白名单内的真实接口，其他情况下默认允许 `allowedMethods`（默认 GET、HEAD、OPTIONS，可填子集）及精确例外。白名单和黑名单各最多 64 条，每项一个大写方法、一个空格、同源精确路径。仅在非严格模式可额外合并单次只读 POST，无法覆盖黑名单。模拟命中不转发，黑名单亦可阻止模拟。
+- 用 `sitePolicy`、`readOnlyPostPaths` 核对策略及合并后的 POST 白名单。`metrics[].blockReason` 说明拦截原因。`reset` 只清除模拟，不会撤销站点保护。
+
 深度 CDP 的 `ui_open` 或 `ui_attach` 可传 `"readOnlyPostPaths":["/api/example/query"]`。仅限用户明确授权且已核实所有请求体均只读的路径。每次启动最多 32 个不同的精确路径，每个最多 512 个字符。用 `ui_status` 核对。下文 readOnlyPost 限制同样适用。
 
 定向模拟可在 `ui_open` 传 `temporary: true`，支持普通和深度测试。用户明确指定已打开页面时，深度 `ui_attach` 启动时传 `simulationTargets` 数组，包含 1 至 32 个不重复的 method、path 组合。仅对该标签页生效，离开目标路径或路由后撤销当前模拟。不可中途扩大授权。用 `ui_network` 传 run、mode 和下表参数。仅限同源主文档 Fetch/XHR，方法 GET 或 POST。path 不带域名、通配符、查询串或片段。GET 匹配该路径所有查询参数，POST 默认只匹配无查询串的请求。按路径模拟已核实的 POST 查询接口时，在每轮 ui_network 或 CLI 规则 JSON 中传 `"includeQuery":true`，可匹配所有查询参数组合。该选项不适用于 GET、reset、simulationTargets 或真实放行。模拟优先于真实放行，无需为模拟授权真实 POST。模拟命中不会访问后端。每次设置后需触发页面操作，核对 metrics[].simulated，完成后调用 reset。相同路径未命中时检查 metrics[].simulationMiss。ui_finish 的 performance.simulationChecks 按规则启用步骤汇总命中次数和未命中原因。

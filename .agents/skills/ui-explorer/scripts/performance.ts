@@ -139,6 +139,7 @@ export function summarizeNetwork(run: Run) {
         ? "从打开页面起"
         : "登录后开始观察",
     navigation: run.navigation,
+    sitePolicy: run.sitePolicy,
     total: requests.length,
     simulated: requests.length - measured.length,
     simulationChecks,
@@ -284,6 +285,7 @@ export function networkReport(
       ms(m.durationMs),
       m.ttfbMs !== undefined ? "首字节 " + ms(m.ttfbMs) : "",
       m.forwarded ? "白名单转发" : "",
+      m.blockReason ?? "",
       m.simulationMiss ? "模拟未命中 · " + m.simulationMiss : "",
       outcomes[m.outcome],
       m.check === "suspect code"

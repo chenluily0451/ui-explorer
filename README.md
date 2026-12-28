@@ -91,7 +91,7 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/main/inst
 | 自定义数据（Mock） | 用 UI Explorer 给列表接口模拟一条超长商品名的数据，检查换行、表格对齐和操作按钮是否可用。 |
 | 弱网与断网 | 用 UI Explorer 分别在慢速 3G 和离线状态下查询，检查加载提示，恢复网络后再试一次。 |
 
-深度测试开启请求保护后，默认拦截未授权的 POST。放行前请把示例路径换成实际路径，并确认该接口的所有用法都只读。
+深度测试开启请求保护后，默认拦截未授权的 POST。放行前请把示例路径换成实际路径，并确认该接口的所有用法都只读。也可以[按域名保存白名单、黑名单和允许的请求方式](#怎样按域名限制接口)。
 
 **想复用已登录页面？** 可以直接说「用 UI Explorer 测试 Chrome 已打开的 https://example.org/#/dashboard ，只对 POST /api/report/query 模拟 3 秒超时和 HTTP 500，每轮恢复网络，最后保留原标签页。」把地址和接口换成实际值，按提示允许 Chrome 调试。测试期间请暂停操作该标签页。
 
@@ -118,6 +118,44 @@ AI 先读取 Skill 里的测试规则，再从编辑器里查找 UI Explorer 的
 **每次操作的结果都会影响下一步。** 比如 AI 用 `ui_click` 打开筛选菜单后，如果发现新的子菜单，就会结合 `ui_plan` 的建议继续检查。如果页面还在加载，就先用 `ui_scan` 复查。确认页面稳定、没有待测项后，AI 调用 `ui_finish` 生成报告。
 
 图中列出了深度测试的常用工具，AI 会按需选择。检查不同屏幕宽度时可用 `ui_resize`。填写表单（`ui_fill`、`ui_choose`）需要普通模式，模拟弱网（`ui_network`）还需要获准的临时会话。
+
+## 怎样按域名限制接口？
+
+在用户主目录创建 `~/.ui-explorer/network.json`，MCP 和 CLI 下次启动测试时都会自动读取，当前测试保持原规则。也可以把这句话发给有文件编辑权限的 Agent。
+
+> 帮我更新 UI Explorer 的 ~/.ui-explorer/network.json。对 reports.example.com 只允许 GET 接口，禁止 GET /api/logout，保留其他站点配置。
+
+以下是三个独立站点的例子。把域名和路径换成自己的，只保留需要的站点。
+
+```json
+{
+  "sites": {
+    "reports.example.com": {
+      "allowedMethods": ["GET"],
+      "deny": ["GET /api/logout"]
+    },
+    "dashboard.example.com": {
+      "allow": ["POST /api/report/query"],
+      "deny": ["POST /api/report/save"]
+    },
+    "http://localhost:3000": {
+      "allowOnly": true,
+      "allow": ["GET /api/list", "GET /api/detail"]
+    }
+  }
+}
+```
+
+| 想实现的效果 | 配置方法 |
+| --- | --- |
+| 只允许 GET | `allowedMethods` 填 `["GET"]`，不再额外放行其他接口。省略时默认允许 GET、HEAD、OPTIONS。 |
+| 禁止某个接口 | 加入 `deny` 黑名单。**黑名单优先**，临时授权和 Mock 都不能覆盖。 |
+| 额外放行只读查询 | 加入 `allow` 白名单。POST 只能逐条授权，请先确认该路径的所有请求都只读。 |
+| 只允许指定接口 | 开启 `allowOnly`，真实接口只放行 `allow` 中的条目，临时白名单也无法扩大范围。 |
+
+裸域名只匹配该域名的 HTTPS 默认端口，不含子域名。HTTP 或自定义端口请写完整来源。规则针对深度 CDP 模式下可拦截的 Fetch/XHR 接口，不限制页面加载所需的脚本和样式。命中配置后，普通模式和原生模式会在启动前提示不支持。
+
+在报告「验收记录」查看生效规则，在「网络与性能」查看拦截原因。删除对应站点条目即可在下次测试恢复默认设置。[查看匹配规则、登录时机和保护范围](docs/network-testing.md#站点接口策略)
 
 ## 怎么调整探索上限？
 

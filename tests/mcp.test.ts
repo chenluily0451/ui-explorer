@@ -30,6 +30,7 @@ async function connect(
   t: TestContext,
   limitsFile?: string,
   chromeDir?: string,
+  policyFile?: string,
 ) {
   const client = new Client({ name: "ui-explorer-tests", version: "1.0.0" });
   const transport = new StdioClientTransport({
@@ -38,6 +39,7 @@ async function connect(
     // Chrome inherits the server environment. A fake HOME can hide the macOS login keychain.
     env: {
       UI_EXPLORER_NO_UPDATE_CHECK: "1",
+      ...(policyFile ? { UI_EXPLORER_NETWORK_FILE: policyFile } : {}),
       ...(chromeDir ? { UI_EXPLORER_CHROME_DIR: chromeDir } : {}),
       ...(limitsFile ? { UI_EXPLORER_LIMITS_FILE: limitsFile } : {}),
     },
@@ -792,14 +794,27 @@ test(
     await page.goto(url);
     const other = await context.newPage();
     await other.goto(base + "/#/dashboard/999");
-    const { invoke } = await connect(t, undefined, home);
+    const policyFile = join(home, "network.json");
+    writeFileSync(
+      policyFile,
+      JSON.stringify({ sites: { [base]: { deny: ["GET /api/protected"] } } }),
+    );
+    const { invoke } = await connect(t, undefined, home, policyFile);
     const target = {
       method: "POST",
       path: "/api/v3/customDashboard/widget/getData",
     };
     const rule = { mode: "http", ...target, status: 500 };
     const bare = (await invoke("ui_attach", { url })).data.id;
+    const readProtected = () =>
+      fetch("/api/protected")
+        .then((r) => r.status)
+        .catch(() => 0);
     try {
+      assert.equal(await page.evaluate(readProtected), 0);
+      assert.deepEqual(hits, []);
+      assert.equal(await other.evaluate(readProtected), 200);
+      assert.deepEqual(hits.splice(0), ["GET /api/protected"]);
       await assert.rejects(
         invoke("ui_network", { run: bare, ...rule }),
         /not authorized/,
@@ -807,6 +822,9 @@ test(
     } finally {
       await invoke("ui_finish", { run: bare });
     }
+    assert.equal(await page.evaluate(readProtected), 200);
+    assert.deepEqual(hits.splice(0), ["GET /api/protected"]);
+    writeFileSync(policyFile, JSON.stringify({ sites: {} }));
     const start = (
       await invoke("ui_attach", { url, simulationTargets: [target] })
     ).data;
@@ -954,5 +972,157 @@ test(
     assert.equal(end.performance.http + end.performance.network, 0);
     assert.equal(page.isClosed(), false);
     assert.equal(await page.evaluate(real), 200);
+  },
+);
+
+test(
+  "MCP site policies cover initial requests, survive reset, isolate origins and reload only on new runs",
+  { skip: !process.env.UI_E2E },
+  async (t) => {
+    const home = mkdtempSync(join(tmpdir(), "ui-policy-"));
+    t.after(() => rmSync(home, { recursive: true, force: true }));
+    const file = join(home, "network.json");
+    const { invoke } = await connect(t, undefined, undefined, file);
+    const received: string[] = [];
+    const server = createServer((req, res) => {
+      if (req.url === "/") {
+        res.setHeader("content-type", "text/html; charset=utf-8");
+        return res.end(`<!DOCTYPE html><button onclick="query()">查询</button><div role="status"></div>
+        <script>
+        async function query(){
+          const calls=[["GET","/items?x=1"],["GET","/private?secret=redacted42"],["HEAD","/head"],
+            ["GET","/redirect"],["POST","/query"],["POST","/query?write=1"],
+            ["POST","/save"],["POST","/other"],["DELETE","/items"]];
+          await Promise.allSettled(calls.map(([method,path])=>fetch(path,{method})));
+          document.querySelector("div").textContent="完成"
+        }
+        query()
+        </script>`);
+      }
+      if (req.url !== "/favicon.ico") received.push(req.method + " " + req.url);
+      if (req.url === "/redirect") {
+        res.writeHead(302, { location: "/private" });
+        return res.end();
+      }
+      res.setHeader("content-type", "application/json");
+      res.end('{"ok":true}');
+    });
+    server.listen(0, "127.0.0.1");
+    t.after(() => {
+      server.close();
+    });
+    await once(server, "listening");
+    const addr = server.address();
+    assert.ok(addr && typeof addr !== "string");
+    const url = "http://127.0.0.1:" + addr.port;
+    const configure = (rule: object) =>
+      writeFileSync(
+        file,
+        JSON.stringify({
+          sites: {
+            [url]: rule,
+            "unrelated.example.org": { allow: ["POST /not-visible"] },
+          },
+        }),
+      );
+    const rule = {
+      allowedMethods: ["GET"],
+      allow: ["POST /query", "GET /private"],
+      deny: ["GET /private", "POST /save"],
+    };
+    configure(rule);
+    for (const op of ["ui_open", "ui_attach"])
+      await assert.rejects(invoke(op, { url, deep: false }), /深度 CDP/);
+    await assert.rejects(
+      invoke("ui_attach", { url, native: true }),
+      /深度 CDP/,
+    );
+    const open = async () =>
+      (
+        await invoke("ui_open", {
+          url,
+          temporary: true,
+          readOnlyPostPaths: ["/save", "/other"],
+        })
+      ).data;
+    const start = await open();
+    const call = async (op: string, args = {}) =>
+      (await invoke("ui_" + op, { run: start.id, ...args })).data;
+    let end;
+    try {
+      assert.deepEqual(start.sitePolicy, {
+        origin: url,
+        ...rule,
+        allowOnly: false,
+      });
+      assert.deepEqual(start.readOnlyPostPaths.sort(), ["/other", "/query"]);
+      const normal = [
+        "GET /items?x=1",
+        "GET /redirect",
+        "POST /other",
+        "POST /query",
+      ];
+      assert.deepEqual(received.splice(0).sort(), normal);
+      for (const reason of [
+        "命中站点黑名单",
+        "站点未允许该请求方法",
+        "真实 POST 不允许查询参数",
+        "禁止接口重定向",
+      ])
+        assert.ok(
+          start.metrics.some((m: any) => m.blockReason === reason),
+          JSON.stringify(start.metrics),
+        );
+      configure({ allowOnly: true, allow: ["GET /items"] });
+      assert.deepEqual((await call("status")).sitePolicy, start.sitePolicy);
+      const click = async () => {
+        const ref = (await call("list"))
+          .find((s: string) => s.includes("查询"))
+          .split(" ")[0];
+        return call("click", { ref });
+      };
+      await call("network", {
+        mode: "mock",
+        method: "GET",
+        path: "/private",
+        body: [],
+      });
+      const denied = await click();
+      assert.ok(
+        denied.metrics.some(
+          (m: any) =>
+            m.simulationMiss === "命中站点黑名单" && m.outcome === "blocked",
+        ),
+      );
+      assert.deepEqual(received.splice(0).sort(), normal);
+      await call("network", { mode: "reset" });
+      await click();
+      assert.deepEqual(received.splice(0).sort(), normal);
+    } finally {
+      end = await call("finish");
+    }
+    assert.equal(end.performance.simulated, 0);
+    // Three rounds of nine requests. The redirect origin receives the GET, but its 302 is blocked.
+    assert.equal(end.performance.blocked, 18);
+    assert.equal(end.performance.forwarded, 6);
+    for (const file of [
+      "report.html",
+      "report.md",
+      "summary.json",
+      "session.json",
+    ]) {
+      const content = readFileSync(join(end.report, "..", file), "utf8");
+      assert.match(content, /命中站点黑名单/);
+      assert.doesNotMatch(content, /redacted42|not-visible|unrelated.example/);
+    }
+    const next = await open();
+    try {
+      assert.equal(next.sitePolicy.allowOnly, true);
+      assert.deepEqual(next.readOnlyPostPaths, []);
+      assert.deepEqual(received, ["GET /items?x=1"]);
+      assert.equal(next.prevented, 8);
+    } finally {
+      await invoke("ui_finish", { run: next.id });
+    }
   },
 );

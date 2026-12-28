@@ -158,6 +158,16 @@ test(
     if (!address || typeof address === "string") throw Error("no local port");
     const dir = mkdtempSync(join(tmpdir(), "ui-diagnostic-"));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const siteFile = join(dir, "network.json");
+    const origin = "http://127.0.0.1:" + address.port;
+    writeFileSync(
+      siteFile,
+      JSON.stringify({
+        sites: {
+          [origin]: { allow: ["POST /query"], deny: ["POST /query/write"] },
+        },
+      }),
+    );
     const file = join(dir, "rules.json");
     writeFileSync(
       file,
@@ -167,10 +177,10 @@ test(
           {
             path: "/query",
             slowMs: 150,
-            readOnlyPost: true,
             successCodes: [0],
           },
           { path: "/redirect", readOnlyPost: true },
+          { path: "/query/write", readOnlyPost: true },
           { path: "/contract", successCodes: ["OK"] },
         ],
       }),
@@ -181,7 +191,11 @@ test(
         [".agents/skills/ui-explorer/scripts/ui.ts", "--cli", ...args],
         {
           timeout: 50000,
-          env: { ...process.env, UI_EXPLORER_NO_UPDATE_CHECK: "1" },
+          env: {
+            ...process.env,
+            UI_EXPLORER_NO_UPDATE_CHECK: "1",
+            UI_EXPLORER_NETWORK_FILE: siteFile,
+          },
         },
       );
       return JSON.parse(stdout);
@@ -197,6 +211,8 @@ test(
     const run = (op: string, ...args: string[]) => cli(op, first.id, ...args);
     let report;
     try {
+      assert.deepEqual(first.readOnlyPostPaths.sort(), ["/query", "/redirect"]);
+      assert.deepEqual(first.sitePolicy.deny, ["POST /query/write"]);
       assert.equal(first.metrics[0].path, "/first");
       assert.ok(first.navigation.domMs > 0);
       const click = await run("click", first.controls[0].split(" ")[0]);

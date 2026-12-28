@@ -142,6 +142,7 @@ export function networkView({
       ms(m.durationMs),
       m.ttfbMs === undefined ? "" : "首字节 " + ms(m.ttfbMs),
       m.forwarded ? "白名单转发" : "",
+      m.blockReason ? e(m.blockReason) : "",
       m.simulationMiss ? "模拟未命中 · " + e(m.simulationMiss) : "",
       outcome[m.outcome],
       m.check === "suspect code"
