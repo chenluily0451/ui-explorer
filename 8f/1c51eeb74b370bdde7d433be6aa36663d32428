@@ -1,0 +1,47 @@
+tests/sites/stage/style.css
+  s_d530c35264d44f::t_018e0ebf0cc959 701-711
+  s_d530c35264d44f::t_2887e307438b5c 105-114,712
+tests/sites/retail/style.css
+  s_d530c35264d44f::t_2887e307438b5c 63-76
+README.md
+  s_d530c35264d44f::t_793f8099c47d29 99-100
+  s_d530c35264d44f::t_f43b60ae37da89 98
+tests/sites/demo/style.css
+  s_d530c35264d44f::t_ed3812ff884b4f 1-253
+tests/sites/stage/index.html
+  s_d530c35264d44f::t_2887e307438b5c 28
+tests/sites/smoke.mjs
+  s_d530c35264d44f::t_69df05bbc4f8fe 46-50,58-60,63-64,66-93,98,103-104,110-113,117-120
+  s_d530c35264d44f::t_abb71c9f52f4ca 61-62,65,94-97,99-102,105-109,114-116
+  s_d530c35264d44f::t_3942a14fd751e7 121-122
+tests/sites/retail/index.html
+  s_d530c35264d44f::t_2887e307438b5c 28-30
+tests/sites/server.mjs
+  s_d530c35264d44f::t_2887e307438b5c 83-100,112-122,164-174,205-210,237-238
+tests/sites/demo/index.html
+  s_d530c35264d44f::t_80e0be76907b78 36,39
+  s_d530c35264d44f::t_ed3812ff884b4f 23-25,44-46,52-56
+  s_d530c35264d44f::t_80a0395ee63e77 1-22,26-35,37-38,40-43,47-51,57-61
+tests/sites/demo/app.js
+  s_d530c35264d44f::t_80a0395ee63e77 1-14,20-33,38-65,72-78,84-88,93-109,112-120
+  s_d530c35264d44f::t_ed3812ff884b4f 15-19,34-37,66-71,79-83,89-92,110-111
+docs/network-testing.md
+  s_d530c35264d44f::t_793f8099c47d29 3-22,26
+  s_d530c35264d44f::t_1042943fec681c 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8f1c51eeb74b370bdde7d433be6aa36663d32428",
+  "prompts": {},
+  "sessions": {
+    "s_d530c35264d44f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba31-1241-74c2-9b45-4f194e85e759",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
