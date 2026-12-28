@@ -85,7 +85,8 @@ export function limitsFor(session: {
 export function resolveLimits(
   deep: boolean,
   overrides: Overrides,
-  file = join(homedir(), ".ui-explorer", "config.json"),
+  file = process.env.UI_EXPLORER_LIMITS_FILE ||
+    join(homedir(), ".ui-explorer", "config.json"),
 ): Limits {
   return { ...limitsFor({ deep }), ...globalLimits(file), ...overrides };
 }

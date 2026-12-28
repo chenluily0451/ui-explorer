@@ -58,6 +58,8 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/main/inst
 
 **查看结果时**，点击 Agent 返回的 `report.html` 链接。报告保存在本机，包含页面截图和接口信息。请只测试获准的环境，分享报告前先检查敏感信息。
 
+**测试中断时**，告诉 Agent「用 UI Explorer 检查上次的 RUN，能继续就先复查页面，不能继续就给我阶段性报告」。换了对话请附上原来的 RUN ID。无需手动删除锁文件。[了解会话恢复](docs/advanced.md#报告与排查)
+
 ## 它是怎么测试的？
 
 AI 先读取 Skill 里的测试规则，再从编辑器里查找 UI Explorer 的 MCP 工具。连接可用后，AI 检查环境并打开网页。如果你明确要求测试已打开的标签页，AI 会改用 `ui_attach` 接入。找不到工具时，AI 会暂停并提示你检查 MCP 连接。

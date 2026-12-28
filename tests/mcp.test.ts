@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { execFile, execFileSync, spawnSync } from "node:child_process";
+import { setTimeout as wait } from "node:timers/promises";
 import { promisify } from "node:util";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -11,7 +12,6 @@ import { once } from "node:events";
 import {
   existsSync,
   readFileSync,
-  mkdirSync,
   mkdtempSync,
   rmSync,
   writeFileSync,
@@ -26,12 +26,16 @@ const config = JSON.parse(
   }),
 ).mcpServers["ui-explorer"];
 
-async function connect(t: TestContext, home?: string) {
+async function connect(t: TestContext, limitsFile?: string) {
   const client = new Client({ name: "ui-explorer-tests", version: "1.0.0" });
   const transport = new StdioClientTransport({
     ...config,
     cwd: tmpdir(),
-    env: { UI_EXPLORER_NO_UPDATE_CHECK: "1", ...(home ? { HOME: home } : {}) },
+    // Chrome inherits the server environment. A fake HOME can hide the macOS login keychain.
+    env: {
+      UI_EXPLORER_NO_UPDATE_CHECK: "1",
+      ...(limitsFile ? { UI_EXPLORER_LIMITS_FILE: limitsFile } : {}),
+    },
   });
   t.after(() => client.close());
   await client.connect(transport);
@@ -45,7 +49,7 @@ async function connect(t: TestContext, home?: string) {
       image: res.content.find((v) => v.type === "image")?.data,
     };
   };
-  return { client, invoke };
+  return { client, invoke, transport };
 }
 
 test("implicit CLI cannot start, resume or close a test even without an MCP client", () => {
@@ -348,12 +352,11 @@ test(
   "MCP enforces custom budgets, keeps evidence open and recommends a stable early finish",
   { skip: !process.env.UI_E2E },
   async (t) => {
-    const home = mkdtempSync(join(tmpdir(), "ui-limits-home-"));
-    t.after(() => rmSync(home, { recursive: true, force: true }));
-    mkdirSync(join(home, ".ui-explorer"));
-    const file = join(home, ".ui-explorer", "config.json");
+    const folder = mkdtempSync(join(tmpdir(), "ui-limits-"));
+    t.after(() => rmSync(folder, { recursive: true, force: true }));
+    const file = join(folder, "config.json");
     writeFileSync(file, '{"maxSteps":8,"maxScreenshots":1,"maxMinutes":3}');
-    const { invoke } = await connect(t, home);
+    const { invoke } = await connect(t, file);
     const server = createServer((_req, res) => {
       res.setHeader("Content-Type", "text/html");
       res.end("<!doctype html><p>Static page</p>");
@@ -410,6 +413,59 @@ test(
       assert.deepEqual(summary.limits, data.limits);
       assert.equal(summary.ending.reason, end.ending.reason);
       assert.ok(readFileSync(end.report, "utf8").includes(end.ending.reason));
+    }
+  },
+);
+
+test(
+  "MCP recovers the same Chrome run after the lock owner is killed mid-scan",
+  { skip: !process.env.UI_E2E },
+  async (t) => {
+    const first = await connect(t);
+    const next = await connect(t);
+    const { server, url } = await fixture();
+    t.after(() => {
+      server.close();
+    });
+    const { data: start } = await first.invoke("ui_open", {
+      url,
+      temporary: true,
+    });
+    const run = start.id;
+    const folder = join(root, ".ui-explorer", "runs", run);
+    const lock = join(folder, "session.json.lock");
+    try {
+      const pid = first.transport.pid;
+      assert.ok(pid);
+      const pending = first.invoke("ui_scan", { run }).catch(() => null);
+      for (let i = 0; i < 400 && !existsSync(lock); i++) await wait(5);
+      assert.ok(readFileSync(lock, "utf8").startsWith(pid + " "));
+      process.kill(pid, "SIGKILL");
+      assert.equal(await pending, null);
+      const { data: resumed } = await next.invoke("ui_status", { run });
+      assert.equal(resumed.step, 1);
+      assert.equal(resumed.needsRescan, true);
+      assert.equal(resumed.stop.action, "rescan");
+      assert.ok(existsSync(resumed.report));
+      await assert.rejects(
+        next.invoke("ui_scroll", { run, pixels: 100 }),
+        /ui_scan/,
+      );
+      const { data: fresh } = await next.invoke("ui_scan", { run });
+      assert.equal(fresh.step, 2);
+      const results = await Promise.all([
+        next.invoke("ui_scroll", { run, pixels: 100 }),
+        next.invoke("ui_status", { run }),
+      ]);
+      assert.equal(results[0].data.step, 3);
+      assert.equal(results[1].data.step, 3);
+      assert.ok(!results[1].data.needsRescan);
+    } finally {
+      const { data } = await next.invoke("ui_finish", { run });
+      assert.ok(existsSync(data.report));
+      assert.ok(!existsSync(lock));
+      assert.ok(!existsSync(join(folder, "profile")));
+      assert.equal(data.ending.code, "explicit");
     }
   },
 );

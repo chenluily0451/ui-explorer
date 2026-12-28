@@ -404,8 +404,13 @@ MCP 会把本步生成的截图直接发给当前 Agent，包括点击、悬停�
 | `doctor` 有一项为 `false` | 在仓库根目录重新执行 `npm ci`。若缺少的是 Chrome，检查安装位置，按需在 Agent 的运行环境中设置 `CHROME_PATH` 指向浏览器可执行文件。        |
 | 在别的项目里运行失败      | 检查 Agent 能否读取 UI Explorer 仓库、写入其 `.ui-explorer/` 目录、启动 Chrome 并访问测试地址。                                                              |
 | 提示专用 Chrome 正在使用 | 等当前运行结束，或用 `--temporary` 另开一次隔离测试。不要删除正在使用的浏览器目录。 |
+| macOS 提示找不到用于储存 Chrome 的钥匙串 | 先取消，检查编辑器或测试脚本是否把 `HOME` 指向了临时目录。要隔离探索配置，可以单独设置 `UI_EXPLORER_LIMITS_FILE` 指向测试用的 JSON 文件，保留正常的 `HOME`。请勿为运行测试重置系统钥匙串，参见 [Apple 说明](https://support.apple.com/zh-cn/guide/keychain-access/kyca2429/mac)。 |
 | 只能看到外层菜单 | 等看板加载后重新 `scan`，核对 `frames` 中的可见性和来源，再进入获准检查的框架。 |
-| 测试中途被打断            | 先用 `ui_status` 核对原 RUN。仍在运行时用 `ui_finish` 生成报告。MCP 断开时保留 RUN 并检查连接。                                                  |
+| 测试中途被打断 | 恢复 MCP 连接后用原 RUN 调用 `ui_status`。若 `closed: true`，直接查看报告。若 `needsRescan: true`，先用 `ui_scan` 核对页面，再根据最新控件继续。不要重放结果不确定的点击或提交。 |
+| 浏览器已断开或无法复查 | 用 `ui_finish` 保存已有证据。`ending.code` 为 `interrupted` 时仅交付阶段性报告，查看 `ending.reason` 了解遗漏内容或清理警告。不会自动重新连接浏览器。 |
+| 提示会话正忙 | 同一服务按 RUN 排队。其他进程占用时最多等待 5 秒，随后可再查 `ui_status`。只有确认持锁进程已退出才自动回收，无法确认时保留锁。不要手动删锁。 |
+
+每一步都会保存进度。进程异常退出后，下一次访问原 RUN 时才会检测残留锁，恢复到最后一次保存的状态，原有时间和步数上限仍然生效。运行目录的 `session-events.jsonl` 记录异常时间、进程号、操作名、错误类型和回收事件，不记录工具参数。进程被强制终止时可能无法获知具体退出原因。
 
 ## 使用边界
 

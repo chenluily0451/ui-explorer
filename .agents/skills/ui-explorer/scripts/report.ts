@@ -6,9 +6,9 @@ import { progress, pending } from "./planner.ts";
 import { trail } from "./graph.ts";
 import { regionsAt, shotCount } from "./evidence.ts";
 import { coverage, type Exploration } from "./explore.ts";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Cursor } from "./signals.ts";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { dir, type Session } from "./browser.ts";
 import type { View } from "./page.ts";
@@ -68,6 +68,7 @@ export type Run = Session & {
   runtimeTail?: import("./runtime.ts").RuntimeEvent[];
   plan?: Exploration;
   ending?: { code: string; reason: string };
+  needsRescan?: boolean;
   guarded?: boolean;
   steps: Step[];
   notes: string[];
@@ -211,8 +212,18 @@ const gallery = readFileSync(
 ).replace(/\r\n/g, "\n");
 const scriptHash = createHash("sha256").update(gallery).digest("base64");
 export function save(r: Run, review = false) {
-  const write = (file: string, data: string) =>
-    writeFileSync(join(dir(r), file), data, { mode: 0o600 });
+  // Never truncate the last good snapshot if the process dies mid-write.
+  const write = (file: string, data: string) => {
+    const target = join(dir(r), file);
+    const tmp = target + "." + randomUUID() + ".tmp";
+    try {
+      writeFileSync(tmp, data, { mode: 0o600, flag: "wx" });
+      renameSync(tmp, target);
+    } catch (e) {
+      rmSync(tmp, { force: true });
+      throw e;
+    }
+  };
   const issues = r.issues || [];
   const steps = r.steps;
   const fresh = firstSignals(steps);
@@ -321,7 +332,14 @@ export function save(r: Run, review = false) {
       steps.map((s) => JSON.stringify(s)).join("\n") + "\n",
     );
   }
-  const status = r.closed ? "已结束" : "进行中";
+  const status =
+    r.ending?.code === "interrupted"
+      ? "异常中断 · 阶段性报告"
+      : r.closed
+        ? "已结束"
+        : r.needsRescan
+          ? "已恢复 · 待复查"
+          : "进行中";
   const time = (s: Step) =>
     new Date(s.at).toLocaleTimeString("zh-CN", { hour12: false });
   const limits =

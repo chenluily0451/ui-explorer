@@ -12,7 +12,8 @@ import { compare } from "./transition.ts";
 import { settle, type Sample } from "./stability.ts";
 import { guard, mark, type Exploration } from "./explore.ts";
 import { randomUUID, createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { withSessionLock, logSession } from "./session-lock.ts";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import {
@@ -103,14 +104,19 @@ function runState(
             ? "已达到观察次数上限"
             : "已达到探索时间上限",
       }
-    : guidance && r.last && r.plan
-      ? completion(
-          r.plan,
-          r.last,
-          guidance,
-          !!r.steps.at(-1)?.stability?.timeout,
-        )
-      : undefined;
+    : r.needsRescan
+      ? {
+          action: "rescan",
+          reason: "会话异常中断，请先复查页面，不要重复上次操作。",
+        }
+      : guidance && r.last && r.plan
+        ? completion(
+            r.plan,
+            r.last,
+            guidance,
+            !!r.steps.at(-1)?.stability?.timeout,
+          )
+        : undefined;
   return { limits, budget, stop };
 }
 
@@ -245,6 +251,7 @@ async function observe(
   });
 
   r.last = view;
+  delete r.needsRescan;
   save(r);
   const stateInfo = runState(r, guidance);
   const controls = view.items.map(label);
@@ -450,6 +457,8 @@ async function start(
 }
 async function finish(r: Run) {
   const { limits, budget, stop } = runState(r);
+  const warnings: string[] = [];
+  if (r.needsRescan) warnings.push("中断后尚未复查页面，末次操作结果不确定。");
   const ending =
     stop?.action === "finish"
       ? { code: budget.reached ?? "explored", reason: stop.reason }
@@ -457,9 +466,10 @@ async function finish(r: Run) {
   try {
     if (r.guarded) {
       await wait(750);
-      const late: string[] = await request(r, "guard").catch(() => [
-        "请求保护连接已断开，请复查末次操作。",
-      ]);
+      const late: string[] = await request(r, "guard").catch(() => {
+        warnings.push("请求保护连接已断开，请复查末次操作。");
+        return [];
+      });
       r.notes.push(...late);
       // The dedicated guard stays connected until Chrome closes. This also
       // protects late, debounced requests during CLI cleanup.
@@ -474,17 +484,28 @@ async function finish(r: Run) {
         r.tail = tail.metrics;
         r.runtimeTail = tail.runtime;
         r.notes.push(...tail.alerts);
-      } else r.notes.push("未能采集结束前的网络事件。");
+      } else warnings.push("未能采集结束前的网络事件。");
     }
     if (r.attached) {
       if (!r.native)
         await request(r, "finish").catch((e) => {
           if (!["ENOENT", "ECONNREFUSED"].includes(e.code)) throw e;
-          r.notes.push("浏览器连接已断开。");
+          warnings.push("浏览器连接已断开。");
         });
     } else await cleanup(r);
-  } finally {
+  } catch (e) {
+    logSession(dir(r), "finish", "cleanup-failed", e);
+    warnings.push("未能确认浏览器资源已释放，请检查原浏览器和连接。");
+  }
+  try {
     await finishEvidence(r);
+  } catch (e) {
+    logSession(dir(r), "finish", "evidence-failed", e);
+    warnings.push("录像整理失败，请核对已保存的截图。");
+  }
+  if (warnings.length) {
+    ending.code = "interrupted";
+    ending.reason = "阶段性报告。" + warnings.join("");
   }
   r.closed = true;
   r.ending = ending;
@@ -499,10 +520,18 @@ async function finish(r: Run) {
       " 分钟。",
   );
   save(r);
+  return finalReport(r, limits, budget);
+}
+
+function finalReport(
+  r: Run,
+  limits: ReturnType<typeof limitsFor>,
+  budget: ReturnType<typeof runState>["budget"],
+) {
   return {
     limits,
     budget,
-    ending,
+    ending: r.ending,
     report: join(dir(r), "report.html"),
     summary: join(dir(r), "summary.json"),
   };
@@ -795,7 +824,11 @@ async function demo() {
   }
 }
 // Both transports share argument validation, locks, safety gates and evidence.
-export async function runCommand(args: string[], transport: "cli" | "mcp") {
+export async function runCommand(
+  args: string[],
+  transport: "cli" | "mcp",
+  signal?: AbortSignal,
+) {
   const [op, id, ref, text] = args;
   if (op === "doctor") return doctor();
   const flags = args.slice(2);
@@ -863,31 +896,90 @@ export async function runCommand(args: string[], transport: "cli" | "mcp") {
           : 3)
   )
     throw Error("Use form operation RUN REF [value]");
-  const path = join(dir({ id } as Run), "session.json");
-  const lock = path + ".lock";
-  writeFileSync(lock, String(process.pid), { flag: "wx" });
-  try {
-    const r: Run = JSON.parse(readFileSync(path, "utf8"));
-    if (op === "review" && r.id === id && r.closed) {
-      const items = JSON.parse(ref);
-      if (!Array.isArray(items)) throw Error("Expected an array of issues");
-      r.issues = items.map((x) =>
-        validateEvidence(
-          parseIssue(JSON.stringify(x), r.steps.length),
-          r.steps,
-        ),
+  const folder = dir({ id } as Run);
+  return withSessionLock(
+    folder,
+    op,
+    async (recovered) => {
+      const r: Run = JSON.parse(
+        readFileSync(join(folder, "session.json"), "utf8"),
       );
-      save(r, true);
-      return { report: join(dir(r), "review.html") };
-    }
-    if (r.id !== id || r.closed) throw Error("Invalid or closed session");
-    const output = await step(r, op, ref, text);
-    if (op === "status")
-      return { ...output, ...runState(r), transport, deep: !!r.deep };
-    return output;
-  } finally {
-    unlinkSync(lock);
-  }
+      if (r.id !== id) throw Error("Invalid session");
+      // A crash can happen between committing the closed snapshot and writing HTML.
+      if (r.closed && (op === "finish" || op === "status")) {
+        const { limits, budget } = runState(r);
+        const report = finalReport(r, limits, budget);
+        if (
+          recovered ||
+          !existsSync(report.report) ||
+          !existsSync(report.summary)
+        )
+          save(r);
+        return {
+          ...report,
+          id,
+          closed: true,
+          transport,
+          deep: !!r.deep,
+        };
+      }
+      if (op === "review" && r.closed) {
+        const items = JSON.parse(ref);
+        if (!Array.isArray(items)) throw Error("Expected an array of issues");
+        r.issues = items.map((x) =>
+          validateEvidence(
+            parseIssue(JSON.stringify(x), r.steps.length),
+            r.steps,
+          ),
+        );
+        save(r, true);
+        return { report: join(dir(r), "review.html") };
+      }
+      if (r.closed) throw Error("Invalid or closed session");
+      if (recovered) {
+        r.needsRescan = true;
+        r.notes.push(
+          "第 " +
+            r.steps.length +
+            " 步后检测到持锁进程已退出。已恢复保存的进度，未重放操作。",
+        );
+        save(r);
+      }
+      signal?.throwIfAborted();
+      if (
+        r.needsRescan &&
+        ![
+          "status",
+          "scan",
+          "shot",
+          "plan",
+          "list",
+          "issue",
+          "note",
+          "finish",
+          "skip",
+          "checked",
+        ].includes(op)
+      )
+        throw Error(
+          "会话已恢复。请先用 ui_scan 复查页面，勿重放操作。无法复查时用 ui_finish 生成阶段性报告。",
+        );
+      const output = await step(r, op, ref, text);
+      if (op === "status")
+        return {
+          ...output,
+          ...runState(r),
+          transport,
+          deep: !!r.deep,
+          ...(r.needsRescan && {
+            needsRescan: true,
+            report: join(folder, "report.html"),
+          }),
+        };
+      return output;
+    },
+    signal,
+  );
 }
 if (import.meta.main) {
   try {
