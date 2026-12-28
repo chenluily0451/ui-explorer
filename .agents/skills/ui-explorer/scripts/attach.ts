@@ -1,3 +1,4 @@
+import { matchLogin } from "./login.ts";
 import { injection } from "./scenarios.ts";
 import { DashboardGate, isFormOp } from "./forms.ts";
 import { spawn, spawnSync } from "node:child_process";
@@ -152,7 +153,7 @@ async function serve() {
       !!u &&
       u.origin === session.origin &&
       (!session.attached || u.pathname === session.attached) &&
-      (!session.route || u.hash.split("?")[0] === session.route)
+      (session.route === undefined || u.hash.split("?")[0] === session.route)
     );
   };
   const tabs = [];
@@ -168,6 +169,7 @@ async function serve() {
         .send("Target.getTargetInfo")
         .finally(() => client.detach());
       if (targetInfo.targetId !== session.tab) continue;
+      if (session.loginPath && !matchLogin(session, page.url())) continue;
     }
     tabs.push(page);
   }
@@ -210,12 +212,15 @@ async function serve() {
     if (op === "guard" && session.deep) return network.guard();
     if (op === "drain") return network.read(JSON.parse(args[0]));
     if (op === "begin") return network.begin(Number(args[0]), args[1]);
+    if (op === "simulating") return network.simulating();
+    if (op === "simulate" && args[0] === "reset") {
+      await network.simulate();
+      return !page.isClosed() && match(page.url());
+    }
     if (page.isClosed() || !match(page.url()))
       throw Error("Attached page moved or closed");
     if (op === "simulate" && !scopes.length) {
-      await network.simulate(
-        args[0] === "reset" ? undefined : injection(args[0], args[1]),
-      );
+      await network.simulate(injection(args[0], args[1]));
       return true;
     }
     if (op === "protect" && session.deep) {

@@ -80,3 +80,63 @@ export function scenarioLabel(s: Scenario) {
         : "Mock JSON";
   return "模拟 " + what;
 }
+
+export type SimulationTarget = Pick<Scenario, "method" | "path">;
+
+export function simulationTargets(raw: string): SimulationTarget[] {
+  const invalid = Error(
+    "Expected 1-32 unique simulationTargets with GET or POST and an exact path",
+  );
+  let targets;
+  try {
+    targets = JSON.parse(raw);
+  } catch {
+    throw invalid;
+  }
+  if (!Array.isArray(targets) || !targets.length || targets.length > 32)
+    throw invalid;
+  const seen = new Set<string>();
+  for (const t of targets) {
+    if (
+      !t ||
+      !["GET", "POST"].includes(t.method) ||
+      !exactPath(t.path) ||
+      t.path.length > 512 ||
+      Object.keys(t).length !== 2 ||
+      seen.has(t.method + " " + t.path)
+    )
+      throw invalid;
+    seen.add(t.method + " " + t.path);
+  }
+  return targets;
+}
+
+export function checkSimulation(
+  s: Pick<
+    import("./browser.ts").Session,
+    | "deep"
+    | "attached"
+    | "persistent"
+    | "simulationTargets"
+    | "createPolicy"
+    | "native"
+  >,
+  next?: SimulationTarget,
+) {
+  if (s.native || s.createPolicy || s.persistent !== false)
+    throw Error(
+      "Endpoint simulation requires --temporary or authorized deep CDP attach",
+    );
+  if (
+    s.attached &&
+    (!s.deep ||
+      !s.simulationTargets?.length ||
+      (next &&
+        !s.simulationTargets.some(
+          (t) => t.method === next.method && t.path === next.path,
+        )))
+  )
+    throw Error(
+      "Attached endpoint not authorized. Specify simulationTargets at deep CDP attach.",
+    );
+}

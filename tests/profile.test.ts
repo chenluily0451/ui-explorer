@@ -123,3 +123,89 @@ test(
     }
   },
 );
+
+test(
+  "manual login recovers a replacement tab, with the DevTools screenshot and Playwright controls on the same page",
+  { skip: !process.env.UI_E2E },
+  async (t) => {
+    const server = createServer((req, res) => {
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      if (req.url === "/app") {
+        res.writeHead(302, { Location: "/signin" });
+        return res.end();
+      }
+      if (req.url === "/signin") return res.end("waiting");
+      res.end('<button onclick="this.innerText=123">查询</button>');
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    t.after(() => server.close());
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    const base = "http://127.0.0.1:" + address.port;
+    const cli = async (...args: string[]) => {
+      const result = await promisify(execFile)(
+        process.execPath,
+        [".agents/skills/ui-explorer/scripts/ui.ts", "--cli", ...args],
+        {
+          env: {
+            ...process.env,
+            UI_EXPLORER_TEST_HEADLESS: "1",
+            UI_EXPLORER_NO_UPDATE_CHECK: "1",
+          },
+          timeout: 60000,
+        },
+      );
+      return JSON.parse(result.stdout);
+    };
+    const start = await cli(
+      "open",
+      base + "/app#/dash/42",
+      "--temporary",
+      "--visible",
+      "--manual-login",
+    );
+    const call = (op: string, ...args: string[]) => cli(op, start.id, ...args);
+    try {
+      assert.equal(start.waitingForLogin, true);
+      assert.equal(start.loginState, "waiting");
+      const { readFileSync } = await import("node:fs");
+      const { chromium } = await import("playwright-core");
+      const session = JSON.parse(
+        readFileSync(
+          join(".ui-explorer/runs", start.id, "session.json"),
+          "utf8",
+        ),
+      );
+      // The fixture plays the SSO provider and replaces the original tab.
+      const browser = await chromium.connectOverCDP(session.ws);
+      try {
+        const context = browser.contexts()[0];
+        const original = context
+          .pages()
+          .find((p) => p.url().includes("/signin"))!;
+        const page = await context.newPage();
+        await page.goto(base + "/app?done#/dash/42");
+        await original.close();
+        const duplicate = await context.newPage();
+        await duplicate.goto(base + "/app?other#/dash/42");
+        assert.equal((await call("status")).loginState, "ambiguous");
+        await duplicate.close();
+      } finally {
+        await browser.close();
+      }
+      const state = await call("status");
+      assert.equal(state.loginState, "recovered");
+      assert.equal(state.waitingForLogin, false);
+      const first = await call("scan");
+      assert.match(first.text, /查询/);
+      assert.ok(first.shot, first.screenshotWarning);
+      assert.match(
+        (await call("click", first.controls[0].split(" ")[0])).text,
+        /123/,
+      );
+    } finally {
+      await call("finish");
+    }
+  },
+);

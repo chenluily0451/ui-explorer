@@ -1,4 +1,10 @@
-import { injection, isEndpointMode } from "./scenarios.ts";
+import { loginRoute } from "./login.ts";
+import {
+  checkSimulation,
+  simulationTargets,
+  injection,
+  isEndpointMode,
+} from "./scenarios.ts";
 import {
   compareLayout,
   visualSignals,
@@ -26,7 +32,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import {
   doctor,
   root,
-  returnedToTarget,
+  loginStatus,
   launch,
   verify,
   scan,
@@ -340,6 +346,15 @@ async function begin(r: Run) {
       : "",
   );
 }
+async function checkLogin(r: Run, initialWait = false) {
+  await verify(r);
+  const state = await loginStatus(r, initialWait);
+  if (state.loginState === "recovered") {
+    r.notes.push("登录跳转后已重新绑定唯一匹配的目标标签页，未采集登录内容。");
+    save(r);
+  }
+  return state;
+}
 async function connect(r: Run) {
   r.monitoring = true;
   // With an explicit allowlist, install the guard before initial navigation.
@@ -361,6 +376,7 @@ async function start(
   diagnostics?: NetworkConfig,
   policy?: CreatePolicy,
   overrides: ReturnType<typeof takeLimits> = {},
+  targets?: Run["simulationTargets"],
 ) {
   if (flags.includes("--standard") && flags.includes("--deep"))
     throw Error("Choose either --deep or --standard");
@@ -371,6 +387,8 @@ async function start(
   const visible = flags.includes("--visible");
   const manual = flags.includes("--manual-login");
   const useNative = flags.includes("--native");
+  if (targets && (!existing || !deep || useNative))
+    throw Error("simulationTargets require deep CDP attach");
   let temporary = flags.includes("--temporary");
   let recording = flags.includes("--record");
   if (policy && (deep || useNative || recording))
@@ -408,9 +426,11 @@ async function start(
     ...(deep ? { deep, plan: { branches: [] } as Exploration } : {}),
     persistent: !existing && !recording && !temporary,
     loginPath: manual ? u.pathname : undefined,
+    loginRoute: manual ? loginRoute(u) : undefined,
+    simulationTargets: targets,
     native: useNative || undefined,
     attached: existing ? u.pathname : undefined,
-    route: existing && u.hash ? u.hash : undefined,
+    route: existing && (u.hash || targets) ? u.hash : undefined,
     recording,
     id: randomUUID(),
     origin: u.origin,
@@ -443,6 +463,12 @@ async function start(
         "Chrome 原生模式 · 仅主文档 DOM，深度模式支持受限点击、滚动与模拟悬停。无请求拦截、网络诊断或录像。截图仅保留目标窗口的网页区域。",
       );
     } else if (existing) {
+      if (targets)
+        r.notes.push(
+          "已限定当前标签页的模拟范围 · " +
+            targets.map((t) => t.method + " " + t.path).join("、") +
+            "。模拟授权不会放行真实 POST。",
+        );
       await connect(r);
       r.guarded = r.deep;
       if (r.deep)
@@ -454,20 +480,14 @@ async function start(
       await launch(r, u.href, visible, manual ? undefined : () => connect(r));
     if (manual) {
       save(r);
-      // Give an existing SSO session time to redirect back before prompting.
-      const deadline = Date.now() + 15000;
-      let matches = 0;
-      do {
-        await wait(500);
-        matches = (await returnedToTarget(r)) ? matches + 1 : 0;
-      } while (matches < 2 && Date.now() < deadline);
+      const login = await checkLogin(r, true);
       return {
         run: r,
         output: {
           id: r.id,
           persistent: r.persistent,
           updateNotice: await update,
-          waitingForLogin: matches < 2,
+          ...login,
           ...runState(r),
         },
       };
@@ -525,6 +545,7 @@ async function finish(r: Run) {
           if (!["ENOENT", "ECONNREFUSED"].includes(e.code)) throw e;
           warnings.push("浏览器连接已断开。");
         });
+      delete r.simulation;
     } else await cleanup(r);
   } catch (e) {
     logSession(dir(r), "finish", "cleanup-failed", e);
@@ -614,13 +635,30 @@ async function step(r: Run, op: string, ref = "", text = "") {
     return r.last?.items.map(label) ?? [];
   }
   if (r.loginPath) {
-    await verify(r);
-    const ready = await returnedToTarget(r);
-    if (!ready || op === "status") return { id: r.id, waitingForLogin: !ready };
+    const login = await checkLogin(r);
+    if (login.waitingForLogin || op === "status") return { id: r.id, ...login };
     if (!["scan", "shot"].includes(op)) throw Error("Run scan after sign-in");
-    delete r.loginPath;
     await connect(r);
+    delete r.loginPath;
+    delete r.loginRoute;
+    delete r.priorTabs;
     r.started = Date.now();
+    save(r);
+  }
+  if (
+    !(op === "network" && ref === "reset") &&
+    r.attached &&
+    r.simulationTargets &&
+    r.simulation &&
+    !(await request(r, "simulating"))
+  ) {
+    delete r.simulation;
+    r.notes.push("目标标签页地址已变化或已关闭，已撤销接口模拟。");
+    save(r);
+    if (!["status", "scan", "shot", "network"].includes(op))
+      throw Error(
+        "接口模拟已撤销，本次未操作。请用 ui_status 和 ui_scan 核实页面后重新设置。",
+      );
   }
   if (op === "status")
     return {
@@ -633,7 +671,12 @@ async function step(r: Run, op: string, ref = "", text = "") {
   const { reached } = remaining(limitsFor(r), r.steps.length, r.started);
   if (
     reached &&
-    !(op === "network" && ref === "reset" && !text && r.simulation)
+    !(
+      op === "network" &&
+      ref === "reset" &&
+      !text &&
+      (r.simulation || r.simulationTargets)
+    )
   )
     throw Error("Budget reached (" + reached + "). Add notes and finish.");
   if (
@@ -651,6 +694,8 @@ async function step(r: Run, op: string, ref = "", text = "") {
       ? recovery.expected
       : undefined;
   if (op === "frame") {
+    if (r.attached && r.simulation && ref !== "top")
+      throw Error("Reset the attached simulation before entering a frame");
     if (ref === "top") r.scopes = [];
     else {
       const next = frameScope(ref, text);
@@ -675,26 +720,28 @@ async function step(r: Run, op: string, ref = "", text = "") {
   if (op === "network") {
     if (
       isEndpointMode(ref) ||
-      (ref === "reset" && isEndpointMode(r.simulation?.mode))
+      (ref === "reset" &&
+        (isEndpointMode(r.simulation?.mode) || !!r.simulationTargets))
     ) {
-      if (
-        !r.monitoring ||
-        r.attached ||
-        r.persistent !== false ||
-        r.scopes?.length ||
-        r.createPolicy
-      )
-        throw Error(
-          "Endpoint simulation requires --temporary in the main frame without a create policy",
-        );
+      if (!r.monitoring || (r.scopes?.length && ref !== "reset"))
+        throw Error("Endpoint simulation requires the main frame");
       if (ref !== "reset" && r.simulation)
         throw Error("Reset the previous network simulation first");
       if (ref === "reset" && text)
         throw Error("Reset takes no other arguments");
       const next = ref === "reset" ? undefined : injection(ref, text).scenario;
-      await request(r, "simulate", ref, text);
+      checkSimulation(r, next);
+      const inScope = await request(r, "simulate", ref, text);
       if (r.deep) r.guarded = true;
       r.simulation = next;
+      if (!next && r.attached && !inScope) {
+        save(r);
+        return {
+          network: describe(undefined),
+          targetUnavailable: true,
+          ...runState(r),
+        };
+      }
     } else {
       if (r.deep)
         throw Error(
@@ -703,7 +750,8 @@ async function step(r: Run, op: string, ref = "", text = "") {
       configureNetwork(r, simulation(ref, text));
     }
     save(r);
-    if (reached) return { network: describe(r.simulation), ...runState(r) };
+    if (reached || r.needsRescan)
+      return { network: describe(r.simulation), ...runState(r) };
     return observe(r, "网络条件 · " + describe(r.simulation));
   }
   const item = r.last?.items.find((i) => i.id === ref);
@@ -921,6 +969,11 @@ export async function runCommand(
         throw Error("Expected --network-config FILE");
       config = networkConfig(readFileSync(file, "utf8"));
     }
+    const targetIndex = flags.indexOf("--simulation-targets");
+    const targets =
+      targetIndex < 0
+        ? undefined
+        : simulationTargets(flags.splice(targetIndex, 2)[1]);
     const overrides = takeLimits(flags);
     const existing = op === "attach";
     const allowed = existing
@@ -940,7 +993,7 @@ export async function runCommand(
     )
       throw Error(
         (existing
-          ? "Use attach URL [--deep | --standard] [--native | --network-config FILE]"
+          ? "Use attach URL [--deep | --standard] [--native | --network-config FILE] [--simulation-targets JSON]"
           : "Use open URL [--deep | --standard] [--temporary] [--visible [--manual-login] | --record]") +
           " [--max-steps N] [--max-screenshots N] [--max-minutes N]",
       );
@@ -951,12 +1004,14 @@ export async function runCommand(
       config,
       policy,
       overrides,
+      targets,
     );
     return {
       ...output,
       transport,
       deep: !!run.deep,
       readOnlyPostPaths: allowedPaths(run),
+      simulationTargets: run.simulationTargets,
     };
   }
   if (!/^[a-f0-9-]{36}$/.test(id || ""))
@@ -1027,6 +1082,7 @@ export async function runCommand(
       signal?.throwIfAborted();
       if (
         r.needsRescan &&
+        !(op === "network" && ref === "reset" && r.simulationTargets) &&
         ![
           "status",
           "scan",
@@ -1048,6 +1104,7 @@ export async function runCommand(
         return {
           ...output,
           readOnlyPostPaths: allowedPaths(r),
+          simulationTargets: r.simulationTargets,
           network: describe(r.simulation),
           ...runState(r),
           transport,

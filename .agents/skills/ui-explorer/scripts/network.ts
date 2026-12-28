@@ -1,5 +1,6 @@
 import { setTimeout as wait } from "node:timers/promises";
 import {
+  checkSimulation,
   exactPath,
   scenarioLabel,
   type Injection,
@@ -348,6 +349,17 @@ export function monitor(
   }
   let guarded = false;
   let active: (Injection & { cancel: AbortController }) | undefined;
+  function clearSimulation() {
+    active?.cancel.abort();
+    active = undefined;
+  }
+  if (session.attached && session.simulationTargets) {
+    page.on("framenavigated", (frame) => {
+      if (frame === page.mainFrame() && !matches(frame.url()))
+        clearSimulation();
+    });
+    page.on("close", clearSimulation);
+  }
   function target(req: Request, url: URL | null) {
     return (
       api(req) &&
@@ -458,16 +470,10 @@ export function monitor(
   return {
     begin,
     protect,
-    cancelPending: () => active?.cancel.abort(),
+    cancelPending: clearSimulation,
+    simulating: () => !!active,
     async simulate(next?: Injection) {
-      if (
-        session.attached ||
-        session.persistent !== false ||
-        session.createPolicy
-      )
-        throw Error(
-          "Network simulation requires an isolated temporary session",
-        );
+      checkSimulation(session, next?.scenario);
       if (next) {
         if (active) throw Error("Reset the previous network simulation first");
         if (session.deep) await protect();
@@ -481,9 +487,8 @@ export function monitor(
           }
         }
       } else if (active) {
-        active.cancel.abort();
+        clearSimulation();
         if (!guarded) await page.unroute("**/*", intercept);
-        active = undefined;
       }
     },
     guard: () => prevented.splice(0),

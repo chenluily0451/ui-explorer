@@ -211,7 +211,7 @@ npm run -s ui -- --cli open https://example.org/workbench --visible --manual-log
 
 HTML 和 Markdown 报告列出首次探索路径、待测分支及操作结果。`summary.json` 另存结构状态图和操作记录。探索率按已发现入口中悬停、点击或局部滚动的入口去重，已核验数单列。候选为空时仍需查看待测路径和已操作但未核验的入口。重复控件及动态名称可能影响统计。工具拦截输入、常见开关和风险操作，无法判断所有自定义控件的副作用。请在授权测试环境使用并避开自动保存操作。
 
-**请求保护** 仅适用于非原生模式，在接入已有标签页后或专用浏览器首次交互前启用。深度模式默认拦截目标页可路由的非 GET、HEAD、OPTIONS 请求，包括只读 POST。报告将这些拦截标为测试限制。运行期间请勿同时操作该标签页。指定只读 POST 白名单时，专用浏览器会将保护提前至首次导航前，手动登录在登录后接入。深度模式可在临时会话下定向模拟超时、HTTP 异常和 Mock 数据。保护无法覆盖所有情况，例如服务工作线程、WebSocket、GET 写入、本地存储、其他标签页和断开后的延迟操作。请避开任何可能自动保存的交互。
+**请求保护** 仅适用于非原生模式，在接入已有标签页后或专用浏览器首次交互前启用。深度模式默认拦截目标页可路由的非 GET、HEAD、OPTIONS 请求，包括只读 POST。报告将这些拦截标为测试限制。运行期间请勿同时操作该标签页。指定只读 POST 白名单时，专用浏览器会将保护提前至首次导航前，手动登录在登录后接入。深度模式可在临时会话或已授权的接入标签页中定向模拟超时、HTTP 异常和 Mock 数据。保护无法覆盖所有情况，例如服务工作线程、WebSocket、GET 写入、本地存储、其他标签页和断开后的延迟操作。请避开任何可能自动保存的交互。
 
 ## 验收需要登录的工作台
 
@@ -253,7 +253,9 @@ npm run -s ui -- --cli open https://example.org/workbench --visible --manual-log
 npm run -s ui -- --cli status RUN
 ```
 
-工具会等候 SSO 自动跳转，最长约 15 秒。若 `waitingForLogin` 仍为 `true`，检查专用窗口，完成必要的登录后再用 `status` 复查。返回 `false` 只表示原标签页已回到目标来源和路径。用 `scan` 确认业务页面和可见的 `frames`。
+工具会等候 SSO 自动跳转，最长约 15 秒。若 `waitingForLogin` 仍为 `true`，检查专用窗口，完成必要的登录后再用 `status` 复查。返回 `false` 表示已匹配目标来源、路径和 `#/route`，实际登录结果仍需核实。用 `scan` 确认业务页面和可见的 `frames`。
+
+`loginState` 为 `ready` 时继续使用原标签，`recovered` 表示已绑定唯一匹配的新标签。若仍在等待，`waiting` 表示目标尚未返回，`closed` 表示原标签已关闭且没找到匹配页，`ambiguous` 表示无法唯一定位。保留一个与目标地址匹配的业务页，再用原 RUN 复查即可。
 
 ```sh
 npm run -s ui -- --cli scan RUN
@@ -327,7 +329,7 @@ npm run -s ui -- --cli finish RUN
 
 > 用 UI Explorer 检查本地模拟页面的详情抽屉。对比桌面和 390px 窄屏，定位裁切对应的 CSS。先在正常网络下点击更新，再分别模拟慢速 3G 和请求中断，每轮恢复网络。报告附上接口状态、页面提示和复现步骤。
 
-日常探索会自动检查下列信号。网络模拟需要明确提出，并在临时浏览器的主页面执行。
+日常探索会自动检查下列信号。网络模拟需要明确提出。定向模拟还可用于已授权接入的页面。
 
 | 检查内容 | 报告里能看到什么 |
 | --- | --- |
@@ -346,7 +348,7 @@ CDP 模式默认采集。HTML 和 Markdown 报告的「网络与性能」按方�
 
 工具检查小型同源 JSON 的顶层 `success` 和 `code`。明确使用 CLI 时可用 `--network-config FILE` 指定慢查询阈值、成功码及经授权的只读 POST 精确路径。工具不会按名称自动放行查询。[配置示例与采集边界](../.agents/skills/ui-explorer/references/commands.md#性能与接口配置)
 
-**只读查询与定向模拟**　MCP 在 `ui_open` 和 `ui_attach` 支持 `readOnlyPostPaths`，仅用于已授权的同源只读 POST。临时浏览器的 `ui_network` 支持 `timeout`、`http` 和 `mock`，命中记录单独展示。详见[接口测试指南与演示检查表](network-testing.md)。
+**只读查询与定向模拟**　MCP 在 `ui_open` 和 `ui_attach` 支持 `readOnlyPostPaths`，仅用于已授权的同源只读 POST。临时窗口或启动时声明 `simulationTargets` 的深度 CDP 接入都可以通过 `ui_network` 模拟 `timeout`、`http` 和 `mock`，命中记录单独展示。详见[接口测试指南与演示检查表](network-testing.md)。
 
 **普通模式网络模拟**还支持 Slow 3G、离线和指定接口中断。只在获准的临时测试环境使用。下面的命令在普通临时会话（MCP 传 `deep: false, temporary: true`，CLI 用 `open URL --standard --temporary`）的主页面执行，将 `RUN` 替换为运行编号。每次开启模拟后执行相同操作并查看反馈，再恢复网络。指定路径匹配同源各查询参数和请求方法。
 

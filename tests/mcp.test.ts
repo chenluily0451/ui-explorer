@@ -26,7 +26,11 @@ const config = JSON.parse(
   }),
 ).mcpServers["ui-explorer"];
 
-async function connect(t: TestContext, limitsFile?: string) {
+async function connect(
+  t: TestContext,
+  limitsFile?: string,
+  chromeDir?: string,
+) {
   const client = new Client({ name: "ui-explorer-tests", version: "1.0.0" });
   const transport = new StdioClientTransport({
     ...config,
@@ -34,6 +38,7 @@ async function connect(t: TestContext, limitsFile?: string) {
     // Chrome inherits the server environment. A fake HOME can hide the macOS login keychain.
     env: {
       UI_EXPLORER_NO_UPDATE_CHECK: "1",
+      ...(chromeDir ? { UI_EXPLORER_CHROME_DIR: chromeDir } : {}),
       ...(limitsFile ? { UI_EXPLORER_LIMITS_FILE: limitsFile } : {}),
     },
   });
@@ -719,5 +724,180 @@ test(
         assert.match(contents, /接口模拟命中记录/);
     }
     t.diagnostic(end.report);
+  },
+);
+
+test("MCP attach rejects unsupported modes and invalid simulation grants before connecting", async (t) => {
+  const { invoke } = await connect(t);
+  const url = "https://example.test/";
+  const simulationTargets = [{ method: "POST", path: "/api/getData" }];
+  for (const options of [{ native: true }, { deep: false }]) {
+    await assert.rejects(
+      invoke("ui_attach", { url, simulationTargets, ...options }),
+      /deep CDP/,
+    );
+  }
+  await assert.rejects(
+    invoke("ui_open", { url, simulationTargets }),
+    /Unrecognized/,
+  );
+  await assert.rejects(
+    invoke("ui_attach", {
+      url,
+      simulationTargets: [{ method: "GET", path: "/api/*" }],
+    }),
+    /exact path/,
+  );
+});
+
+test(
+  "MCP attached simulations isolate one tab, retain write protection and clean up after navigation and finish",
+  { skip: !process.env.UI_E2E },
+  async (t) => {
+    const { chromium } = await import("playwright-core");
+    const home = mkdtempSync(join(tmpdir(), "ui-attach-test-"));
+    t.after(() => rmSync(home, { recursive: true, force: true }));
+    const hits: string[] = [];
+    const server = createServer((req, res) => {
+      if (req.url?.startsWith("/api/")) {
+        hits.push(req.method + " " + req.url);
+        res.setHeader("Content-Type", "application/json");
+        return res.end('{"value":"real"}');
+      }
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.end(`<button onclick="query()">查询</button><span role="status"></span><iframe src="about:blank"></iframe>
+      <script>async function query(){
+        const status=document.querySelector('span');
+        try{const response=await fetch('/api/getData',{method:'POST'});
+          status.textContent=response.ok?(await response.json()).value:'HTTP '+response.status;
+        }catch{status.textContent='请求超时或失败';}
+      }</script>`);
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    t.after(() => server.close());
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    const base = "http://127.0.0.1:" + address.port;
+    const url = base + "/#/dashboard/2097";
+    const context = await chromium.launchPersistentContext(home, {
+      ...(process.env.CHROME_PATH
+        ? { executablePath: process.env.CHROME_PATH }
+        : { channel: "chrome" }),
+      args: ["--remote-debugging-port=0"],
+      headless: true,
+    });
+    t.after(() => context.close());
+    const page = context.pages()[0];
+    await page.goto(url);
+    const other = await context.newPage();
+    await other.goto(base + "/#/dashboard/999");
+    const { invoke } = await connect(t, undefined, home);
+    const target = { method: "POST", path: "/api/getData" };
+    const rule = { mode: "http", ...target, status: 500 };
+    const bare = (await invoke("ui_attach", { url })).data.id;
+    try {
+      await assert.rejects(
+        invoke("ui_network", { run: bare, ...rule }),
+        /not authorized/,
+      );
+    } finally {
+      await invoke("ui_finish", { run: bare });
+    }
+    const start = (
+      await invoke("ui_attach", { url, simulationTargets: [target] })
+    ).data;
+    const run = start.id;
+    const call = async (op: string, args = {}) =>
+      (await invoke("ui_" + op, { run, ...args })).data;
+    const query = async () => {
+      const ref = (await call("list"))
+        .find((s: string) => s.includes("查询"))
+        .split(" ")[0];
+      return call("click", { ref });
+    };
+    const real = () =>
+      fetch("/api/getData", { method: "POST" })
+        .then((r) => r.status)
+        .catch(() => 0);
+    let end;
+    try {
+      assert.deepEqual(start.simulationTargets, [target]);
+      assert.deepEqual((await call("status")).simulationTargets, [target]);
+      await assert.rejects(
+        call("network", { ...rule, path: "/api/else" }),
+        /not authorized/,
+      );
+      await assert.rejects(
+        call("network", { ...rule, method: "GET" }),
+        /not authorized/,
+      );
+      await call("network", { mode: "timeout", ...target, timeoutMs: 300 });
+      const timeout = await query();
+      assert.ok(
+        timeout.metrics.some(
+          (m: any) => m.simulated === "timeout" && m.status === "ERR_TIMED_OUT",
+        ),
+      );
+      assert.ok(timeout.feedback.includes("请求超时或失败"));
+      await call("network", { mode: "reset" });
+      await call("network", rule);
+      const http = await query();
+      assert.ok(
+        http.metrics.some(
+          (m: any) => m.simulated === "http" && m.status === "500",
+        ),
+      );
+      assert.ok(http.feedback.includes("HTTP 500"));
+      assert.deepEqual(hits, []);
+      assert.equal(await other.evaluate(real), 200);
+      assert.equal(
+        await page.evaluate(() => fetch("/api/getData").then((r) => r.status)),
+        200,
+      );
+      assert.equal(await page.frames()[1].evaluate(real), 0);
+      assert.equal(
+        await page.evaluate(() =>
+          fetch("/api/getData?x=1", { method: "POST" })
+            .then((r) => r.status)
+            .catch(() => 0),
+        ),
+        0,
+      );
+      assert.deepEqual(hits, ["POST /api/getData", "GET /api/getData"]);
+      await call("network", { mode: "reset" });
+      assert.equal(await page.evaluate(real), 0);
+      await call("network", {
+        mode: "mock",
+        ...target,
+        body: { value: "mocked" },
+      });
+      assert.ok((await query()).feedback.includes("mocked"));
+      await page.goto(base + "/#/outside");
+      assert.equal((await call("status")).network, "正常网络");
+      assert.equal(
+        (await call("network", { mode: "reset" })).targetUnavailable,
+        true,
+      );
+      await page.goto(url);
+      assert.equal(await page.evaluate(real), 0);
+      await call("network", { mode: "timeout", ...target, timeoutMs: 30000 });
+      const requested = page.waitForRequest("**/api/getData");
+      const pending = page.evaluate(real);
+      await requested;
+      assert.equal(
+        (await call("network", { mode: "reset" })).network,
+        "正常网络",
+      );
+      assert.equal(await pending, 0);
+      assert.deepEqual(hits, ["POST /api/getData", "GET /api/getData"]);
+      await call("network", rule);
+    } finally {
+      end = await call("finish");
+    }
+    assert.equal(end.performance.simulated, 4);
+    assert.equal(end.performance.http + end.performance.network, 0);
+    assert.equal(page.isClosed(), false);
+    assert.equal(await page.evaluate(real), 200);
   },
 );

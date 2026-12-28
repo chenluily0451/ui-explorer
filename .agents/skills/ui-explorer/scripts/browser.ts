@@ -1,3 +1,4 @@
+import { matchLogin, selectLoginTab, type TabInfo } from "./login.ts";
 import {
   collect,
   type Cursor,
@@ -49,6 +50,9 @@ export type Session = {
   route?: string;
   persistent?: boolean;
   loginPath?: string;
+  loginRoute?: string;
+  priorTabs?: string[];
+  simulationTargets?: import("./scenarios.ts").SimulationTarget[];
   scopes?: FrameScope[];
   simulation?: Simulation;
   viewportOverride?: string;
@@ -162,8 +166,21 @@ export async function launch(
     dev(s, "list_network_requests", String(s.page));
     dev(s, "list_console_messages", String(s.page));
     await page.bringToFront();
+    if (s.loginPath)
+      s.priorTabs = (await listTabs(s))
+        .filter((t) => t.type === "page" && t.id !== s.tab)
+        .map((t) => t.id);
     await beforeNavigation?.();
-    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 25000 });
+    try {
+      await page.goto(url, { waitUntil: "domcontentloaded", timeout: 25000 });
+    } catch (error) {
+      // An SSO redirect can replace the navigation or close its opener.
+      if (
+        !s.loginPath ||
+        !(page.isClosed() || String(error).includes("net::ERR_ABORTED"))
+      )
+        throw error;
+    }
   } finally {
     await browser.close();
   }
@@ -304,14 +321,45 @@ export async function cleanup(s: Session) {
   if (errors.length) throw Error("Check cleanup: " + errors.join(", "));
 }
 
-// Only compare the target URL. Do not inspect the login document or its fields.
-export async function returnedToTarget(s: Session) {
-  const pages = (await (
+// Compare tab metadata only. Never evaluate scripts in a login document.
+async function listTabs(s: Session): Promise<TabInfo[]> {
+  return (
     await fetch(s.endpoint + "/json/list", {
       signal: AbortSignal.timeout(2000),
     })
-  ).json()) as { id: string; url: string }[];
-  const target = pages.find((p) => p.id === s.tab);
-  const url = target && URL.parse(target.url);
-  return !!url && url.origin === s.origin && url.pathname === s.loginPath;
+  ).json() as Promise<TabInfo[]>;
+}
+
+export async function loginStatus(s: Session, initialWait = false) {
+  const deadline = Date.now() + (initialWait ? 15000 : 0);
+  let match = selectLoginTab(s, await listTabs(s));
+  while (match.id || Date.now() < deadline) {
+    await wait(initialWait ? 500 : 250);
+    const next = selectLoginTab(s, await listTabs(s));
+    if (match.id && match.id === next.id) {
+      if (next.id === s.tab)
+        return { waitingForLogin: false, loginState: "ready" };
+      // DevTools and Playwright use different IDs. Only switch both together
+      // after a second identity check. Never choose the first tab by position.
+      const pages = dev(s, "list_pages").pages.filter((p: { url: string }) =>
+        matchLogin(s, p.url),
+      );
+      if (
+        pages.length === 1 &&
+        Number.isSafeInteger(pages[0].id) &&
+        selectLoginTab(s, await listTabs(s)).id === next.id
+      ) {
+        s.page = pages[0].id;
+        s.tab = next.id;
+        return { waitingForLogin: false, loginState: "recovered" };
+      }
+      return { waitingForLogin: true, loginState: "ambiguous" };
+    }
+    match = next;
+    if (Date.now() >= deadline) break;
+  }
+  return {
+    waitingForLogin: true,
+    loginState: match.id ? "waiting" : match.reason,
+  };
 }

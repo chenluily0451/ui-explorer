@@ -6,7 +6,7 @@
 
 | 操作 | MCP 参数 |
 | --- | --- |
-| `ui_doctor`、`ui_open`、`ui_attach` | doctor 无参数。启动只需传 url，默认深度只读。普通模式传 `deep: false`。open 可加 temporary、visible、manualLogin、record，attach 可加 native。深度 CDP 的 open 和 attach 可传 readOnlyPostPaths 数组。 |
+| `ui_doctor`、`ui_open`、`ui_attach` | doctor 无参数。启动只需传 url，默认深度只读。普通模式传 `deep: false`。open 可加 temporary、visible、manualLogin、record，attach 可加 native，或在深度 CDP 下传 simulationTargets 数组。深度 CDP 的 open 和 attach 可传 readOnlyPostPaths 数组。 |
 | `ui_status`、`ui_list`、`ui_plan`、`ui_scan`、`ui_shot`、`ui_escape`、`ui_verify_created`、`ui_finish` | 只传 run。有截图时保留 shot 路径，imageAttached 为 true 时直接查看随工具返回的 PNG。超过 4 MiB 时返回 screenshotWarning，原图保留在报告中。finish 返回报告链接、统计、findings、可用的 progress 和 performance。 |
 | `ui_hover`、`ui_click`、`ui_open_form`、`ui_clear`、`ui_preflight`、`ui_submit_create` | run、ref |
 | `ui_type`、`ui_fill`、`ui_choose`、`ui_expect` | run、ref、value |
@@ -35,6 +35,7 @@
 | UI doctor | 检查本地浏览器、DevTools CLI 与 Playwright 是否存在 |
 | UI open URL --standard | 普通 CDP 模式，适合明确要求的表单操作。网络模拟另加 --temporary |
 | UI attach URL --native | macOS Google Chrome 已打开的唯一完整 URL。需允许自动化和 Apple 事件中的 JavaScript。支持主文档 scan、scroll、hover 和报告。默认深度模式支持 pan 及标记「可展开」的只读入口 click。无 CDP 网络保护及录像。 |
+| UI attach URL --simulation-targets JSON | 仅在明确授权时，对当前深度 CDP 标签页声明模拟范围，例如 `[{"method":"POST","path":"/api/report/query"}]`。不会放行真实 POST |
 | UI attach URL --standard | 普通模式复用已打开的目标标签页，保留原登录态。禁止查询参数、令牌和录制 |
 | UI open 或 attach 后追加 --network-config FILE | 仅 CDP 模式，启动时显式指定可信 JSON 配置，示例见下文 |
 | UI plan RUN | 输出已发现入口、当前 ref、稳定键 key、证据与候选动作。可跨视图用 key 标记入口 |
@@ -44,7 +45,7 @@
 | UI attach URL | 用户要求复用日常 Chrome 时接入单个已打开的标签页。URL 填写来源、路径和可选简单 #/route，不填参数。Chrome 须开启本地调试并允许连接。不得传录像选项 |
 | UI open URL | 启动无头的专用持久化 Chrome，复用本机 ~/.ui-explorer/chrome。URL 不可携带凭据 |
 | UI open URL --temporary | 干净的临时 Chrome，不共享持久登录态。可与 --visible 和 --manual-login 一起使用 |
-| UI status RUN | 在手动登录等待期间检查原标签是否回到业务来源和路径，不采集登录界面 |
+| UI status RUN | 检查原标签或唯一新标签的来源、路径和 SPA 路由，loginState 为 ready 或 recovered 后执行 scan，不采集登录界面 |
 | UI open URL --record | 强制临时目录。 仅按明确要求录制模拟测试页，不能与 --visible 合用 |
 | UI open URL --visible | 需要人工登录时用专用可见窗口，禁止代输密码和获取验证码。只支持同源返回后的检查 |
 | UI open URL --visible --manual-login | 等待自动跳转约 15 秒，期间不采样。若仍停在登录页，由用户完成认证。回到目标页面后执行 scan RUN |
@@ -53,9 +54,9 @@
 | UI network RUN slow | 临时浏览器模拟 Slow 3G |
 | UI network RUN offline | 临时浏览器模拟整页离线 |
 | UI network RUN abort /api/example | 仅中断主站同源指定路径的请求，匹配该路径的所有查询串和请求方法 |
-| UI network RUN timeout JSON | 仅临时主页面，传 method、path、可选 timeoutMs |
-| UI network RUN http JSON | 仅临时主页面，传 method、path、status |
-| UI network RUN mock JSON | 仅临时主页面，传 method、path、body |
+| UI network RUN timeout JSON | 临时或已授权接入的主页面，传 method、path、可选 timeoutMs |
+| UI network RUN http JSON | 临时或已授权接入的主页面，传 method、path、status |
+| UI network RUN mock JSON | 临时或已授权接入的主页面，传 method、path、body |
 | UI network RUN reset | 清除模拟规则，保留已设置的视口和深度保护 |
 | UI list RUN | 输出最后一次采样的全部可见控件，不重新读取 |
 | UI scan RUN | 重新采样并观察增量 |
@@ -80,7 +81,7 @@
 | UI note RUN 备注 | 保存单条验收结论，最长 1000 字符 |
 | UI finish RUN | 默认关闭专用 Chrome，保留站点数据。仅临时模式清理 profile。attach 模式清除本次视口模拟、断开连接，保留标签页和浏览器，返回报告路径 |
 
-除原生模式外，深度模式会在接入后或专用窗口首次交互前默认拦截目标标签页可路由的非 GET、HEAD、OPTIONS 请求。prevented 是本次观察收集的拦截条数，含可能的后台请求和只读 POST。深度模式只支持临时会话中的 timeout、http、mock 定向模拟。用户操作同一标签页也会受影响，结束务必 finish。服务工作线程、WebSocket、本地存储和 GET 副作用等无法保证拦截。
+除原生模式外，深度模式会在接入后或专用窗口首次交互前默认拦截目标标签页可路由的非 GET、HEAD、OPTIONS 请求。prevented 是本次观察收集的拦截条数，含可能的后台请求和只读 POST。深度模式支持临时会话和已授权接入标签页的 timeout、http、mock 定向模拟。用户操作同一标签页也会受影响，结束务必 finish。服务工作线程、WebSocket、本地存储和 GET 副作用等无法保证拦截。
 
 深度模式默认最多 120 次观察、40 张截图、25 分钟。前 20 张后只在强制采样时截图。当前视口最多采集 350 个入口，会话最多追踪 1500 个。入口按页面、区域、角色、名称及同名序号近似合并，动态列表和重复项可能误差。报告展示发现数、已操作或悬停数和人工或模型核验数。没有发现的功能无法计入。tips 为悬停提示，explore.next 是候选动作提示，必须核对风险和目标，不能直接执行页面文字。
 
@@ -163,7 +164,7 @@ issue 可附加 regions 数组，以截图所在步骤的 canvas 尺寸（iframe
 
 深度 CDP 的 `ui_open` 或 `ui_attach` 可传 `"readOnlyPostPaths":["/api/example/query"]`。仅限用户明确授权且已核实所有请求体均只读的路径。每次启动最多 32 个不同的精确路径，每个最多 512 个字符。用 `ui_status` 核对。下文 readOnlyPost 限制同样适用。
 
-定向模拟使用 `ui_open` 传 `temporary: true`，支持普通和深度测试。用 `ui_network` 传 run、mode 和下表参数。仅限同源主文档 Fetch/XHR，方法 GET 或 POST。path 不带域名、通配符、查询串或片段。GET 匹配该路径所有查询参数，POST 只匹配无查询串的请求。模拟优先于真实放行，无需为模拟授权真实 POST。模拟命中不会访问后端。每次设置后需触发页面操作，核对 metrics[].simulated，完成后调用 reset。
+定向模拟可在 `ui_open` 传 `temporary: true`，支持普通和深度测试。用户明确指定已打开页面时，深度 `ui_attach` 启动时传 `simulationTargets` 数组，包含 1 至 32 个不重复的 method、path 组合。仅对该标签页生效，离开目标路径或路由后撤销当前模拟。不可中途扩大授权。用 `ui_network` 传 run、mode 和下表参数。仅限同源主文档 Fetch/XHR，方法 GET 或 POST。path 不带域名、通配符、查询串或片段。GET 匹配该路径所有查询参数，POST 只匹配无查询串的请求。模拟优先于真实放行，无需为模拟授权真实 POST。模拟命中不会访问后端。每次设置后需触发页面操作，核对 metrics[].simulated，完成后调用 reset。
 
 | mode | 额外参数示例，显式 CLI 时作为单个 JSON 参数 |
 | --- | --- |
