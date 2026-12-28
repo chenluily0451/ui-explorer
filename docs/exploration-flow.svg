@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="414" viewBox="0 0 900 414" role="img" aria-labelledby="title description" lang="zh-CN">
+  <title id="title">UI Explorer 的深度测试流程</title>
+  <desc id="description">提供网址后，Agent 检查环境并打开浏览器。每轮观察页面、选择安全操作、核对结果。有待测入口就继续探索，复查确认范围内的分支已处理或达到步数、时间上限时生成报告。</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2="1">
+      <stop stop-color="#f0f2ff"/><stop offset="1" stop-color="#eefbf8"/>
+    </linearGradient>
+    <linearGradient id="start" x2="1" y2=".2">
+      <stop stop-color="#4655dc"/><stop offset="1" stop-color="#272e91"/>
+    </linearGradient>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif }
+      .title { font-size:22px; font-weight:650; fill:#192353 }
+      .body { font-size:17px; fill:#425173 }
+      .link { stroke:#5260d9; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; fill:none }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="898" height="412" rx="24" fill="url(#sky)" stroke="#dfe4f6"/>
+  <rect x="28" y="24" width="844" height="72" rx="16" fill="url(#start)"/>
+  <g transform="translate(53 45)" stroke="white" stroke-width="2.4" fill="none" stroke-linecap="round">
+    <rect x="0" y="0" width="36" height="29" rx="5"/><path d="M0 9h36M6 4.5h.2m5 0h.2"/>
+    <path stroke="#87ffe1" d="m14 24 8-10m-13 2-3 3 3 3m18-6 3 3-3 3"/>
+  </g>
+  <text x="108" y="68" font-weight="650" font-size="22" fill="#fff">把网址发给 Agent</text>
+  <text x="839" y="67" text-anchor="end" font-size="18" fill="#f2f6ff">检查环境，打开网页，需要登录时由你接手</text>
+  <g class="link">
+    <path d="M151 96v31m-6-6 6 6 6-6M283 194h34m-6-6 6 6-6 6M583 194h34m-6-6 6 6-6 6"/>
+    <path d="M692 254v20q0 13-13 13H164q-13 0-13-13v-15m-6 6 6-6 6 6"/>
+    <path stroke="#108671" d="M791 254v60m-6-6 6 6 6-6"/>
+  </g>
+  <g fill="white" stroke="#cfd8f2">
+    <rect x="28" y="134" width="246" height="120" rx="16"/>
+    <rect x="327" y="134" width="246" height="120" rx="16"/>
+    <rect x="626" y="134" width="246" height="120" rx="16"/>
+  </g>
+  <g class="link">
+    <g transform="translate(77 166)">
+      <circle cx="11" cy="11" r="10"/><path d="m19 19 8 8"/>
+      <path d="m7 15 2-6 6-2-2 6Z" fill="#23cda8" stroke="#078c77" stroke-width="1.5"/>
+    </g>
+    <path d="m371 166 23 12-11 2-3 11Z M387 158v5m9 0-4 4m9 5h-5"/>
+    <g transform="translate(675 166)">
+      <rect x="0" y="0" width="25" height="26" rx="5"/><path stroke="#078c77" d="m6 13 5 5 9-10"/>
+    </g>
+  </g>
+  <g text-anchor="middle">
+    <g class="title">
+      <text x="173" y="187">观察页面</text>
+      <text x="473" y="187">选择操作</text>
+      <text x="771" y="187">核对结果</text>
+    </g>
+    <g class="body">
+      <text x="151" y="224">识别控件、截图和请求</text>
+      <text x="450" y="224">点击、悬停或滚动</text>
+      <text x="749" y="224">检查变化，记录异常</text>
+    </g>
+    <rect x="303" y="269" width="240" height="36" rx="18" fill="#e2e7ff"/>
+    <text x="423" y="293" font-size="17" font-weight="550" fill="#343fba">还有待测入口，继续探索</text>
+  </g>
+  <rect x="28" y="322" width="844" height="68" rx="16" fill="#d5f5ec" stroke="#a4e2d3"/>
+  <text x="54" y="363" font-size="18" fill="#105c54">复查确认已完成，或达到步数、时间上限</text>
+  <path d="M474 356h50m-7-7 7 7-7 7" class="link" style="stroke:#108671"/>
+  <g transform="translate(586 341)" fill="none" stroke="#08796b" stroke-width="2.3" stroke-linejoin="round">
+    <path d="M0 0h15l8 8v22H0Z M15 0v8h8M5 23v-6m6 6V12m6 11v-9"/>
+  </g>
+  <text x="626" y="364" font-size="22" font-weight="650" fill="#075c50">生成 HTML 测试报告</text>
+</svg>

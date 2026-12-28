@@ -6,10 +6,11 @@ import {
 } from "./forms.ts";
 import { networkConfig, type NetworkConfig } from "./network.ts";
 import { advance } from "./graph.ts";
-import { planNext } from "./planner.ts";
+import { limitsFor, remaining, resolveLimits, takeLimits } from "./limits.ts";
+import { completion, planNext } from "./planner.ts";
 import { compare } from "./transition.ts";
 import { settle, type Sample } from "./stability.ts";
-import { budget, guard, mark, type Exploration } from "./explore.ts";
+import { guard, mark, type Exploration } from "./explore.ts";
 import { randomUUID, createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
@@ -80,6 +81,39 @@ function label(item: NonNullable<Run["last"]>["items"][number]) {
     .filter(Boolean)
     .join(" ");
 }
+function runState(
+  r: Run,
+  guidance = r.plan && r.last && planNext(r.plan, r.last, r.native),
+) {
+  const limits = limitsFor(r);
+  const clock = remaining(
+    limits,
+    r.steps.length,
+    r.loginPath ? Date.now() : r.started,
+  );
+  const budget = {
+    ...clock,
+    shotsLeft: Math.max(0, limits.maxScreenshots - shotCount(r.steps)),
+  };
+  const stop = clock.reached
+    ? {
+        action: "finish",
+        reason:
+          clock.reached === "maxSteps"
+            ? "已达到观察次数上限"
+            : "已达到探索时间上限",
+      }
+    : guidance && r.last && r.plan
+      ? completion(
+          r.plan,
+          r.last,
+          guidance,
+          !!r.steps.at(-1)?.stability?.timeout,
+        )
+      : undefined;
+  return { limits, budget, stop };
+}
+
 async function observe(
   r: Run,
   action: string,
@@ -212,10 +246,12 @@ async function observe(
 
   r.last = view;
   save(r);
+  const stateInfo = runState(r, guidance);
   const controls = view.items.map(label);
   const next = force ? controls : controls.filter((x) => !previous.has(x));
   return {
     id: r.id,
+    ...stateInfo,
     updateNotice: await update,
     screenshotWarning,
     recordingWarning: r.steps.length === 1 ? r.recordingWarning : undefined,
@@ -238,8 +274,8 @@ async function observe(
           ...guidance,
           node: node?.id,
           total: r.plan.branches.length,
-          shotsLeft: budget(true).shots - shotCount(r.steps),
-          remaining: budget(true).steps - r.steps.length,
+          shotsLeft: stateInfo.budget.shotsLeft,
+          remaining: stateInfo.budget.stepsLeft,
           next: guidance!.next.slice(0, 8),
         }
       : undefined,
@@ -282,12 +318,14 @@ async function start(
   existing: boolean,
   diagnostics?: NetworkConfig,
   policy?: CreatePolicy,
+  overrides: ReturnType<typeof takeLimits> = {},
 ) {
   if (flags.includes("--standard") && flags.includes("--deep"))
     throw Error("Choose either --deep or --standard");
   // The explicit single-create policy has always required an ordinary session.
   const deep =
     flags.includes("--deep") || (!policy && !flags.includes("--standard"));
+  const limits = resolveLimits(deep, overrides);
   const visible = flags.includes("--visible");
   const manual = flags.includes("--manual-login");
   const useNative = flags.includes("--native");
@@ -322,6 +360,7 @@ async function start(
     }
   }
   const r: Run = {
+    limits,
     createPolicy: policy,
     diagnostics,
     ...(deep ? { deep, plan: { branches: [] } as Exploration } : {}),
@@ -389,6 +428,7 @@ async function start(
           persistent: r.persistent,
           updateNotice: await update,
           waitingForLogin: matches < 2,
+          ...runState(r),
         },
       };
     }
@@ -409,6 +449,11 @@ async function start(
   }
 }
 async function finish(r: Run) {
+  const { limits, budget, stop } = runState(r);
+  const ending =
+    stop?.action === "finish"
+      ? { code: budget.reached ?? "explored", reason: stop.reason }
+      : { code: "explicit", reason: "会话已主动结束" };
   try {
     if (r.guarded) {
       await wait(750);
@@ -442,8 +487,22 @@ async function finish(r: Run) {
     await finishEvidence(r);
   }
   r.closed = true;
+  r.ending = ending;
+  r.notes.push(
+    ending.reason +
+      "。本次上限 " +
+      limits.maxSteps +
+      " 次观察、" +
+      limits.maxScreenshots +
+      " 张截图、" +
+      limits.maxMinutes +
+      " 分钟。",
+  );
   save(r);
   return {
+    limits,
+    budget,
+    ending,
     report: join(dir(r), "report.html"),
     summary: join(dir(r), "summary.json"),
   };
@@ -467,9 +526,11 @@ async function step(r: Run, op: string, ref = "", text = "") {
     if (!r.plan || !r.last) throw Error("Open with --deep and scan first");
     if (op === "plan") {
       const ids = new Map(r.last.items.map((i) => [i.key, i.id]));
+      const guidance = planNext(r.plan, r.last, r.native);
       return {
         truncated: r.plan.truncated,
-        ...planNext(r.plan, r.last, r.native),
+        ...guidance,
+        ...runState(r, guidance),
         node: r.plan.graph?.current,
         branches: r.plan.branches.map((b) => ({ ...b, ref: ids.get(b.key) })),
       };
@@ -482,7 +543,7 @@ async function step(r: Run, op: string, ref = "", text = "") {
       r.steps.length,
     );
     save(r);
-    return;
+    return { ok: true, ...runState(r) };
   }
   if (op === "list") {
     return r.last?.items.map(label) ?? [];
@@ -504,12 +565,9 @@ async function step(r: Run, op: string, ref = "", text = "") {
       deep: !!r.deep,
       origin: r.origin,
     };
-  const limits = budget(r.deep);
-  if (
-    r.steps.length >= limits.steps ||
-    Date.now() - r.started > limits.minutes * 60 * 1000
-  )
-    throw Error("Budget reached. Add notes and finish.");
+  const { reached } = remaining(limitsFor(r), r.steps.length, r.started);
+  if (reached)
+    throw Error("Budget reached (" + reached + "). Add notes and finish.");
   if (
     r.native &&
     !["scan", "shot", "scroll", "pan", "hover", "click"].includes(op)
@@ -758,6 +816,7 @@ export async function runCommand(args: string[], transport: "cli" | "mcp") {
         throw Error("Expected --network-config FILE");
       config = networkConfig(readFileSync(file, "utf8"));
     }
+    const overrides = takeLimits(flags);
     const existing = op === "attach";
     const allowed = existing
       ? ["--native", "--deep", "--standard"]
@@ -775,11 +834,19 @@ export async function runCommand(args: string[], transport: "cli" | "mcp") {
       new Set(flags).size !== flags.length
     )
       throw Error(
-        existing
+        (existing
           ? "Use attach URL [--deep | --standard] [--native | --network-config FILE]"
-          : "Use open URL [--deep | --standard] [--temporary] [--visible [--manual-login] | --record]",
+          : "Use open URL [--deep | --standard] [--temporary] [--visible [--manual-login] | --record]") +
+          " [--max-steps N] [--max-screenshots N] [--max-minutes N]",
       );
-    const { run, output } = await start(id, flags, existing, config, policy);
+    const { run, output } = await start(
+      id,
+      flags,
+      existing,
+      config,
+      policy,
+      overrides,
+    );
     return { ...output, transport, deep: !!run.deep };
   }
   if (!/^[a-f0-9-]{36}$/.test(id || ""))
@@ -815,7 +882,8 @@ export async function runCommand(args: string[], transport: "cli" | "mcp") {
     }
     if (r.id !== id || r.closed) throw Error("Invalid or closed session");
     const output = await step(r, op, ref, text);
-    if (op === "status") return { ...output, transport, deep: !!r.deep };
+    if (op === "status")
+      return { ...output, ...runState(r), transport, deep: !!r.deep };
     return output;
   } finally {
     unlinkSync(lock);

@@ -6,7 +6,7 @@ import type { View } from "./page.ts";
 import { chrome, dir, shot } from "./browser.ts";
 import { request } from "./attach.ts";
 import { nativeShot } from "./native.ts";
-import { budget } from "./explore.ts";
+import { limitsFor } from "./limits.ts";
 import { renderClips } from "./record.ts";
 export { startClip, checkRecording } from "./record.ts";
 
@@ -20,12 +20,12 @@ export function shouldCapture(
   op?: string,
 ) {
   const count = shotCount(r.steps);
-  const limit = budget(r.deep).shots;
+  const limit = limitsFor(r).maxScreenshots;
   // Reserve final screenshots for authorized creation and sidebar verification.
   if (r.createPolicy && !force && !changed && count >= limit - 3) return false;
   return (
     (force || changed || !r.steps.length || !!op) &&
-    count < (r.deep && !force ? 20 : limit)
+    count < (r.deep && !force ? Math.min(20, limit) : limit)
   );
 }
 
@@ -38,7 +38,13 @@ export async function captureEvidence(
 ) {
   const n = r.steps.length + 1;
   if (!shouldCapture(r, force, changed, op)) {
-    if (force || changed || op) return { screenshotWarning: "已达截图额度" };
+    if (force || changed || op)
+      return {
+        screenshotWarning:
+          shotCount(r.steps) >= limitsFor(r).maxScreenshots
+            ? "已达截图额度"
+            : "已预留截图额度，需要当前画面时可主动截图",
+      };
     return {};
   }
   const file = "step-" + String(n).padStart(3, "0") + ".png";

@@ -15,6 +15,7 @@ import { resolve, join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { scanFrame, actFrame, type FrameScope } from "./frames.ts";
 import { type View } from "./page.ts";
+import { limitsFor, type Limits } from "./limits.ts";
 
 export const root = resolve(import.meta.dirname, "../../../..");
 export const chrome =
@@ -37,6 +38,7 @@ export const doctor = () =>
     installed: existsSync(path),
   }));
 export type Session = {
+  limits?: Limits;
   createPolicy?: import("./forms.ts").CreatePolicy;
   diagnostics?: import("./network.ts").NetworkConfig;
   monitoring?: boolean;
@@ -138,7 +140,7 @@ export async function launch(
     "--browserUrl=" + s.endpoint,
     "--workspace=" + dir(s),
     "--performanceCrux=false",
-    "--idleTimeout=45m",
+    "--idleTimeout=" + Math.max(45, limitsFor(s).maxMinutes) + "m",
   ]);
   const marker = "about:blank#" + s.id;
   const { chromium } = await import("playwright-core");

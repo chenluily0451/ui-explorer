@@ -90,7 +90,13 @@ test(
           cli("attach", top + "/nonexistent"),
           /Chrome 标签页/,
         );
-        const local = await cli("attach", top, "--standard");
+        const local = await cli(
+          "attach",
+          top,
+          "--standard",
+          "--max-steps",
+          "4",
+        );
         try {
           assert.equal(local.deep, false);
           const frame = await cli("frame", local.id, "0", child);
@@ -99,7 +105,9 @@ test(
             .find((c: string) => c.includes("查找"))
             .split(" ")[0];
           await cli("hover", local.id, input);
-          await cli("resize", local.id, "900", "700");
+          const last = await cli("resize", local.id, "900", "700");
+          assert.equal(last.budget.reached, "maxSteps");
+          await assert.rejects(cli("scan", local.id), /Budget reached/);
         } finally {
           await cli("finish", local.id);
         }

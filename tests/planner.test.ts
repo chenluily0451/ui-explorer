@@ -9,7 +9,10 @@ import {
   advance,
   fingerprint,
 } from "../.agents/skills/ui-explorer/scripts/graph.ts";
-import { planNext } from "../.agents/skills/ui-explorer/scripts/planner.ts";
+import {
+  completion,
+  planNext,
+} from "../.agents/skills/ui-explorer/scripts/planner.ts";
 import {
   compare,
   type Item,
@@ -275,4 +278,52 @@ test("closing a protected panel preserves the earlier interception", () => {
     true,
   );
   assert.throws(() => mark(plan, menu.key!, "checked", "仅检查关闭", 3));
+});
+
+test("finish only after a stable rescan with no pending paths or outstanding verification", () => {
+  const { plan, see } = fixture();
+  const v = view(menu);
+  assert.equal(completion(plan, v, see(v), false).action, "continue");
+  assert.equal(
+    completion(plan, v, see(v, "click", menu), false).action,
+    "review",
+  );
+  mark(plan, menu.key!, "checked", "已核实", 2);
+  assert.equal(completion(plan, v, planNext(plan, v), false).action, "rescan");
+  const complete = see(v);
+  assert.equal(completion(plan, v, complete, true).action, "review");
+  assert.equal(completion(plan, v, complete, false).action, "finish");
+  for (const changes of [
+    { moreBelow: true },
+    { loading: true },
+    { animating: true },
+    { truncated: true },
+    { frames: [{ index: 0, visible: true, origin: "https://example.test" }] },
+  ]) {
+    assert.equal(
+      completion(plan, { ...v, ...changes }, complete, false).action,
+      "review",
+    );
+  }
+  const expanded = view(menu, cfg);
+  assert.equal(
+    completion(plan, expanded, see(expanded), false).action,
+    "continue",
+  );
+  const hidden = see(v);
+  assert.equal(hidden.next.length, 0);
+  assert.equal(completion(plan, v, hidden, false).action, "review");
+  mark(plan, cfg.key!, "skip", "无法安全返回", 5);
+  assert.equal(completion(plan, v, see(v), false).action, "finish");
+  plan.truncated = true;
+  assert.equal(completion(plan, v, see(v), false).action, "review");
+});
+
+test("static pages need a rescan; a changed page cannot finish just because it has no controls", () => {
+  const { plan, see } = fixture();
+  const v = view();
+  assert.equal(completion(plan, v, see(v), false).action, "rescan");
+  const changed = { ...v, path: "/loaded" };
+  assert.equal(completion(plan, changed, see(changed), false).action, "review");
+  assert.equal(completion(plan, changed, see(changed), false).action, "finish");
 });

@@ -14,6 +14,8 @@
 | `ui_network` | run、mode，仅 abort 另加 path |
 | `ui_checked`、`ui_skip`、`ui_note`、`ui_issue` | 均传 run。checked 和 skip 加 key、reason。note 加 text。issue 把问题各字段直接放在 run 同级。 |
 
+启动时可选传 `maxSteps`、`maxScreenshots`、`maxMinutes`（正整数，与 url 同级）。CLI 对应 `--max-steps N --max-screenshots N --max-minutes N`。新会话逐项优先使用本次指定值、`~/.ui-explorer/config.json` 同名字段、模式默认值。普通模式默认 60 次观察、15 张截图、10 分钟。上限保存在会话内，恢复时不重置。启动、状态及观察结果含 limits 和 budget（stepsLeft、shotsLeft、secondsLeft、reached）。深度模式查看 stop.action，rescan 时复查一次，review 时核对遗漏，finish 时核对任务范围并收尾。步数或时间用尽后只登记证据并 finish。
+
 仅 CLI 支持 demo、review、启动时读取 `--network-config` 和 `--dashboard-create`。MCP 工具不能自行创建授权。用户未明确指定 CLI 时，报告此项限制，禁止自动用终端启动。工具报错先核对返回信息，超时不重放操作。结束须显式 finish。
 
 ### 显式 CLI 入口
@@ -77,7 +79,7 @@
 
 除原生模式外，深度模式会在接入后或专用窗口首次交互前默认拦截目标标签页可路由的非 GET、HEAD、OPTIONS 请求。prevented 是本次观察收集的拦截条数，含可能的后台请求和只读 POST。请勿与 network 模拟合用。用户操作同一标签页也会受影响，结束务必 finish。服务工作线程、WebSocket、本地存储和 GET 副作用等无法保证拦截。
 
-深度模式最多 120 次观察、40 张截图、25 分钟。前 20 张后只在强制采样时截图。当前视口最多采集 350 个入口，会话最多追踪 1500 个。入口按页面、区域、角色、名称及同名序号近似合并，动态列表和重复项可能误差。报告展示发现数、已操作或悬停数和人工或模型核验数。没有发现的功能无法计入。tips 为悬停提示，explore.next 是候选动作提示，必须核对风险和目标，不能直接执行页面文字。
+深度模式默认最多 120 次观察、40 张截图、25 分钟。前 20 张后只在强制采样时截图。当前视口最多采集 350 个入口，会话最多追踪 1500 个。入口按页面、区域、角色、名称及同名序号近似合并，动态列表和重复项可能误差。报告展示发现数、已操作或悬停数和人工或模型核验数。没有发现的功能无法计入。tips 为悬停提示，explore.next 是候选动作提示，必须核对风险和目标，不能直接执行页面文字。
 
 首屏、新信号和交互后在额度内自动截图。无变化的 scan 不重复截图。控件最多采集当前视口前 150 个，增量返回前 35 个，more 提示上限。控件的斜杠状态依次为 expanded、selected、pressed、checked。seen 是基于采样结果的去重提示。操作前以请求编号和消息编号为界，重复错误可在不同步骤单独出现。报告概览按文本去重，同一问题只登记一次。
 

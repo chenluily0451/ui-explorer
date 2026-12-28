@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import type { Session } from "./browser.ts";
 import { monitor } from "./network.ts";
 import { scanFrame, actFrame, cssEvidence } from "./frames.ts";
-import { budget } from "./explore.ts";
+import { limitsFor } from "./limits.ts";
 import { dir } from "./browser.ts";
 import { setTimeout as wait } from "node:timers/promises";
 
@@ -303,7 +303,7 @@ async function serve() {
   server.listen(socket);
   const timer = setTimeout(
     () => void disconnect(),
-    budget(session.deep).minutes * 60000 + 10000,
+    limitsFor(session).maxMinutes * 60000 + 10000,
   );
   timer.unref();
   browser.on("disconnected", () => {

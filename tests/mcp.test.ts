@@ -6,7 +6,16 @@ import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { promisify } from "node:util";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { existsSync, readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import {
+  existsSync,
+  readFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { fixture } from "../.agents/skills/ui-explorer/scripts/fixture.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -17,12 +26,12 @@ const config = JSON.parse(
   }),
 ).mcpServers["ui-explorer"];
 
-async function connect(t: TestContext) {
+async function connect(t: TestContext, home?: string) {
   const client = new Client({ name: "ui-explorer-tests", version: "1.0.0" });
   const transport = new StdioClientTransport({
     ...config,
     cwd: tmpdir(),
-    env: { UI_EXPLORER_NO_UPDATE_CHECK: "1" },
+    env: { UI_EXPLORER_NO_UPDATE_CHECK: "1", ...(home ? { HOME: home } : {}) },
   });
   t.after(() => client.close());
   await client.connect(transport);
@@ -103,6 +112,16 @@ test("MCP stdio lists scoped tools, rejects extra arguments and keeps stdout cle
     }),
     /Unrecognized key/,
   );
+  for (const op of ["ui_open", "ui_attach"]) {
+    const schema = tools.find((tool) => tool.name === op)!.inputSchema;
+    for (const key of ["maxSteps", "maxMinutes", "maxScreenshots"]) {
+      assert.ok(Object.hasOwn(schema.properties!, key));
+      await assert.rejects(
+        invoke(op, { url: "https://example.test", [key]: 0 }),
+        /Invalid|Too small/,
+      );
+    }
+  }
   await assert.rejects(invoke("ui_status", { run: "../bad" }), /Invalid/);
   await assert.rejects(
     invoke("ui_resize", {
@@ -268,7 +287,20 @@ test(
       (
         await promisify(execFile)(
           process.execPath,
-          [ui, "--cli", "open", url, "--standard", "--temporary"],
+          [
+            ui,
+            "--cli",
+            "open",
+            url,
+            "--standard",
+            "--temporary",
+            "--max-steps",
+            "30",
+            "--max-screenshots",
+            "2",
+            "--max-minutes",
+            "60",
+          ],
           {
             encoding: "utf8",
             env: { ...process.env, UI_EXPLORER_NO_UPDATE_CHECK: "1" },
@@ -280,6 +312,11 @@ test(
       const status = (await invoke("ui_status", { run })).data;
       assert.equal(status.transport, "mcp");
       assert.equal(status.deep, false);
+      assert.deepEqual(status.limits, {
+        maxSteps: 30,
+        maxScreenshots: 2,
+        maxMinutes: 60,
+      });
       assert.equal(status.id, run);
       const ref = controls
         .find((s: string) => s.includes("更多筛选"))
@@ -303,6 +340,76 @@ test(
       await client.close();
     } finally {
       execFileSync(process.execPath, [ui, "--cli", "finish", run]);
+    }
+  },
+);
+
+test(
+  "MCP enforces custom budgets, keeps evidence open and recommends a stable early finish",
+  { skip: !process.env.UI_E2E },
+  async (t) => {
+    const home = mkdtempSync(join(tmpdir(), "ui-limits-home-"));
+    t.after(() => rmSync(home, { recursive: true, force: true }));
+    mkdirSync(join(home, ".ui-explorer"));
+    const file = join(home, ".ui-explorer", "config.json");
+    writeFileSync(file, '{"maxSteps":8,"maxScreenshots":1,"maxMinutes":3}');
+    const { invoke } = await connect(t, home);
+    const server = createServer((_req, res) => {
+      res.setHeader("Content-Type", "text/html");
+      res.end("<!doctype html><p>Static page</p>");
+    });
+    server.listen(0, "127.0.0.1");
+    t.after(() => {
+      server.close();
+    });
+    await once(server, "listening");
+    const addr = server.address();
+    assert.ok(addr && typeof addr !== "string");
+    const url = "http://127.0.0.1:" + addr.port;
+    for (const maxSteps of [2, 8]) {
+      const { data, image } = await invoke("ui_open", {
+        url,
+        temporary: true,
+        maxSteps,
+      });
+      const run = data.id;
+      const call = async (op: string, args = {}) =>
+        (await invoke("ui_" + op, { run, ...args })).data;
+      let end;
+      try {
+        assert.ok(image);
+        assert.deepEqual(data.limits, {
+          maxSteps,
+          maxScreenshots: 1,
+          maxMinutes: 3,
+        });
+        assert.equal(data.budget.shotsLeft, 0);
+        assert.equal(data.stop.action, "rescan");
+        writeFileSync(file, '{"maxSteps":1,"maxMinutes":1}');
+        assert.deepEqual((await call("status")).limits, data.limits);
+        const next = await call("shot");
+        assert.equal(next.shot, undefined);
+        assert.equal(next.explore.remaining, maxSteps - 2);
+        assert.equal(next.stop.action, "finish");
+        const plan = await call("plan");
+        assert.equal(plan.stop.action, "finish");
+        if (maxSteps === 2) {
+          assert.equal(plan.budget.reached, "maxSteps");
+          await assert.rejects(call("scan"), /Budget reached.*maxSteps/);
+        } else {
+          assert.equal(plan.budget.reached, undefined);
+          assert.match(plan.stop.reason, /复查后页面稳定/);
+        }
+        await call("note", { text: "收尾时仍可记录证据" });
+      } finally {
+        end = await call("finish");
+        writeFileSync(file, '{"maxSteps":8,"maxScreenshots":1,"maxMinutes":3}');
+      }
+      assert.equal(end.ending.code, maxSteps === 2 ? "maxSteps" : "explored");
+      const summary = JSON.parse(readFileSync(end.summary, "utf8"));
+      assert.deepEqual(summary.limits, data.limits);
+      assert.equal(summary.ending.reason, end.ending.reason);
+      assert.ok(readFileSync(end.report, "utf8").includes(end.ending.reason));
     }
   },
 );

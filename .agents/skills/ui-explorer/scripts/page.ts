@@ -820,6 +820,9 @@ export function inspect(
     issues: [...new Set(issues)].slice(0, 30),
     viewport: [innerWidth, innerHeight],
     scroll: [scrollX, scrollY],
+    moreBelow:
+      (document.scrollingElement?.scrollHeight ?? 0) >
+      scrollY + innerHeight + 2,
     truncated: controls.length > limit || candidates.length > 2500,
     path: location.pathname,
     dialogs: document.querySelectorAll("dialog[open],[role=dialog]").length,

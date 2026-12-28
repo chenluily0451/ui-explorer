@@ -216,3 +216,58 @@ export function planNext(plan: Exploration, view: View, native = false) {
   }
   return { ...progress(plan), recovery, next };
 }
+
+// Recommend a finish, but keep the run open for evidence, explicit user checks
+// and ui_finish. An empty, filtered candidate list alone is never sufficient.
+export function completion(
+  plan: Exploration,
+  view: View,
+  guidance: ReturnType<typeof planNext>,
+  timedOut: boolean,
+) {
+  const g = plan.graph;
+  const edge = g?.edges.at(-1);
+  if (timedOut || view.loading || view.animating)
+    return { action: "review", reason: "页面或请求尚未稳定，稍后复查" };
+  if (guidance.next.length || guidance.recovery?.action)
+    return { action: "continue", reason: "仍有候选操作或回溯路径" };
+  if (guidance.pending || guidance.unverified || guidance.recovery)
+    return {
+      action: "review",
+      reason: "仍有待探索或待核验分支，检查回溯路径或记录跳过原因",
+    };
+  if (plan.truncated || view.truncated)
+    return { action: "review", reason: "页面采样被截断，需检查遗漏" };
+  if (view.moreBelow)
+    return { action: "review", reason: "下方仍有页面内容，检查滚动范围" };
+  const current = g?.nodes.find((n) => n.id === g.current);
+  if (
+    current?.scope.length ||
+    view.frames?.some(
+      (f) =>
+        f.visible &&
+        !g?.nodes.some(
+          (n) =>
+            n.scope.length === 1 &&
+            n.scope[0].index === f.index &&
+            n.scope[0].origin === f.origin,
+        ),
+    )
+  )
+    return { action: "review", reason: "核对主页面和授权范围内的嵌入页面" };
+  if (edge?.op !== "scan")
+    return {
+      action: "rescan",
+      reason: "已无待测分支，再采样一次确认没有新入口",
+    };
+  if (edge.from !== edge.to)
+    return { action: "review", reason: "复查时页面状态发生变化，请核对新内容" };
+  return {
+    action: "finish",
+    reason:
+      "复查后页面稳定，已发现的可探索分支均已处理" +
+      (guidance.skipped || guidance.intercepted
+        ? "，跳过和拦截项不计为通过"
+        : ""),
+  };
+}

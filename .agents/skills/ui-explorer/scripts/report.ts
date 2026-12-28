@@ -67,6 +67,7 @@ export type Run = Session & {
   tail?: Metric[];
   runtimeTail?: import("./runtime.ts").RuntimeEvent[];
   plan?: Exploration;
+  ending?: { code: string; reason: string };
   guarded?: boolean;
   steps: Step[];
   notes: string[];
@@ -300,6 +301,8 @@ export function save(r: Run, review = false) {
     runtimeTail: r.runtimeTail,
     exploration: r.plan,
     progress: info,
+    limits: r.limits,
+    ending: r.ending,
     id: r.id,
     origin: r.origin,
     closed: r.closed,
