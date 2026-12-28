@@ -768,7 +768,7 @@ test(
       res.end(`<button onclick="query()">查询</button><span role="status"></span><iframe src="about:blank"></iframe>
       <script>async function query(){
         const status=document.querySelector('span');
-        try{const response=await fetch('/api/getData',{method:'POST'});
+        try{const response=await fetch('/api/v3/customDashboard/widget/getData?obId=metric-private-42&fromShare=false',{method:'POST'});
           status.textContent=response.ok?(await response.json()).value:'HTTP '+response.status;
         }catch{status.textContent='请求超时或失败';}
       }</script>`);
@@ -793,7 +793,10 @@ test(
     const other = await context.newPage();
     await other.goto(base + "/#/dashboard/999");
     const { invoke } = await connect(t, undefined, home);
-    const target = { method: "POST", path: "/api/getData" };
+    const target = {
+      method: "POST",
+      path: "/api/v3/customDashboard/widget/getData",
+    };
     const rule = { mode: "http", ...target, status: 500 };
     const bare = (await invoke("ui_attach", { url })).data.id;
     try {
@@ -817,7 +820,7 @@ test(
       return call("click", { ref });
     };
     const real = () =>
-      fetch("/api/getData", { method: "POST" })
+      fetch("/api/v3/customDashboard/widget/getData", { method: "POST" })
         .then((r) => r.status)
         .catch(() => 0);
     let end;
@@ -832,16 +835,32 @@ test(
         call("network", { ...rule, method: "GET" }),
         /not authorized/,
       );
-      await call("network", { mode: "timeout", ...target, timeoutMs: 300 });
+      await call("network", rule);
+      const strict = await query();
+      const denied = strict.metrics.find((m: any) => m.method === "POST");
+      assert.equal(denied.outcome, "blocked");
+      assert.match(denied.simulationMiss, /POST 带查询参数/);
+      assert.match(strict.alerts.join(), /模拟未命中/);
+      await call("network", { mode: "reset" });
+      await call("network", {
+        mode: "timeout",
+        ...target,
+        includeQuery: true,
+        timeoutMs: 300,
+      });
       const timeout = await query();
       assert.ok(
         timeout.metrics.some(
           (m: any) => m.simulated === "timeout" && m.status === "ERR_TIMED_OUT",
         ),
       );
-      assert.ok(timeout.feedback.includes("请求超时或失败"));
+      // The preceding blocked request produced identical UI feedback.
+      assert.equal(
+        await page.getByRole("status").textContent(),
+        "请求超时或失败",
+      );
       await call("network", { mode: "reset" });
-      await call("network", rule);
+      await call("network", { ...rule, includeQuery: true });
       const http = await query();
       assert.ok(
         http.metrics.some(
@@ -852,24 +871,32 @@ test(
       assert.deepEqual(hits, []);
       assert.equal(await other.evaluate(real), 200);
       assert.equal(
-        await page.evaluate(() => fetch("/api/getData").then((r) => r.status)),
+        await page.evaluate(() =>
+          fetch("/api/v3/customDashboard/widget/getData").then((r) => r.status),
+        ),
         200,
       );
       assert.equal(await page.frames()[1].evaluate(real), 0);
       assert.equal(
         await page.evaluate(() =>
-          fetch("/api/getData?x=1", { method: "POST" })
+          fetch("/api/v3/customDashboard/widget/getData/other?x=1", {
+            method: "POST",
+          })
             .then((r) => r.status)
             .catch(() => 0),
         ),
         0,
       );
-      assert.deepEqual(hits, ["POST /api/getData", "GET /api/getData"]);
+      assert.deepEqual(hits, [
+        "POST /api/v3/customDashboard/widget/getData",
+        "GET /api/v3/customDashboard/widget/getData",
+      ]);
       await call("network", { mode: "reset" });
       assert.equal(await page.evaluate(real), 0);
       await call("network", {
         mode: "mock",
         ...target,
+        includeQuery: true,
         body: { value: "mocked" },
       });
       assert.ok((await query()).feedback.includes("mocked"));
@@ -882,7 +909,9 @@ test(
       await page.goto(url);
       assert.equal(await page.evaluate(real), 0);
       await call("network", { mode: "timeout", ...target, timeoutMs: 30000 });
-      const requested = page.waitForRequest("**/api/getData");
+      const requested = page.waitForRequest(
+        "**/api/v3/customDashboard/widget/getData",
+      );
       const pending = page.evaluate(real);
       await requested;
       assert.equal(
@@ -890,10 +919,36 @@ test(
         "正常网络",
       );
       assert.equal(await pending, 0);
-      assert.deepEqual(hits, ["POST /api/getData", "GET /api/getData"]);
+      assert.deepEqual(hits, [
+        "POST /api/v3/customDashboard/widget/getData",
+        "GET /api/v3/customDashboard/widget/getData",
+      ]);
       await call("network", rule);
     } finally {
       end = await call("finish");
+    }
+    const checks = end.performance.simulationChecks;
+    assert.deepEqual(
+      checks.map((r: any) => r.hits),
+      [0, 1, 1, 1, 1, 0],
+    );
+    assert.match(checks.at(-1).noMatch, /未观察到/);
+    assert.match(checks[0].reasons[0].reason, /POST 带查询参数/);
+    assert.match(JSON.stringify(checks[2].reasons), /请求方法不符/);
+    assert.match(JSON.stringify(checks[2].reasons), /iframe/);
+    for (const file of [
+      "summary.json",
+      "session.json",
+      "actions.jsonl",
+      "report.html",
+      "report.md",
+    ]) {
+      const contents = readFileSync(join(end.report, "..", file), "utf8");
+      assert.doesNotMatch(contents, /metric-private-42|fromShare=false/);
+      if (file.startsWith("report.")) {
+        assert.match(contents, /接口模拟诊断/);
+        assert.match(contents, /POST 带查询参数/);
+      }
     }
     assert.equal(end.performance.simulated, 4);
     assert.equal(end.performance.http + end.performance.network, 0);

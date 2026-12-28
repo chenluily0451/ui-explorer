@@ -37,6 +37,7 @@ test("network rules reject ambiguous paths, unsafe flags and bad thresholds", ()
     { rules: [{ path: "/x", readOnlyPost: "true" }] },
     { rules: [{ path: "/x" }, { path: "/x" }] },
     { rules: [{ path: "/x", successCodes: [] }] },
+    { rules: [{ path: "/query", readOnlyPost: true, includeQuery: true }] },
     { unexpected: true },
   ])
     assert.throws(() => networkConfig(JSON.stringify(config)));
@@ -258,6 +259,16 @@ test("endpoint simulation validates one bounded, method-specific JSON rule witho
     mode: "timeout",
     timeoutMs: 3000,
   });
+  assert.equal(
+    parse("http", { status: 500, includeQuery: true }).scenario.includeQuery,
+    true,
+  );
+  assert.deepEqual(parse("timeout", { includeQuery: false }), parse("timeout"));
+  for (const includeQuery of [1, "true", null, {}])
+    assert.throws(() => parse("timeout", { includeQuery }));
+  assert.throws(() =>
+    parse("mock", { method: "GET", includeQuery: true, body: [] }),
+  );
   for (const timeoutMs of [1, 0, 30001, -1, 150.5, "1000", null])
     assert.throws(() => parse("timeout", { timeoutMs }));
   for (const status of [200, 399, 600, 500.1, "503", null])
@@ -293,4 +304,49 @@ test("endpoint simulation validates one bounded, method-specific JSON rule witho
   const { scenario, json } = parse("mock", { body: { rows: [] } });
   assert.deepEqual(scenario, { ...request, mode: "mock" });
   assert.equal(json, '{"rows":[]}');
+});
+
+test("simulation diagnostics group only same-path misses, deduplicate observations and distinguish idle rules", () => {
+  const miss: Metric = {
+    id: 7,
+    step: 2,
+    simulationStep: 1,
+    method: "POST",
+    path: "/query",
+    simulationMiss: "请求与页面不同源",
+    offsetMs: 0,
+    slowMs: 1000,
+    outcome: "blocked",
+    status: "blocked",
+  };
+  const result = summarizeNetwork({
+    monitoring: true,
+    simulationRules: [1, 3, 5].map((step) => ({
+      step,
+      label: "模拟 HTTP 500 · POST /query",
+    })),
+    steps: [
+      {
+        metrics: [
+          miss,
+          { ...miss, id: 8 },
+          {
+            ...miss,
+            id: 9,
+            simulationStep: 3,
+            path: "/other",
+            simulationMiss: undefined,
+          },
+        ],
+      },
+    ],
+    tail: [miss],
+  } as Run)!;
+  const [filtered, other, idle] = result.simulationChecks;
+  assert.deepEqual(filtered.reasons, [
+    { reason: miss.simulationMiss, count: 2, firstRequest: 7, step: 2 },
+  ]);
+  assert.equal(filtered.noMatch, undefined);
+  assert.match(other.noMatch!, /1 个 Fetch\/XHR 请求，均未匹配目标路径/);
+  assert.match(idle.noMatch!, /未观察到 Fetch\/XHR/);
 });

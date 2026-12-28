@@ -69,6 +69,7 @@ export type Run = Session & {
   navigation?: Navigation;
   actionStarted?: number;
   tail?: Metric[];
+  simulationRules?: { step: number; label: string }[];
   runtimeTail?: import("./runtime.ts").RuntimeEvent[];
   plan?: Exploration;
   ending?: { code: string; reason: string };

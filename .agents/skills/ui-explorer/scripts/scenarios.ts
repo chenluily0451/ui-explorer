@@ -8,6 +8,7 @@ export function exactPath(value: unknown): value is string {
   );
 }
 export type Scenario = {
+  includeQuery?: true;
   path: string;
   method: "GET" | "POST";
 } & (
@@ -30,30 +31,39 @@ export function injection(mode: string, raw: string): Injection {
     throw invalid;
   }
   if (!rule || !isEndpointMode(mode)) throw invalid;
-  const { method, path, timeoutMs = 3000, status, body } = rule;
+  const { method, path, timeoutMs = 3000, status, body, includeQuery } = rule;
   const extra =
     mode === "timeout" ? "timeoutMs" : mode === "http" ? "status" : "body";
   if (
     (method !== "GET" && method !== "POST") ||
     !exactPath(path) ||
     path.length > 512 ||
-    Object.keys(rule).some((k) => !["method", "path", extra].includes(k))
+    (includeQuery !== undefined &&
+      (method !== "POST" || typeof includeQuery !== "boolean")) ||
+    Object.keys(rule).some(
+      (k) => !["method", "path", "includeQuery", extra].includes(k),
+    )
   )
     throw invalid;
+  const target = {
+    method,
+    path,
+    ...(includeQuery ? { includeQuery: true as const } : {}),
+  };
   if (
     mode === "timeout" &&
     Number.isInteger(timeoutMs) &&
     timeoutMs >= 100 &&
     timeoutMs <= 30000
   )
-    return { scenario: { mode, path, method, timeoutMs } };
+    return { scenario: { mode, ...target, timeoutMs } };
   if (
     mode === "http" &&
     Number.isInteger(status) &&
     status >= 400 &&
     status <= 599
   )
-    return { scenario: { mode, path, method, status } };
+    return { scenario: { mode, ...target, status } };
   if (mode === "mock" && body !== null && typeof body === "object") {
     // Validate before serialization and never reflect the payload in error messages.
     function validate(value: unknown, depth: number) {
@@ -66,7 +76,7 @@ export function injection(mode: string, raw: string): Injection {
     const json = JSON.stringify(body);
     if (Buffer.byteLength(json) > 65536)
       throw Error("Mock JSON exceeds 64 KiB");
-    return { scenario: { mode, path, method }, json };
+    return { scenario: { mode, ...target }, json };
   }
   throw invalid;
 }
@@ -78,7 +88,7 @@ export function scenarioLabel(s: Scenario) {
       : s.mode === "http"
         ? "HTTP " + s.status
         : "Mock JSON";
-  return "模拟 " + what;
+  return "模拟 " + what + (s.includeQuery ? "（含查询参数）" : "");
 }
 
 export type SimulationTarget = Pick<Scenario, "method" | "path">;

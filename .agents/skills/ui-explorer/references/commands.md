@@ -164,7 +164,7 @@ issue 可附加 regions 数组，以截图所在步骤的 canvas 尺寸（iframe
 
 深度 CDP 的 `ui_open` 或 `ui_attach` 可传 `"readOnlyPostPaths":["/api/example/query"]`。仅限用户明确授权且已核实所有请求体均只读的路径。每次启动最多 32 个不同的精确路径，每个最多 512 个字符。用 `ui_status` 核对。下文 readOnlyPost 限制同样适用。
 
-定向模拟可在 `ui_open` 传 `temporary: true`，支持普通和深度测试。用户明确指定已打开页面时，深度 `ui_attach` 启动时传 `simulationTargets` 数组，包含 1 至 32 个不重复的 method、path 组合。仅对该标签页生效，离开目标路径或路由后撤销当前模拟。不可中途扩大授权。用 `ui_network` 传 run、mode 和下表参数。仅限同源主文档 Fetch/XHR，方法 GET 或 POST。path 不带域名、通配符、查询串或片段。GET 匹配该路径所有查询参数，POST 只匹配无查询串的请求。模拟优先于真实放行，无需为模拟授权真实 POST。模拟命中不会访问后端。每次设置后需触发页面操作，核对 metrics[].simulated，完成后调用 reset。
+定向模拟可在 `ui_open` 传 `temporary: true`，支持普通和深度测试。用户明确指定已打开页面时，深度 `ui_attach` 启动时传 `simulationTargets` 数组，包含 1 至 32 个不重复的 method、path 组合。仅对该标签页生效，离开目标路径或路由后撤销当前模拟。不可中途扩大授权。用 `ui_network` 传 run、mode 和下表参数。仅限同源主文档 Fetch/XHR，方法 GET 或 POST。path 不带域名、通配符、查询串或片段。GET 匹配该路径所有查询参数，POST 默认只匹配无查询串的请求。按路径模拟已核实的 POST 查询接口时，在每轮 ui_network 或 CLI 规则 JSON 中传 `"includeQuery":true`，可匹配所有查询参数组合。该选项不适用于 GET、reset、simulationTargets 或真实放行。模拟优先于真实放行，无需为模拟授权真实 POST。模拟命中不会访问后端。每次设置后需触发页面操作，核对 metrics[].simulated，完成后调用 reset。相同路径未命中时检查 metrics[].simulationMiss。ui_finish 的 performance.simulationChecks 按规则启用步骤汇总命中次数和未命中原因。
 
 | mode | 额外参数示例，显式 CLI 时作为单个 JSON 参数 |
 | --- | --- |

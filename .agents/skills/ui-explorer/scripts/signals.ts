@@ -120,6 +120,16 @@ export function collect(
       if (!scope && (failed(status) || m.outcome === "business")) failures++;
       continue;
     }
+    if (m?.simulationMiss)
+      alerts.add(
+        scope +
+          "模拟未命中 · 请求 #" +
+          id +
+          " · " +
+          label +
+          " · " +
+          m.simulationMiss,
+      );
     if (failed(status))
       alerts.add(
         scope +

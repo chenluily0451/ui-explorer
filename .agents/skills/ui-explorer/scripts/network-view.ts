@@ -142,6 +142,7 @@ export function networkView({
       ms(m.durationMs),
       m.ttfbMs === undefined ? "" : "首字节 " + ms(m.ttfbMs),
       m.forwarded ? "白名单转发" : "",
+      m.simulationMiss ? "模拟未命中 · " + e(m.simulationMiss) : "",
       outcome[m.outcome],
       m.check === "suspect code"
         ? "疑似业务异常"
@@ -155,6 +156,21 @@ export function networkView({
       .join("　");
   function list(rows: Metric[], title: string) {
     return `<div class="notes"><h3>${title} · ${rows.length}</h3>${rows.map((m) => `<div class="measure">${path(m)}<br>${detail(m)}</div>`).join("")}</div>`;
+  }
+  function simulationChecks(d: Data) {
+    if (!d.simulationChecks.length) return "";
+    const rows = d.simulationChecks
+      .map((c) => {
+        const reasons = c.reasons
+          .map(
+            (r) =>
+              `<div class="muted">未命中 ${r.count} 次 · ${e(r.reason)}　${step(r.step)} · ${request(r.firstRequest)}</div>`,
+          )
+          .join("");
+        return `<div class="measure"><strong>规则 #${c.step} · ${e(c.label)}</strong>　命中 ${c.hits} 次${c.noMatch ? '<div class="muted">未命中 · ' + e(c.noMatch) + "</div>" : ""}${reasons}</div>`;
+      })
+      .join("");
+    return `<div class="notes"><h3>接口模拟诊断</h3>${rows}</div>`;
   }
   function overview(d: Data) {
     const n = d.navigation;
@@ -199,7 +215,8 @@ export function networkView({
       : "";
     return `<div class="net-stats">${stats}</div>
     <div class="summary-grid"><div class="notes"><h3>首屏加载</h3>${load}</div>${distribution}</div>
-    <div class="notes scope"><strong>${d.scope} · Fetch/XHR</strong><div class="breakdown">${breakdown}</div><small>未判定业务结果 ${d.unchecked} 次。${d.forwarded ? "白名单放行的只读 POST 耗时含转发开销。" : ""}${d.blocked ? "保护拦截的请求无有效耗时，请核对只读 POST 授权和路径。" : ""}<a href="#exceptions">查看异常请求 →</a></small></div>
+    <div class="notes scope"><strong>${d.scope} · Fetch/XHR</strong><div class="breakdown">${breakdown}</div><small>未判定业务结果 ${d.unchecked} 次。${d.forwarded ? "白名单放行的只读 POST 耗时含转发开销。" : ""}${d.blocked ? "保护拦截的请求无有效耗时。模拟请求无需放行真实 POST。" : ""}<a href="#exceptions">查看异常请求 →</a></small></div>
+    ${simulationChecks(d)}
     ${
       d.simulated
         ? '<p class="muted">以下接口由测试工具模拟，未访问后端，不计入真实失败和接口耗时排名。请结合截图复核页面反馈。</p>' +

@@ -731,7 +731,13 @@ async function step(r: Run, op: string, ref = "", text = "") {
         throw Error("Reset takes no other arguments");
       const next = ref === "reset" ? undefined : injection(ref, text).scenario;
       checkSimulation(r, next);
-      const inScope = await request(r, "simulate", ref, text);
+      const ruleStep = r.steps.length + 1;
+      const inScope = await request(r, "simulate", ref, text, String(ruleStep));
+      if (next)
+        (r.simulationRules ??= []).push({
+          step: ruleStep,
+          label: describe(next),
+        });
       if (r.deep) r.guarded = true;
       r.simulation = next;
       if (!next && r.attached && !inScope) {

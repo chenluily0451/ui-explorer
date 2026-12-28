@@ -20,6 +20,42 @@ export function summarizeNetwork(run: Run) {
     for (const m of step.metrics ?? []) latest.set(m.id, m);
   for (const m of run.tail ?? []) latest.set(m.id, m);
   const requests = [...latest.values()].sort((a, b) => a.id - b.id);
+  // A rule can span several observations and delayed responses. Count each
+  // request once, under the rule active at dispatch, not the observation step.
+  const byRule = new Map<number, Metric[]>();
+  for (const m of requests) {
+    if (m.simulationStep === undefined) continue;
+    if (!byRule.has(m.simulationStep)) byRule.set(m.simulationStep, []);
+    byRule.get(m.simulationStep)!.push(m);
+  }
+  const simulationChecks = (run.simulationRules ?? []).map((rule) => {
+    const rows = byRule.get(rule.step) ?? [];
+    const hits = rows.filter((m) => m.simulated).length;
+    const reasons = new Map<
+      string,
+      { reason: string; count: number; firstRequest: number; step: number }
+    >();
+    for (const m of rows) {
+      if (!m.simulationMiss || m.simulated) continue;
+      const reason = m.simulationMiss;
+      const group = reasons.get(reason);
+      if (group) group.count++;
+      else
+        reasons.set(reason, {
+          reason,
+          count: 1,
+          firstRequest: m.id,
+          step: m.step,
+        });
+    }
+    const noMatch =
+      hits || reasons.size
+        ? undefined
+        : rows.length
+          ? "观察到 " + rows.length + " 个 Fetch/XHR 请求，均未匹配目标路径"
+          : "未观察到 Fetch/XHR 请求，请检查是否触发查询或命中缓存";
+    return { ...rule, hits, reasons: [...reasons.values()], noMatch };
+  });
   const measured = requests.filter((m) => !m.simulated);
   const grouped = new Map<string, Metric[]>();
   const byStep = new Map<number, Metric[]>();
@@ -105,6 +141,7 @@ export function summarizeNetwork(run: Run) {
     navigation: run.navigation,
     total: requests.length,
     simulated: requests.length - measured.length,
+    simulationChecks,
     forwarded: requests.filter((m) => m.forwarded).length,
     slow: requests.filter(slow).length,
     http: count("http"),
@@ -247,6 +284,7 @@ export function networkReport(
       ms(m.durationMs),
       m.ttfbMs !== undefined ? "首字节 " + ms(m.ttfbMs) : "",
       m.forwarded ? "白名单转发" : "",
+      m.simulationMiss ? "模拟未命中 · " + m.simulationMiss : "",
       outcomes[m.outcome],
       m.check === "suspect code"
         ? "疑似业务异常"
@@ -262,6 +300,31 @@ export function networkReport(
       !m.simulated && (m.outcome !== "completed" || m.check === "suspect code"),
   );
   const sections = [
+    {
+      id: "simulation-checks",
+      name: "接口模拟诊断",
+      lines: data.simulationChecks.flatMap((c) => [
+        "规则步骤 #" +
+          c.step +
+          " · " +
+          c.label +
+          " · 命中 " +
+          c.hits +
+          " 次" +
+          (c.noMatch ? " · 未命中 · " + c.noMatch : ""),
+        ...c.reasons.map(
+          (r) =>
+            "未命中 " +
+            r.count +
+            " 次 · " +
+            r.reason +
+            " · " +
+            stepLabel(r.step) +
+            " · 请求 #" +
+            r.firstRequest,
+        ),
+      ]),
+    },
     {
       id: "simulated",
       name: "接口模拟命中记录",

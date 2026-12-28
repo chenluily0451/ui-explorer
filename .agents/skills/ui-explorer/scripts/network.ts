@@ -68,6 +68,8 @@ export function networkConfig(raw: string): NetworkConfig {
 }
 export type Metric = {
   simulated?: Scenario["mode"];
+  simulationStep?: number;
+  simulationMiss?: string;
   forwarded?: boolean;
   network?: string;
   id: number;
@@ -215,6 +217,14 @@ export function monitor(
         slowMs: rule?.slowMs ?? session.diagnostics?.slowMs ?? 1000,
         repeatOf: key ? groups.get(key) : undefined,
       };
+      if (active) {
+        packet.metric.simulationStep = active.ruleStep;
+        // Record candidates even if the browser never dispatches a route (e.g. a redirect).
+        if (url.pathname === active.scenario.path)
+          packet.metric.simulationMiss =
+            mismatch(req, url, active.scenario) ??
+            "未观察到页面拦截，请检查请求是否经过页面路由";
+      }
       if (key && groups.size < 500 && !groups.has(key))
         groups.set(key, requestId);
     }
@@ -348,7 +358,8 @@ export function monitor(
       );
   }
   let guarded = false;
-  let active: (Injection & { cancel: AbortController }) | undefined;
+  let active:
+    (Injection & { cancel: AbortController; ruleStep: number }) | undefined;
   function clearSimulation() {
     active?.cancel.abort();
     active = undefined;
@@ -360,15 +371,30 @@ export function monitor(
     });
     page.on("close", clearSimulation);
   }
-  function target(req: Request, url: URL | null) {
-    return (
-      api(req) &&
-      url?.origin === session.origin &&
-      (req.method() === "GET" || url.href === session.origin + url.pathname) &&
-      matches(page.url()) &&
-      req.frame() === page.mainFrame() &&
-      !req.redirectedFrom()
-    );
+  // Simulation may cover query variants. Never reuse this opt-in for real forwarding.
+  function mismatch(
+    req: Request,
+    url: URL,
+    scenario?: Scenario,
+  ): string | undefined {
+    if (!api(req)) return "不是 Fetch/XHR 请求";
+    if (scenario && scenario.method !== req.method()) return "请求方法不符";
+    if (url.origin !== session.origin) return "请求与页面不同源";
+    if (!matches(page.url())) return "页面已离开授权范围";
+    if (req.redirectedFrom()) return "请求来自重定向";
+    try {
+      if (req.frame() !== page.mainFrame())
+        return "请求来自 iframe，仅限主文档";
+    } catch {
+      return "无法确认请求所属的主文档";
+    }
+    if (url.username || url.password || url.hash) return "请求网址含凭据或片段";
+    if (
+      scenario?.method === "POST" &&
+      !scenario.includeQuery &&
+      url.href !== session.origin + url.pathname
+    )
+      return "POST 带查询参数，当前规则仅匹配无参数请求";
   }
   async function intercept(route: Route) {
     const req = route.request();
@@ -377,12 +403,13 @@ export function monitor(
     const entry = inflight.get(req);
     const metric = entry?.packet.metric;
     // Synthetic responses have precedence even over authorized real queries.
-    if (
-      current &&
-      current.scenario.method === req.method() &&
-      current.scenario.path === url?.pathname &&
-      target(req, url)
-    ) {
+    const candidate = current && url && current.scenario.path === url.pathname;
+    const miss = candidate ? mismatch(req, url, current.scenario) : undefined;
+    if (candidate && metric) {
+      metric.simulationStep = current.ruleStep;
+      metric.simulationMiss = miss;
+    }
+    if (candidate && !miss) {
       const { scenario, json, cancel } = current;
       if (metric) {
         metric.simulated = scenario.mode;
@@ -439,7 +466,8 @@ export function monitor(
       req.method() === "POST" &&
       url &&
       rules.get(url.pathname)?.readOnlyPost &&
-      target(req, url)
+      url.href === session.origin + url.pathname &&
+      !mismatch(req, url)
     ) {
       if (metric) metric.forwarded = true;
       // A normal continue could replay the body at an unapproved 307/308 target.
@@ -472,12 +500,12 @@ export function monitor(
     protect,
     cancelPending: clearSimulation,
     simulating: () => !!active,
-    async simulate(next?: Injection) {
+    async simulate(next?: Injection, ruleStep = step) {
       checkSimulation(session, next?.scenario);
       if (next) {
         if (active) throw Error("Reset the previous network simulation first");
         if (session.deep) await protect();
-        active = { ...next, cancel: new AbortController() };
+        active = { ...next, ruleStep, cancel: new AbortController() };
         if (!guarded) {
           try {
             await page.route("**/*", intercept);

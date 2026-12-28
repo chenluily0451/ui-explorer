@@ -220,7 +220,7 @@ async function serve() {
     if (page.isClosed() || !match(page.url()))
       throw Error("Attached page moved or closed");
     if (op === "simulate" && !scopes.length) {
-      await network.simulate(injection(args[0], args[1]));
+      await network.simulate(injection(args[0], args[1]), Number(args[2]));
       return true;
     }
     if (op === "protect" && session.deep) {
