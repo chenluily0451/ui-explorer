@@ -541,3 +541,183 @@ test(
     t.diagnostic(end.report);
   },
 );
+
+test("MCP restricts read-only POST grants to exact paths at session start", async (t) => {
+  const { invoke, client } = await connect(t);
+  const { tools } = await client.listTools();
+  const url = "https://example.test";
+  for (const op of ["ui_open", "ui_attach"]) {
+    assert.ok(
+      tools.find((x) => x.name === op)!.inputSchema.properties!
+        .readOnlyPostPaths,
+    );
+    for (const paths of [
+      ["/api/*"],
+      ["/query?delete=true"],
+      ["/x", "/x"],
+      ["/x/../save"],
+      ["https://evil.test/q"],
+    ])
+      await assert.rejects(
+        invoke(op, { url, readOnlyPostPaths: paths }),
+        /Invalid network config/,
+      );
+    await assert.rejects(
+      invoke(op, { url, deep: false, readOnlyPostPaths: ["/query"] }),
+      /requires --deep/,
+    );
+  }
+  await assert.rejects(
+    invoke("ui_attach", { url, native: true, readOnlyPostPaths: ["/query"] }),
+    /require CDP/,
+  );
+});
+
+test(
+  "MCP endpoint simulations take precedence over the allowlist without disabling deep protection",
+  { skip: !process.env.UI_E2E },
+  async (t) => {
+    const { invoke } = await connect(t);
+    const path = "/api/v3/customDashboard/widget/getData";
+    const received: string[] = [];
+    const server = createServer((req, res) => {
+      if (req.url === "/") {
+        res.setHeader("content-type", "text/html; charset=utf-8");
+        res.end(`<!doctype html><button onclick="query()">查询</button><div role="status"></div>
+      <script>
+      const post=url=>fetch(url,{method:'POST'}),path='${path}';
+      post('/save').catch(()=>{});
+      post(path);
+      async function query(){
+        const status=document.querySelector('[role=status]');
+        await Promise.allSettled([post('/save'),post(path+'?write=1'),fetch(path),post(path).then(async res=>{
+          const data=await res.json();
+          status.textContent=!res.ok?'HTTP '+res.status:data.rows.length?'真实数据':'暂无数据';
+        }).catch(()=>{status.textContent='请求超时，请重试'})]);
+      }
+      </script>`);
+        return;
+      }
+      if (req.url !== "/favicon.ico") received.push(req.method + " " + req.url);
+      res.setHeader("content-type", "application/json");
+      res.end('{"rows":[1]}');
+    });
+    server.listen(0, "127.0.0.1");
+    t.after(() => {
+      server.close();
+    });
+    await once(server, "listening");
+    const addr = server.address();
+    assert.ok(addr && typeof addr !== "string");
+    const { data: start } = await invoke("ui_open", {
+      url: "http://127.0.0.1:" + addr.port,
+      temporary: true,
+      readOnlyPostPaths: [path],
+      maxSteps: 12,
+      maxMinutes: 3,
+    });
+    const run = start.id;
+    const call = async (name: string, args = {}) =>
+      (await invoke("ui_" + name, { run, ...args })).data;
+    const set = (mode: string, opts = {}) =>
+      call("network", { mode, method: "POST", path, ...opts });
+    const click = async () => {
+      const ref = (await call("list"))
+        .find((s: string) => s.includes("查询"))
+        .split(" ")[0];
+      const result = await call("click", { ref });
+      assert.equal(result.prevented, 2);
+      assert.equal(
+        result.metrics.find((m: any) => m.method === "GET").network,
+        undefined,
+      );
+      return result;
+    };
+    let end;
+    try {
+      assert.deepEqual(start.readOnlyPostPaths, [path]);
+      assert.deepEqual(received, ["POST " + path]);
+      assert.equal(start.prevented, 1);
+      assert.deepEqual((await call("status")).readOnlyPostPaths, [path]);
+      await assert.rejects(set("mock"), /Expected method/);
+      await assert.rejects(set("http", { status: 301 }), /Too small|Invalid/);
+      await assert.rejects(set("timeout", { body: [] }), /Expected method/);
+      await assert.rejects(
+        set("mock", { path: "/*", body: {} }),
+        /Expected method/,
+      );
+      const reset = async () =>
+        assert.equal(
+          (await call("network", { mode: "reset" })).network,
+          "正常网络",
+        );
+      for (const [mode, opts, status, feedback] of [
+        ["http", { status: 503 }, "503", "HTTP 503"],
+        [
+          "mock",
+          { body: { rows: [], extra: "synthetic-field-never-visible" } },
+          "200",
+          "暂无数据",
+        ],
+        ["timeout", { timeoutMs: 350 }, "ERR_TIMED_OUT", "请求超时，请重试"],
+      ] as const) {
+        await set(mode, opts);
+        await assert.rejects(
+          set("http", { status: 500 }),
+          /Reset the previous/,
+        );
+        const result = await click();
+        const hit = result.metrics.find((m: any) => m.simulated === mode);
+        assert.ok(hit, JSON.stringify(result.metrics));
+        assert.equal(hit.status, status);
+        assert.doesNotMatch(result.alerts.join(), /接口失败，未检测到/);
+        assert.match((await call("status")).network, /模拟/);
+        assert.ok(
+          result.feedback.includes(feedback),
+          JSON.stringify(result.feedback),
+        );
+        if (mode === "timeout")
+          assert.ok(hit.durationMs >= 300, JSON.stringify(hit));
+        assert.equal(received.filter((s) => s.startsWith("POST")).length, 1);
+        await reset();
+      }
+      const real = await click();
+      assert.ok(real.feedback.includes("真实数据"));
+      assert.equal(real.metrics.find((m: any) => m.forwarded).status, "200");
+      assert.deepEqual(received.sort(), [
+        ...Array(4).fill("GET " + path),
+        "POST " + path,
+        "POST " + path,
+      ]);
+      const last = await set("mock", { body: [] });
+      assert.equal(last.budget.reached, "maxSteps");
+      await reset();
+      assert.equal((await call("status")).step, 12);
+    } finally {
+      end = await call("finish");
+    }
+    const perf = end.performance;
+    assert.equal(perf.simulated, 3);
+    assert.equal(perf.forwarded, 2);
+    assert.equal(perf.blocked, 9);
+    assert.ok(!perf.slowestAction?.simulated);
+    assert.equal(perf.network + perf.http + perf.business, 0);
+    assert.equal(
+      perf.ranking.reduce((n: number, r: any) => n + r.samples, 0),
+      6,
+    );
+    for (const file of [
+      "summary.json",
+      "session.json",
+      "report.html",
+      "report.md",
+      "actions.jsonl",
+    ]) {
+      const contents = readFileSync(join(end.report, "..", file), "utf8");
+      assert.doesNotMatch(contents, /synthetic-field-never-visible|write=1/);
+      if (file.startsWith("report."))
+        assert.match(contents, /接口模拟命中记录/);
+    }
+    t.diagnostic(end.report);
+  },
+);

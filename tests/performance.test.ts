@@ -1,3 +1,4 @@
+import { injection } from "../.agents/skills/ui-explorer/scripts/scenarios.ts";
 import { gzipSync } from "node:zlib";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -247,3 +248,49 @@ test(
     assert.ok(rank.averageMs >= 240 && rank.maxMs < 10000);
   },
 );
+
+test("endpoint simulation validates one bounded, method-specific JSON rule without persisting its body", () => {
+  const request = { path: "/query", method: "POST" };
+  const parse = (mode: string, fields = {}) =>
+    injection(mode, JSON.stringify({ ...request, ...fields }));
+  assert.deepEqual(parse("timeout").scenario, {
+    ...request,
+    mode: "timeout",
+    timeoutMs: 3000,
+  });
+  for (const timeoutMs of [1, 0, 30001, -1, 150.5, "1000", null])
+    assert.throws(() => parse("timeout", { timeoutMs }));
+  for (const status of [200, 399, 600, 500.1, "503", null])
+    assert.throws(() => parse("http", { status }));
+  for (const path of [
+    "/",
+    "//else",
+    "/a/%2f",
+    "/a/..",
+    "/a?x",
+    "/a#foo",
+    "/a/*",
+    "https://example.test/query",
+  ])
+    assert.throws(() => parse("mock", { path, body: [] }));
+  for (const body of [
+    null,
+    undefined,
+    "<script>",
+    true,
+    0,
+    { text: "空".repeat(22000) },
+    Array(17)
+      .fill(null)
+      .reduce((x) => [x], []),
+  ])
+    assert.throws(() => parse("mock", { body }));
+  assert.throws(() => parse("mock", { method: "DELETE", body: [] }));
+  assert.throws(() =>
+    parse("mock", { body: [], headers: { "set-cookie": "foo" } }),
+  );
+  assert.throws(() => parse("reset"));
+  const { scenario, json } = parse("mock", { body: { rows: [] } });
+  assert.deepEqual(scenario, { ...request, mode: "mock" });
+  assert.equal(json, '{"rows":[]}');
+});

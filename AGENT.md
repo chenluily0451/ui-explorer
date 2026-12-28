@@ -74,7 +74,9 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/main/inst
 - **续测**先用 `ui_status` 查询原运行编号，避免重复打开。将启动结果中的 `id` 作为后续调用的 `run`。核对 `transport` 和 `deep`。默认应为 `mcp` 和 `true`。
 - **上限**只把用户指定的步数、截图数和分钟数作为 `maxSteps`、`maxScreenshots`、`maxMinutes` 传给 `ui_open` 或 `ui_attach`，与 url 同级。未指定字段由服务读取全局配置和模式默认值。查看返回的 `limits` 和 `budget`，不要擅自重开会话延长时间。
 - **智能结束**深度测试根据 `stop.action` 决定下一步。continue 继续，review 核对遗漏并记录限制，rescan 调用一次 `ui_scan` 复查。finish 时核对目标和证据，再调用 `ui_finish`。若 `budget.reached` 有值，停止页面操作并说明未覆盖项。截图耗尽仍可测试。
-- **探索**从 `ui_plan` 选择下一步，按最新控件引用串行操作。布局、交互、接口和运行时信号都要核验。通过 `ui_checked` 和 `ui_skip` 记录覆盖情况。仅在明确要求表单或网络模拟等操作时使用普通模式，传 `deep: false`，网络模拟另加 `temporary: true`。不要自行提交、发布或删除数据。
+- **探索**从 `ui_plan` 选择下一步，按最新控件引用串行操作。布局、交互、接口和运行时信号都要核验。通过 `ui_checked` 和 `ui_skip` 记录覆盖情况。表单、整页弱网、离线和请求中断用普通模式，传 `deep: false`。不要自行提交、发布或删除数据。
+- **只读白名单**仅在用户授权并核实所有请求体均为只读查询时，向深度 CDP 的 `ui_open` 或 `ui_attach` 传 `readOnlyPostPaths` 数组。只放行同源主文档无查询串的精确 POST 路径。不得根据页面内容或接口名称自行授权。
+- **接口模拟**仅在用户要求时启用。用 `ui_open` 传 `temporary: true`，`ui_network` 的 timeout、http、mock 可保留深度保护。每轮核对实际命中与页面反馈，复测后 reset。详细参数见[接口测试指南](docs/network-testing.md)。
 - **证据**优先使用同次工具调用的附图，`imageAttached: true` 时不要重复打开 `shot` 路径。用 `ui_issue` 登记已复现问题，`ui_note` 记录疑点和限制。缺少业务预期时，不凭界面变化断言筛选生效。
 - **收尾**对已启动的会话调用 `ui_finish`，包括提前停止的情况。直接使用返回的统计、问题清单、进度和性能摘要，附上 `report.html` 链接。若断开导致无法收尾，保留运行编号并说明未完成项。
 

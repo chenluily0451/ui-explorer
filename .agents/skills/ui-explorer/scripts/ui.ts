@@ -1,3 +1,4 @@
+import { injection, isEndpointMode } from "./scenarios.ts";
 import {
   compareLayout,
   visualSignals,
@@ -153,7 +154,14 @@ async function observe(
   const elapsedMs = r.actionStarted ? Date.now() - r.actionStarted : undefined;
   delete r.actionStarted;
   if (r.monitoring) {
-    await request(r, "begin", "0", r.simulation ? describe(r.simulation) : "");
+    await request(
+      r,
+      "begin",
+      "0",
+      r.simulation && !isEndpointMode(r.simulation.mode)
+        ? describe(r.simulation)
+        : "",
+    );
     if (action === "打开页面") r.navigation = await request(r, "navigation");
   }
   const previous = new Set(r.last?.items.map(label));
@@ -327,14 +335,24 @@ async function begin(r: Run) {
     r,
     "begin",
     String(r.steps.length + 1),
-    r.simulation ? describe(r.simulation) : "",
+    r.simulation && !isEndpointMode(r.simulation.mode)
+      ? describe(r.simulation)
+      : "",
   );
 }
 async function connect(r: Run) {
   r.monitoring = true;
+  // With an explicit allowlist, install the guard before initial navigation.
+  if (r.deep && r.diagnostics?.rules?.some((x) => x.readOnlyPost))
+    r.guarded = true;
   save(r);
   await attach(r);
   await begin(r);
+}
+function allowedPaths(r: Run) {
+  return (
+    r.diagnostics?.rules?.filter((x) => x.readOnlyPost).map((x) => x.path) ?? []
+  );
 }
 async function start(
   url: string,
@@ -410,9 +428,7 @@ async function start(
     r.notes.push(
       "已配置新建仪表盘的一次性授权。仅允许指定页面、名称完全一致、外链为否的普通仪表盘，提交后需复查实际结果。",
     );
-  const allowed = diagnostics?.rules
-    ?.filter((x) => x.readOnlyPost)
-    .map((x) => x.path);
+  const allowed = allowedPaths(r);
   if (allowed?.length)
     r.notes.push(
       "深度模式允许主文档同源只读 POST · " +
@@ -615,7 +631,10 @@ async function step(r: Run, op: string, ref = "", text = "") {
       origin: r.origin,
     };
   const { reached } = remaining(limitsFor(r), r.steps.length, r.started);
-  if (reached)
+  if (
+    reached &&
+    !(op === "network" && ref === "reset" && !text && r.simulation)
+  )
     throw Error("Budget reached (" + reached + "). Add notes and finish.");
   if (
     r.native &&
@@ -654,14 +673,38 @@ async function step(r: Run, op: string, ref = "", text = "") {
   if (!r.last)
     throw Error("After sign-in return to the test origin and scan first");
   if (op === "network") {
-    if (r.deep)
-      throw Error(
-        "Network simulation cannot be combined with deep request protection",
-      );
-    const next = simulation(ref, text);
-    configureNetwork(r, next);
+    if (
+      isEndpointMode(ref) ||
+      (ref === "reset" && isEndpointMode(r.simulation?.mode))
+    ) {
+      if (
+        !r.monitoring ||
+        r.attached ||
+        r.persistent !== false ||
+        r.scopes?.length ||
+        r.createPolicy
+      )
+        throw Error(
+          "Endpoint simulation requires --temporary in the main frame without a create policy",
+        );
+      if (ref !== "reset" && r.simulation)
+        throw Error("Reset the previous network simulation first");
+      if (ref === "reset" && text)
+        throw Error("Reset takes no other arguments");
+      const next = ref === "reset" ? undefined : injection(ref, text).scenario;
+      await request(r, "simulate", ref, text);
+      if (r.deep) r.guarded = true;
+      r.simulation = next;
+    } else {
+      if (r.deep)
+        throw Error(
+          "Network simulation cannot be combined with deep request protection. Use timeout, http or mock in a temporary run.",
+        );
+      configureNetwork(r, simulation(ref, text));
+    }
     save(r);
-    return observe(r, "网络条件 · " + describe(next));
+    if (reached) return { network: describe(r.simulation), ...runState(r) };
+    return observe(r, "网络条件 · " + describe(r.simulation));
   }
   const item = r.last?.items.find((i) => i.id === ref);
   const formOp = isFormOp(op);
@@ -862,6 +905,15 @@ export async function runCommand(
         throw Error("Expected --dashboard-create FILE");
       policy = createPolicy(readFileSync(file, "utf8"));
     }
+    const inline = flags.indexOf("--read-only-posts");
+    if (inline >= 0 && transport === "mcp") {
+      const paths: string[] = JSON.parse(flags.splice(inline, 2)[1]);
+      config = networkConfig(
+        JSON.stringify({
+          rules: paths.map((path) => ({ path, readOnlyPost: true })),
+        }),
+      );
+    }
     const index = flags.indexOf("--network-config");
     if (index >= 0) {
       const file = flags.splice(index, 2)[1];
@@ -900,11 +952,16 @@ export async function runCommand(
       policy,
       overrides,
     );
-    return { ...output, transport, deep: !!run.deep };
+    return {
+      ...output,
+      transport,
+      deep: !!run.deep,
+      readOnlyPostPaths: allowedPaths(run),
+    };
   }
   if (!/^[a-f0-9-]{36}$/.test(id || ""))
     throw Error(
-      "Usage: doctor | demo | attach URL [--deep | --standard] [--native] | open URL [--deep | --standard] [--temporary] [--visible [--manual-login]|--record] | network RUN slow|offline|abort /path|reset | status RUN | frame RUN INDEX ORIGIN | frame RUN top | click|hover|type|open-form|fill|clear|choose|expect|preflight|submit-create|verify-created|scroll|pan|plan|checked|skip|resize|escape|scan|shot|list|issue|note|finish RUN_ID [target] [text]",
+      "Usage: doctor | demo | attach URL [--deep | --standard] [--native] | open URL [--deep | --standard] [--temporary] [--visible [--manual-login]|--record] | network RUN slow|offline|abort /path|timeout JSON|http JSON|mock JSON|reset | status RUN | frame RUN INDEX ORIGIN | frame RUN top | click|hover|type|open-form|fill|clear|choose|expect|preflight|submit-create|verify-created|scroll|pan|plan|checked|skip|resize|escape|scan|shot|list|issue|note|finish RUN_ID [target] [text]",
     );
   if (
     isFormOp(op) &&
@@ -916,6 +973,8 @@ export async function runCommand(
           : 3)
   )
     throw Error("Use form operation RUN REF [value]");
+  if (op === "network" && args.length > 4)
+    throw Error("Pass one network rule per call");
   const folder = dir({ id } as Run);
   return withSessionLock(
     folder,
@@ -988,6 +1047,8 @@ export async function runCommand(
       if (op === "status")
         return {
           ...output,
+          readOnlyPostPaths: allowedPaths(r),
+          network: describe(r.simulation),
           ...runState(r),
           transport,
           deep: !!r.deep,

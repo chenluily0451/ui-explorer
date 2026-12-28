@@ -1,7 +1,9 @@
+import { scenarioLabel, type Scenario } from "./scenarios.ts";
 import { errorSummary, scriptLocation, type RuntimeEvent } from "./runtime.ts";
 import type { Metric } from "./network.ts";
 type Timed = Metric & { durationMs: number };
 export const timed = (m: Metric): m is Timed =>
+  !m.simulated &&
   m.outcome === "completed" &&
   /^2\d\d$/.test(m.status) &&
   m.check !== "suspect code" &&
@@ -33,7 +35,8 @@ export type Observation = {
   failures: number;
   pending: boolean;
 };
-export type Simulation = { mode: "slow" | "offline" | "abort"; path?: string };
+export type Simulation =
+  Scenario | { mode: "slow" | "offline" | "abort"; path?: string };
 export function simulation(mode: string, path: string): Simulation | undefined {
   if (mode === "reset" && !path) return;
   if ((mode === "slow" || mode === "offline") && !path) return { mode };
@@ -46,13 +49,15 @@ export function simulation(mode: string, path: string): Simulation | undefined {
   throw Error("Use slow, offline, abort /exact/path or reset");
 }
 export const describe = (sim?: Simulation) =>
-  sim?.mode === "abort"
-    ? "中断请求 " + sim.path
-    : sim?.mode === "slow"
-      ? "Slow 3G"
-      : sim
-        ? "离线"
-        : "正常网络";
+  sim && "method" in sim
+    ? scenarioLabel(sim) + " · " + sim.method + " " + sim.path
+    : sim?.mode === "abort"
+      ? "中断请求 " + sim.path
+      : sim?.mode === "slow"
+        ? "Slow 3G"
+        : sim
+          ? "离线"
+          : "正常网络";
 const failed = (v: string) => /^(?:4|5)\d\d|ERR_|failed|aborted/i.test(v);
 const waiting = (v: string) => /pending|loading/i.test(v);
 export function collect(
@@ -107,6 +112,14 @@ export function collect(
     const m = packet.metric;
     const scope =
       m && m.step !== step ? (m.step ? "#" + m.step + " · " : "后台 · ") : "";
+    if (m?.simulated) {
+      const summary =
+        scope + "#" + id + " " + m.network + " · " + label + " · " + status;
+      requests.push(summary);
+      metrics.push(m);
+      if (!scope && (failed(status) || m.outcome === "business")) failures++;
+      continue;
+    }
     if (failed(status))
       alerts.add(
         scope +
@@ -187,11 +200,14 @@ export function feedbackSignals(
   if (!observation.failures || observation.pending) return [];
   const changed = after.filter((m) => !before.includes(m));
   const error =
-    /失败|异常|错误|未成功|不成功|无法|超时|重试|error|fail|unsuccessful|not successful/i;
+    /失败|异常|错误|未成功|不成功|无法|超时|重试|error|fail|unsuccessful|not successful|HTTP\s*[45]\d{2}/i;
   const success = /成功|已完成|已更新|\bsuccess(?:ful(?:ly)?)?\b/i;
+  const context = observation.metrics?.some((m) => m.simulated)
+    ? "（接口模拟期间）"
+    : "";
   if (changed.some((m) => success.test(m) && !error.test(m)))
-    return ["疑似反馈冲突 · 接口失败，同时出现成功提示"];
+    return ["疑似反馈冲突 · 接口失败，同时出现成功提示" + context];
   if (!changed.some((m) => error.test(m)))
-    return ["待核查 · 接口失败，未检测到可见的错误提示"];
+    return ["待核查 · 接口失败，未检测到可见的错误提示" + context];
   return [];
 }

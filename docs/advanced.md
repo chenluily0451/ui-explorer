@@ -89,7 +89,7 @@ mkdir -p "$HOME/.gemini/config/skills" &&
 
 只有用户在当前任务明确要求 CLI 时，Agent 才能使用下文的终端测试示例。旧脚本需在每个测试子命令前加 `--cli`，例如 `npm run -s ui -- --cli status RUN`。直接运行脚本时用 `node .agents/skills/ui-explorer/scripts/ui.ts --cli status RUN`。未加标志的测试命令会在读取会话或启动浏览器前退出。旧安装器的独立 `doctor` 依赖检查仍兼容。
 
-CLI 的 `open` 和 `attach` 也默认深度只读。原来的 `--deep` 仍可用，填写或模拟网络需加 `--standard`。仅 CLI 能在启动时读取本地单次创建授权或自定义网络规则。未明确指定 CLI 时，Agent 应说明限制并继续其余可测项。已绑定策略的会话可通过 MCP 的 `ui_status` 接续。
+CLI 的 `open` 和 `attach` 也默认深度只读。原来的 `--deep` 仍可用，填写、整页弱网、离线或请求中断需加 `--standard`。仅 CLI 能在启动时读取本地单次创建授权或自定义网络规则。未明确指定 CLI 时，Agent 应说明限制并继续其余可测项。已绑定策略的会话可通过 MCP 的 `ui_status` 接续。
 
 ## 升级已有安装
 
@@ -211,7 +211,7 @@ npm run -s ui -- --cli open https://example.org/workbench --visible --manual-log
 
 HTML 和 Markdown 报告列出首次探索路径、待测分支及操作结果。`summary.json` 另存结构状态图和操作记录。探索率按已发现入口中悬停、点击或局部滚动的入口去重，已核验数单列。候选为空时仍需查看待测路径和已操作但未核验的入口。重复控件及动态名称可能影响统计。工具拦截输入、常见开关和风险操作，无法判断所有自定义控件的副作用。请在授权测试环境使用并避开自动保存操作。
 
-**请求保护** 仅适用于非原生模式，在接入已有标签页后或专用浏览器首次交互前启用。深度模式默认拦截目标页可路由的非 GET、HEAD、OPTIONS 请求，包括只读 POST。报告将这些拦截标为测试限制。运行期间请勿同时操作该标签页。深度模式不支持 network 模拟。保护无法覆盖所有情况，例如服务工作线程、WebSocket、GET 写入、本地存储、其他标签页和断开后的延迟操作。请避开任何可能自动保存的交互。
+**请求保护** 仅适用于非原生模式，在接入已有标签页后或专用浏览器首次交互前启用。深度模式默认拦截目标页可路由的非 GET、HEAD、OPTIONS 请求，包括只读 POST。报告将这些拦截标为测试限制。运行期间请勿同时操作该标签页。指定只读 POST 白名单时，专用浏览器会将保护提前至首次导航前，手动登录在登录后接入。深度模式可在临时会话下定向模拟超时、HTTP 异常和 Mock 数据。保护无法覆盖所有情况，例如服务工作线程、WebSocket、GET 写入、本地存储、其他标签页和断开后的延迟操作。请避开任何可能自动保存的交互。
 
 ## 验收需要登录的工作台
 
@@ -346,7 +346,9 @@ CDP 模式默认采集。HTML 和 Markdown 报告的「网络与性能」按方�
 
 工具检查小型同源 JSON 的顶层 `success` 和 `code`。明确使用 CLI 时可用 `--network-config FILE` 指定慢查询阈值、成功码及经授权的只读 POST 精确路径。工具不会按名称自动放行查询。[配置示例与采集边界](../.agents/skills/ui-explorer/references/commands.md#性能与接口配置)
 
-**网络模拟**支持 Slow 3G、离线和指定接口中断。只在获准的临时测试环境使用。下面的命令在普通临时会话（MCP 传 `deep: false, temporary: true`，CLI 用 `open URL --standard --temporary`）的主页面执行，将 `RUN` 替换为运行编号。每次开启模拟后执行相同操作并查看反馈，再恢复网络。指定路径匹配同源各查询参数和请求方法。
+**只读查询与定向模拟**　MCP 在 `ui_open` 和 `ui_attach` 支持 `readOnlyPostPaths`，仅用于已授权的同源只读 POST。临时浏览器的 `ui_network` 支持 `timeout`、`http` 和 `mock`，命中记录单独展示。详见[接口测试指南与演示检查表](network-testing.md)。
+
+**普通模式网络模拟**还支持 Slow 3G、离线和指定接口中断。只在获准的临时测试环境使用。下面的命令在普通临时会话（MCP 传 `deep: false, temporary: true`，CLI 用 `open URL --standard --temporary`）的主页面执行，将 `RUN` 替换为运行编号。每次开启模拟后执行相同操作并查看反馈，再恢复网络。指定路径匹配同源各查询参数和请求方法。
 
 ```sh
 npm run -s ui -- --cli network RUN slow

@@ -86,7 +86,8 @@ export function networkView({
       : "后台";
   const requests = data?.requests ?? [];
   const problems = requests.filter(
-    (m) => m.outcome !== "completed" || m.check === "suspect code",
+    (m) =>
+      !m.simulated && (m.outcome !== "completed" || m.check === "suspect code"),
   );
   const duplicates = requests.filter((m) => m.repeatOf);
   const request = (id: number) => `<a href="#request-${id}">请求 #${id}</a>`;
@@ -140,6 +141,7 @@ export function networkView({
       e(m.status),
       ms(m.durationMs),
       m.ttfbMs === undefined ? "" : "首字节 " + ms(m.ttfbMs),
+      m.forwarded ? "白名单转发" : "",
       outcome[m.outcome],
       m.check === "suspect code"
         ? "疑似业务异常"
@@ -174,6 +176,8 @@ export function networkView({
       ["业务失败", d.business],
       ["疑似异常", d.suspect],
       ["保护拦截", d.blocked],
+      ...(d.forwarded ? [["白名单转发", d.forwarded]] : []),
+      ...(d.simulated ? [["接口模拟", d.simulated]] : []),
       ["未完成", d.pending],
     ]
       .map(([label, count]) => `<span>${label} <b>${count}</b></span>`)
@@ -191,15 +195,29 @@ export function networkView({
           .join("")
       : '<p class="muted">未覆盖首屏加载。</p>';
     const actions = d.actions.length
-      ? `<details id="durations"><summary>操作耗时 · ${d.actions.length} 步</summary><p><small>响应后等待包含交互、采样和稳定等待，不能直接视为渲染耗时。</small></p>${d.actions.map((a) => `<div class="measure">${step(a.step)}　${a.settled ? "观察到稳定" : "等待超时或未完成"} ${ms(a.elapsedMs)}　末次请求结束 ${ms(a.lastEndMs)}　响应后等待 ${ms(a.afterResponseMs)}</div>`).join("")}</details>`
+      ? `<details id="durations"><summary>操作耗时 · ${d.actions.length} 步</summary><p><small>响应后等待包含交互、采样和稳定等待，不能直接视为渲染耗时。</small></p>${d.actions.map((a) => `<div class="measure">${step(a.step)}　${a.simulated ? "含接口模拟　" : ""}${a.settled ? "观察到稳定" : "等待超时或未完成"} ${ms(a.elapsedMs)}　末次请求结束 ${ms(a.lastEndMs)}　响应后等待 ${ms(a.afterResponseMs)}</div>`).join("")}</details>`
       : "";
     return `<div class="net-stats">${stats}</div>
     <div class="summary-grid"><div class="notes"><h3>首屏加载</h3>${load}</div>${distribution}</div>
-    <div class="notes scope"><strong>${d.scope} · Fetch/XHR</strong><div class="breakdown">${breakdown}</div><small>未判定业务结果 ${d.unchecked} 次。<a href="#exceptions">查看异常请求 →</a></small></div>
+    <div class="notes scope"><strong>${d.scope} · Fetch/XHR</strong><div class="breakdown">${breakdown}</div><small>未判定业务结果 ${d.unchecked} 次。${d.forwarded ? "白名单放行的只读 POST 耗时含转发开销。" : ""}${d.blocked ? "保护拦截的请求无有效耗时，请核对只读 POST 授权和路径。" : ""}<a href="#exceptions">查看异常请求 →</a></small></div>
+    ${
+      d.simulated
+        ? '<p class="muted">以下接口由测试工具模拟，未访问后端，不计入真实失败和接口耗时排名。请结合截图复核页面反馈。</p>' +
+          list(
+            requests.filter((m) => m.simulated),
+            "接口模拟命中记录",
+          )
+        : ""
+    }
     ${d.slowest.length ? `<div id="slow">${list(d.slowest, "慢请求 Top 10")}</div>` : ""}${actions}`;
   }
   function ranking(d: Data) {
-    if (!d.ranking.length) return note("观察期间没有采集到接口请求。");
+    if (!d.ranking.length)
+      return note(
+        d.simulated
+          ? "仅命中接口模拟，没有可排名的真实请求。"
+          : "观察期间没有采集到接口请求。",
+      );
     const grouped = bucket<Metric>(requests, endpointKey);
     const rows = d.ranking
       .map((r, i) => {

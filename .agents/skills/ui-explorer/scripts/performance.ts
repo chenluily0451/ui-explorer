@@ -20,15 +20,17 @@ export function summarizeNetwork(run: Run) {
     for (const m of step.metrics ?? []) latest.set(m.id, m);
   for (const m of run.tail ?? []) latest.set(m.id, m);
   const requests = [...latest.values()].sort((a, b) => a.id - b.id);
+  const measured = requests.filter((m) => !m.simulated);
   const grouped = new Map<string, Metric[]>();
   const byStep = new Map<number, Metric[]>();
   const distribution = bands.map(() => 0);
   for (const m of requests) {
+    if (!byStep.has(m.step)) byStep.set(m.step, []);
+    byStep.get(m.step)!.push(m);
+    if (m.simulated) continue;
     const key = endpointKey(m);
     if (!grouped.has(key)) grouped.set(key, []);
     grouped.get(key)!.push(m);
-    if (!byStep.has(m.step)) byStep.set(m.step, []);
-    byStep.get(m.step)!.push(m);
     if (timed(m)) distribution[rate(m.durationMs)]++;
   }
   const ranking = [...grouped.values()]
@@ -81,6 +83,7 @@ export function summarizeNetwork(run: Run) {
     return [
       {
         step: i + 1,
+        simulated: rows.some((m) => m.simulated) || undefined,
         elapsedMs: s.elapsedMs,
         settled,
         lastEndMs,
@@ -92,7 +95,7 @@ export function summarizeNetwork(run: Run) {
     ];
   });
   const count = (outcome: Metric["outcome"]) =>
-    requests.filter((m) => m.outcome === outcome).length;
+    measured.filter((m) => m.outcome === outcome).length;
   return {
     scope: run.attached
       ? "接入后"
@@ -101,14 +104,16 @@ export function summarizeNetwork(run: Run) {
         : "登录后开始观察",
     navigation: run.navigation,
     total: requests.length,
+    simulated: requests.length - measured.length,
+    forwarded: requests.filter((m) => m.forwarded).length,
     slow: requests.filter(slow).length,
     http: count("http"),
     network: count("network"),
     business: count("business"),
     blocked: count("blocked"),
     pending: count("pending"),
-    suspect: requests.filter((m) => m.check === "suspect code").length,
-    unchecked: requests.filter((m) => m.check === "unchecked").length,
+    suspect: measured.filter((m) => m.check === "suspect code").length,
+    unchecked: measured.filter((m) => m.check === "unchecked").length,
     duplicates: requests.filter((m) => m.repeatOf).length,
     distribution: Object.fromEntries(bands.map((b, i) => [b, distribution[i]])),
     ranking,
@@ -163,6 +168,16 @@ export function networkReport(
       data.blocked +
       " · 未完成 " +
       data.pending,
+    ...(data.simulated
+      ? [
+          "接口模拟命中 " +
+            data.simulated +
+            " 次，单独列出，不计入真实失败和接口耗时排名。",
+        ]
+      : []),
+    ...(data.forwarded
+      ? ["按白名单转发只读 POST " + data.forwarded + " 次，计时包含转发开销。"]
+      : []),
     ...(n
       ? [
           "首屏 · DOM 就绪 " +
@@ -231,6 +246,7 @@ export function networkReport(
       m.status,
       ms(m.durationMs),
       m.ttfbMs !== undefined ? "首字节 " + ms(m.ttfbMs) : "",
+      m.forwarded ? "白名单转发" : "",
       outcomes[m.outcome],
       m.check === "suspect code"
         ? "疑似业务异常"
@@ -242,9 +258,15 @@ export function networkReport(
       .filter(Boolean)
       .join(" · ");
   const problems = data.requests.filter(
-    (m) => m.outcome !== "completed" || m.check === "suspect code",
+    (m) =>
+      !m.simulated && (m.outcome !== "completed" || m.check === "suspect code"),
   );
   const sections = [
+    {
+      id: "simulated",
+      name: "接口模拟命中记录",
+      lines: data.requests.filter((m) => m.simulated).map(label),
+    },
     {
       id: "repeats",
       name: "疑似重复请求",
@@ -262,6 +284,7 @@ export function networkReport(
       lines: data.actions.map((a) =>
         [
           stepLabel(a.step),
+          a.simulated ? "包含接口模拟" : "",
           (a.settled ? "观察到稳定 " : "等待超时或未完成 ") + ms(a.elapsedMs),
           a.lastEndMs === undefined ? "" : "末次请求结束 " + ms(a.lastEndMs),
           a.afterResponseMs === undefined

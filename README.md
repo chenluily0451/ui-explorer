@@ -52,7 +52,12 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/main/inst
 | 没有单独链接的报表 | 用 UI Explorer 测试我在 Chrome 里打开的 Davinci 报表。 |
 | 布局和样式 | 用 UI Explorer 对比电脑、平板和手机宽度，看看按钮有没有错位、间距不齐或被遮挡。 |
 | 接口速度 | 用 UI Explorer 测试这个页面，按平均耗时从慢到快列出接口，标出报错和重复请求。 |
+| 异常反馈 | 用 UI Explorer 在临时浏览器里模拟查询接口超时、HTTP 503 和空数据，检查加载、错误提示与重试，每轮结束恢复网络。 |
 | 新建表单 | 用 UI Explorer 测试新建仪表盘，检查名称必填和取消后重开，不要提交。 |
+
+**查询接口被拦截时**，先确认它只用于读取数据。深度测试默认保护 POST。如需放行，启动时可以告诉 Agent「本次允许放行只读 POST /api/report/query，保留其他请求保护」。把示例换成实际路径。
+
+[查看只读白名单、超时、HTTP 异常和 Mock 数据的用法与演示检查表](docs/network-testing.md)
 
 **需要登录时**，在弹出的专用 Chrome 窗口里手动登录，再告诉 Agent「已登录」。同一台电脑、同一系统用户通常能复用登录状态。登录过期、网站要求重新认证或使用临时浏览器时，可能需要再次登录。
 

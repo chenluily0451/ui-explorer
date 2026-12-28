@@ -124,6 +124,24 @@ test(
       assert.match(a.alerts.join(), /参数疑似无效/);
       assert.equal(hits, 2);
       assert.deepEqual((await run("scan")).alerts, []);
+      await run(
+        "network",
+        "mock",
+        JSON.stringify({ path: "/api/a", method: "GET", body: [] }),
+      );
+      const empty = await run("click", button);
+      assert.equal(empty.pending, false);
+      assert.equal(empty.stability.timeout, false);
+      assert.deepEqual(
+        empty.metrics.map((m: { status: string }) => m.status),
+        ["200", "200"],
+      );
+      assert.equal(hits, 2);
+      assert.deepEqual(
+        empty.metrics.map((m: { simulated: string }) => m.simulated),
+        ["mock", "mock"],
+      );
+      await run("network", "reset");
       await run("network", "abort", "/api/a");
       const b = await run("click", button);
       assert.equal(hits, 2);

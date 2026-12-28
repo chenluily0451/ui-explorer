@@ -1,3 +1,10 @@
+import { setTimeout as wait } from "node:timers/promises";
+import {
+  exactPath,
+  scenarioLabel,
+  type Injection,
+  type Scenario,
+} from "./scenarios.ts";
 import { errorSummary, scriptLocation } from "./runtime.ts";
 import { createHash } from "node:crypto";
 import type { Page, Request, Response, Route } from "playwright-core";
@@ -36,9 +43,7 @@ export function networkConfig(raw: string): NetworkConfig {
   for (const rule of c.rules ?? []) {
     if (
       !rule ||
-      typeof rule.path !== "string" ||
-      !/^\/[\w.-]+(?:\/[\w.-]+)*\/?$/.test(rule.path) ||
-      rule.path.split("/").some((p) => p === "." || p === "..") ||
+      !exactPath(rule.path) ||
       seen.has(rule.path) ||
       !validMs(rule.slowMs) ||
       Object.keys(rule).some(
@@ -61,6 +66,8 @@ export function networkConfig(raw: string): NetworkConfig {
   return c;
 }
 export type Metric = {
+  simulated?: Scenario["mode"];
+  forwarded?: boolean;
   network?: string;
   id: number;
   step: number;
@@ -219,7 +226,12 @@ export function monitor(
   }
   async function complete(req: Request, failed: boolean) {
     const p = inflight.get(req)?.packet;
-    if (!p || p.status === "blocked") return;
+    if (!p || p.status !== "pending") return;
+    if (
+      !failed &&
+      (p.metric?.simulated === "mock" || p.metric?.simulated === "http")
+    )
+      return;
     const end = Date.now();
     const res = failed ? null : await req.response();
     const status = res
@@ -282,7 +294,12 @@ export function monitor(
       url && /Failed to load resource/i.test(text)
         ? packets.filter((p) => p.api && p.step === step && p.url === url)
         : [];
-    const summary = errorSummary(text, type);
+    // A page may request the same URL with multiple methods. Keep ambiguous
+    // messages, and label them as context rather than assigning root cause.
+    const context = candidates.some((p) => p.metric?.simulated)
+      ? "接口模拟期间 · "
+      : "";
+    const summary = context + errorSummary(text, type);
     messages.push({
       id: ++messageId,
       type,
@@ -329,21 +346,90 @@ export function monitor(
           (p?.metric ? " · " + p.metric.path : ""),
       );
   }
-  async function intercept(route: Route) {
-    const req = route.request();
-    if (["GET", "HEAD", "OPTIONS"].includes(req.method()))
-      return route.continue();
-    const url = URL.parse(req.url());
-    if (
-      req.method() === "POST" &&
+  let guarded = false;
+  let active: (Injection & { cancel: AbortController }) | undefined;
+  function target(req: Request, url: URL | null) {
+    return (
       api(req) &&
       url?.origin === session.origin &&
-      url.href === session.origin + url.pathname &&
-      rules.get(url.pathname)?.readOnlyPost &&
+      (req.method() === "GET" || url.href === session.origin + url.pathname) &&
       matches(page.url()) &&
       req.frame() === page.mainFrame() &&
       !req.redirectedFrom()
+    );
+  }
+  async function intercept(route: Route) {
+    const req = route.request();
+    const url = URL.parse(req.url());
+    const current = active;
+    const entry = inflight.get(req);
+    const metric = entry?.packet.metric;
+    // Synthetic responses have precedence even over authorized real queries.
+    if (
+      current &&
+      current.scenario.method === req.method() &&
+      current.scenario.path === url?.pathname &&
+      target(req, url)
     ) {
+      const { scenario, json, cancel } = current;
+      if (metric) {
+        metric.simulated = scenario.mode;
+        metric.network = scenarioLabel(scenario);
+        metric.repeatOf = undefined;
+      }
+      if (scenario.mode === "timeout") {
+        await wait(scenario.timeoutMs, undefined, {
+          signal: cancel.signal,
+        }).catch(() => {});
+        // Reset must never forward an already intercepted request.
+        return route.abort(cancel.signal.aborted ? "aborted" : "timedout");
+      }
+      const status = scenario.mode === "http" ? scenario.status : 200;
+      await route.fulfill({
+        status,
+        contentType: "application/json; charset=utf-8",
+        headers: {
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+        },
+        body:
+          json ??
+          JSON.stringify({
+            success: false,
+            code: status,
+          }),
+      });
+      // Fetch consumers may ignore the response body, so requestfinished
+      // can remain pending indefinitely. Record the synthetic reply on delivery.
+      if (entry && metric && entry.packet.status === "pending") {
+        const check =
+          json === undefined
+            ? undefined
+            : checkBusiness(
+                JSON.parse(json),
+                rules.get(url.pathname)?.successCodes,
+              );
+        entry.packet.status = metric.status = String(status);
+        metric.durationMs = Math.max(0, Date.now() - entry.start);
+        metric.check = check;
+        metric.outcome =
+          status >= 400
+            ? "http"
+            : check === "success=false" || check === "code mismatch"
+              ? "business"
+              : "completed";
+      }
+      return;
+    }
+    if (!guarded || ["GET", "HEAD", "OPTIONS"].includes(req.method()))
+      return route.continue();
+    if (
+      req.method() === "POST" &&
+      url &&
+      rules.get(url.pathname)?.readOnlyPost &&
+      target(req, url)
+    ) {
+      if (metric) metric.forwarded = true;
       // A normal continue could replay the body at an unapproved 307/308 target.
       const response = await route
         .fetch({ maxRedirects: 0, timeout: 30000 })
@@ -359,12 +445,46 @@ export function monitor(
     block(req);
     await route.abort("blockedbyclient");
   }
-  let guarded = false;
+  async function protect() {
+    if (guarded) return;
+    guarded = true;
+    try {
+      await page.route("**/*", intercept);
+    } catch (e) {
+      guarded = false;
+      throw e;
+    }
+  }
   return {
     begin,
-    async protect() {
-      if (!guarded) await page.route("**/*", intercept);
-      guarded = true;
+    protect,
+    cancelPending: () => active?.cancel.abort(),
+    async simulate(next?: Injection) {
+      if (
+        session.attached ||
+        session.persistent !== false ||
+        session.createPolicy
+      )
+        throw Error(
+          "Network simulation requires an isolated temporary session",
+        );
+      if (next) {
+        if (active) throw Error("Reset the previous network simulation first");
+        if (session.deep) await protect();
+        active = { ...next, cancel: new AbortController() };
+        if (!guarded) {
+          try {
+            await page.route("**/*", intercept);
+          } catch (e) {
+            active = undefined;
+            throw e;
+          }
+        }
+      } else if (active) {
+        active.cancel.abort();
+        if (!guarded) await page.unroute("**/*", intercept);
+        active = undefined;
+      }
     },
     guard: () => prevented.splice(0),
     read(cursor?: Cursor) {

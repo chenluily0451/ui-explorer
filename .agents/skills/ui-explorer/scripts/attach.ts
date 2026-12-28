@@ -1,3 +1,4 @@
+import { injection } from "./scenarios.ts";
 import { DashboardGate, isFormOp } from "./forms.ts";
 import { spawn, spawnSync } from "node:child_process";
 import { createServer, createConnection } from "node:net";
@@ -178,7 +179,12 @@ async function serve() {
   const client = await page.context().newCDPSession(page);
   const gate = new DashboardGate(session.createPolicy);
   const network = monitor(page, session, match);
-  if (session.deep && (session.attached || !session.monitoring))
+  if (
+    session.deep &&
+    (session.attached ||
+      session.diagnostics?.rules?.some((r) => r.readOnlyPost) ||
+      !session.monitoring)
+  )
     await network.protect();
   let resized = false,
     closing = false;
@@ -186,6 +192,7 @@ async function serve() {
     if (closing) return;
     closing = true;
     server.close();
+    network.cancelPending();
     if (session.deep)
       await page.unrouteAll({ behavior: "wait" }).catch(() => {});
     if (resized)
@@ -205,6 +212,12 @@ async function serve() {
     if (op === "begin") return network.begin(Number(args[0]), args[1]);
     if (page.isClosed() || !match(page.url()))
       throw Error("Attached page moved or closed");
+    if (op === "simulate" && !scopes.length) {
+      await network.simulate(
+        args[0] === "reset" ? undefined : injection(args[0], args[1]),
+      );
+      return true;
+    }
     if (op === "protect" && session.deep) {
       await network.protect();
       return true;
@@ -307,6 +320,7 @@ async function serve() {
   );
   timer.unref();
   browser.on("disconnected", () => {
+    network.cancelPending();
     clearTimeout(timer);
     if (server.listening) server.close();
   });
