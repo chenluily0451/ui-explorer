@@ -16,7 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/refs/head
 
 命令会执行 [安装脚本](../install.mjs)。它会检查 PATH 和常用应用目录，识别已安装的编辑器，下载一份仓库，安装项目依赖。依赖检查通过后，会创建编辑器的 Skill 链接和全局命令 `~/.local/bin/ui-explorer`。接着按下方说明注册 MCP，再新建 Agent 对话。
 
-选中反重力时，安装成功后终端会显示 MCP 注册命令和可选的全局授权引导。注册成功后可再次查看引导。安装器保留你的权限设置，跳过授权也能使用，工具执行时可能需要确认。
+选中反重力或 Cursor 时，安装成功后终端会按编辑器显示 MCP 接入方式和[一次性授权引导](../README.md#一次性授权)。安装器保留你的权限设置，跳过授权也能使用，工具执行时可能需要确认。
 
 - **先预览**。在命令末尾的 `-` 后加空格和 `--dry-run`，只查看目标编辑器、仓库和链接，不写入文件。
 - **手动选择**。自定义安装路径未被识别时，在命令末尾的 `-` 后追加 `cursor`、`codex` 或 `antigravity`，可用空格分隔多个。Cursor 和 Codex 共用目录，选其中一个，两者都可发现。
@@ -47,7 +47,7 @@ UI Explorer 支持本机 stdio MCP。Skill 负责指导探索，MCP 提供固定
 
 此命令把 `ui-explorer` 添加到 [Antigravity 全局配置](https://antigravity.google/docs/mcp/?tab=ide) `~/.gemini/config/mcp_config.json`，保留其他服务，遇到同名不同配置会停止。它不更改审批策略。若编辑器显示的配置路径不同，可在 MCP Servers 里查看实际路径，按[其他 MCP 客户端](#其他-mcp-客户端)手动合并。
 
-1. 在 MCP Servers 中刷新服务，确认 `ui-explorer` 已连接。按需完成[反重力一次性授权](../README.md#反重力一次性授权)。新建对话，让 Agent「用 UI Explorer 的 MCP 工具检查环境」。应看到 `ui_doctor` 工具调用。
+1. 在 MCP Servers 中刷新服务，确认 `ui-explorer` 已连接。按需完成[反重力一次性授权](../README.md#一次性授权)。新建对话，让 Agent「用 UI Explorer 的 MCP 工具检查环境」。应看到 `ui_doctor` 工具调用。
 2. 接着说「用 UI Explorer 测试我的页面」并附网址。新测试应看到 `ui_open`，续测应看到 `ui_status`，两者都返回 `"transport":"mcp"`。若看到 `node …/ui.ts status` 或 `npm run … ui` 的终端审批，取消该命令，检查当前对话是否加载了最新 Skill 和 MCP 工具。
 
 ### 其他 MCP 客户端

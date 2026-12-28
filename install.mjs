@@ -96,7 +96,17 @@ Antigravity 全局授权（可选，安装器不会修改权限）
   逐项允许（推荐）  每条填写一个工具，如 ui-explorer/ui_doctor 或 ui-explorer/ui_status。
   信任整个服务      填写 ui-explorer/*，包含点击、填写、提交及未来新增的工具。
 同一客户端通常只需配置一次，可跨项目使用。也可以保留逐次询问。
-新建对话，用 ui_doctor 验证连接。详见 README「反重力一次性授权」。`);
+新建对话，用 ui_doctor 验证连接。详见 README「一次性授权」。`);
+}
+
+function showCursorGuide() {
+  console.log(`
+Cursor 全局授权（可选，安装器不会修改权限）
+运行 ~/.local/bin/ui-explorer mcp-config，将 ui-explorer 服务合并到 ~/.cursor/mcp.json 的 mcpServers 中。
+首次连接可能需要确认。在 Cursor Settings 中搜索 MCP Allowlist，按需添加以下规则。
+  逐项允许（推荐）  每条填写一个工具，如 ui-explorer:ui_doctor 或 ui-explorer:ui_status。
+  信任整个服务      填写 ui-explorer:*，包含点击、填写、提交及未来新增的工具。
+使用英文冒号。也可以保留逐次询问。新建对话，用 ui_doctor 验证连接。`);
 }
 
 function configureMcp(entry) {
@@ -224,22 +234,24 @@ async function main() {
   install(root, source, pending);
   if (updating) {
     console.log("更新完成。请刷新 UI Explorer MCP 服务并新建 Agent 对话。");
-  } else if (targets.includes(gemini)) {
-    console.log("Skill 安装完成。");
-    if (targets.includes(shared))
-      console.log("其他编辑器请按 README 接入 MCP。");
-    if (!executable(command) || !existsSync(join(source, "scripts/mcp.ts"))) {
-      console.log("请先升级 UI Explorer，再按 README 接入 Antigravity MCP。");
-      return;
-    }
+    return;
+  }
+  console.log("Skill 安装完成。");
+  if (!executable(command) || !existsSync(join(source, "scripts/mcp.ts"))) {
+    console.log("请先升级 UI Explorer，再按 README 接入 MCP。");
+    return;
+  }
+  // Cursor and Codex share a Skill directory, but not their permission rules.
+  if (selected.some((editor) => editor.name === "Codex"))
+    console.log(
+      "Codex 请按 README 接入 MCP，刷新服务后用 ui_doctor 验证连接。",
+    );
+  if (selected.some((editor) => editor.name === "Cursor")) showCursorGuide();
+  if (targets.includes(gemini)) {
     console.log(
       "尚未注册 Antigravity MCP 时，请运行 ~/.local/bin/ui-explorer mcp-config --antigravity",
     );
     showAntigravityGuide();
-  } else {
-    console.log(
-      "Skill 安装完成。请按 README 接入 UI Explorer MCP，刷新服务后新建对话，用 ui_doctor 验证连接。",
-    );
   }
 }
 

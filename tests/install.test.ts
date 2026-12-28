@@ -74,6 +74,13 @@ function assertAntigravityGuide(output: string) {
   assert.match(output, /跨项目/);
 }
 
+function assertCursorGuide(output: string) {
+  assert.match(output, /Cursor 全局授权.*可选.*不会修改权限/);
+  assert.match(output, /Cursor Settings.*MCP Allowlist/);
+  assert.match(output, /ui-explorer:ui_doctor/);
+  assert.match(output, /ui-explorer:\*.*提交.*新增/);
+}
+
 test("MCP config is opt-in, keeps other servers and refuses conflicts", (t) => {
   const { run, home, source } = fixture(t);
   const file = join(home, ".gemini/config/mcp_config.json");
@@ -98,6 +105,7 @@ test("MCP config is opt-in, keeps other servers and refuses conflicts", (t) => {
     assert.equal(result.status, 0, result.stderr);
     assert.ok(result.stdout.includes(action));
     assertAntigravityGuide(result.stdout);
+    assert.doesNotMatch(result.stdout, /Cursor 全局授权/);
     assert.equal(readFileSync(permissions, "utf8"), original);
   }
   assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), {
@@ -123,6 +131,7 @@ test("detect editors, share the Cursor/Codex link and install only once", (t) =>
   assert.equal(first.status, 0, first.stderr);
   assert.match(first.stdout, /Cursor, Codex, Antigravity/);
   assertAntigravityGuide(first.stdout);
+  assertCursorGuide(first.stdout);
   assert.match(
     first.stdout,
     /~\/.local\/bin\/ui-explorer mcp-config --antigravity/,
@@ -137,23 +146,45 @@ test("detect editors, share the Cursor/Codex link and install only once", (t) =>
   assert.equal(again.status, 0, again.stderr);
   assert.doesNotMatch(again.stdout, /已创建/);
   assertAntigravityGuide(again.stdout);
+  assertCursorGuide(again.stdout);
   for (const name of ["config.json", "mcp_config.json"])
     assert.ok(!existsSync(join(home, ".gemini/config", name)));
 });
 
-test("no Antigravity permission guide for preview or other editors", (t) => {
+test("no permission guide for previews or Codex alone", (t) => {
   const { run, gemini } = fixture(t);
   for (const args of [
     ["--dry-run", "antigravity"],
-    ["codex", "cursor"],
+    ["--dry-run", "cursor"],
+    ["codex"],
   ]) {
     const result = run(...args);
     assert.equal(result.status, 0, result.stderr);
     assert.doesNotMatch(
       result.stdout,
-      /全局授权|ui-explorer\/\*|mcp-config --antigravity/,
+      /全局授权|ui-explorer[/:]\*|mcp-config --antigravity/,
     );
     assert.ok(!existsSync(gemini));
+  }
+});
+
+test("Cursor guide is scoped to Cursor and preserves the user's MCP settings", (t) => {
+  const { run, home } = fixture(t);
+  const dir = join(home, ".cursor");
+  mkdirSync(dir);
+  const settings = {
+    "permissions.json": '{"mcpAllowlist":["other:read"]}',
+    "mcp.json": '{"mcpServers":{"other":{"command":"existing"}}}',
+  };
+  for (const [file, text] of Object.entries(settings))
+    writeFileSync(join(dir, file), text);
+  for (const args of [["cursor"], ["cursor", "codex"]]) {
+    const result = run(...args);
+    assert.equal(result.status, 0, result.stderr);
+    assertCursorGuide(result.stdout);
+    assert.doesNotMatch(result.stdout, /Antigravity 全局授权|ui-explorer\/\*/);
+    for (const [file, text] of Object.entries(settings))
+      assert.equal(readFileSync(join(dir, file), "utf8"), text);
   }
 });
 
@@ -194,6 +225,7 @@ test("doctor failure blocks linking, explicit selection only links requested dir
   const success = run("antigravity");
   assert.equal(success.status, 0, success.stderr);
   assertAntigravityGuide(success.stdout);
+  assert.doesNotMatch(success.stdout, /Cursor 全局授权/);
   assert.ok(existsSync(join(gemini, "SKILL.md")));
   assert.ok(!existsSync(shared));
 });

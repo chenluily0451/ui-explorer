@@ -40,8 +40,6 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/main/inst
 
 该命令向 `~/.gemini/config/mcp_config.json` 合并服务。若客户端使用其他配置文件，按实际路径合并下方生成的条目。请用户在 MCP 服务管理页刷新服务。部分 IDE 版本可在命令面板搜索 `Manage MCP Servers`。
 
-向用户简短展示一次[可选的全局授权步骤](README.md#反重力一次性授权)。用户可保留逐次询问，或在全局 **Settings → Permissions → Tool permissions → MCP tools → Add → Allow** 中按工具添加 `ui-explorer/ui_doctor` 等规则。仅在信任整个服务时选择 `ui-explorer/*`，这也覆盖点击、填写、提交及未来新增的工具。不要代改审批规则、开启 Turbo 或要求开放整个文件目录。
-
 ### Cursor 和 Codex
 
 运行以下命令，使用输出中 `mcpServers["ui-explorer"]` 的 `command` 和 `args`。它们是本机 Node 可执行文件和 MCP 入口的绝对路径。保留路径中的空格，勿将其他机器的路径写入配置。
@@ -52,6 +50,14 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/main/inst
 
 - [Cursor](https://cursor.com/guides/coding-agent-mcp) 将这一个服务条目合并到 `~/.cursor/mcp.json` 的 `mcpServers` 对象。文件不存在时可用生成的完整 JSON 创建。
 - [Codex](https://developers.openai.com/codex/mcp/) 可在 Codex 的 MCP 设置中添加 stdio 服务，或把上述两个字段按 TOML 格式写入当前 Codex 配置的 `[mcp_servers.ui-explorer]` 表。已安装 Codex CLI 时，也可按 `codex mcp add ui-explorer -- "<command>" "<args[0]>"` 注册，运行前用实际值替换占位符。只选一种方式。
+
+### 一次性授权提示
+
+接入成功后，按当前编辑器简短提示一次[可选授权](README.md#一次性授权)，无需在每次测试时重复。首次连接与后续工具调用可能分别要求确认。
+
+- 反重力在全局 **Settings → Permissions → Tool permissions → MCP tools → Add → Allow** 中添加 `ui-explorer/ui_doctor` 等单项规则，或用 `ui-explorer/*` 允许整个服务。
+- Cursor 在 **Cursor Settings** 中搜索 **MCP Allowlist**，用 `ui-explorer:ui_doctor` 允许单个工具，或用 `ui-explorer:*` 允许整个服务。使用英文冒号。若已通过 `permissions.json` 设置 `mcpAllowlist`，它会覆盖界面中的列表，提醒用户核对[现有规则](https://docs.grok.com/build/agents-window/reference/permissions)。
+- 用户可以保留逐次询问。说明整服务授权包含点击、填写、提交和未来新增的工具。不要替用户修改权限文件、启用全局自动运行或开放整个目录。不要向 Codex 用户展示其他客户端的授权规则。
 
 ## 验证安装
 

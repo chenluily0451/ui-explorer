@@ -58,14 +58,16 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/main/inst
 
 **查看结果时**，点击 Agent 返回的 `report.html` 链接。报告保存在本机，包含页面截图和接口信息。请只测试获准的环境，分享报告前先检查敏感信息。
 
-## 反重力一次性授权
+## 一次性授权
 
-如果每次调用工具都要点确认，可以在 **Settings → Permissions → Tool permissions → MCP tools** 的全局设置里选择 **Add → Allow**。
+反重力和 Cursor 首次连接或调用工具时都可能要求确认。想减少重复提示，可以在**各自的全局设置**中添加允许规则。也可以保留逐次询问。
 
-- 只想允许某个工具，就填它的名称，例如 `ui-explorer/ui_doctor`。
-- 信任整个服务时，填写 `ui-explorer/*`。这也会允许点击、填写、提交和以后新增的工具。
+| 编辑器 | 在哪里设置 | 只允许环境检查 | 信任整个服务 |
+| --- | --- | --- | --- |
+| [反重力](https://antigravity.google/docs/permissions/) | Settings → Permissions → Tool permissions → MCP tools → Add → Allow | `ui-explorer/ui_doctor` | `ui-explorer/*` |
+| [Cursor](https://docs.grok.com/build/agents-window/reference/permissions) | 在 Cursor Settings 中搜索 `MCP Allowlist` | `ui-explorer:ui_doctor` | `ui-explorer:*` |
 
-授权可选。常规测试直接返回截图，无需开放整个截图目录。[了解权限范围](https://antigravity.google/docs/permissions/)
+**反重力用斜杠，Cursor 用英文冒号。** 整服务授权也会允许点击、填写、提交和以后新增的工具。团队策略仍可能要求确认。常规测试无需开放整个截图目录。
 
 ## 更多用法
 
