@@ -79,6 +79,18 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/main/inst
 
 </details>
 
+### 自动检查更新与升级
+
+每次新建测试会话时，UI Explorer 会自动检查一次更新。发现新版后，Agent 会在对话中提醒你，**不会自动安装**。继续已有会话时不会重复检查。
+
+测试结束后，直接告诉 Agent「帮我把 UI Explorer 升级到最新版」，也可以在终端运行以下命令。
+
+```sh
+ui-explorer update
+```
+
+升级完成后，刷新编辑器里的 MCP 服务。如果终端提示找不到命令，请查看[旧版升级说明](docs/advanced.md#升级已有安装)。
+
 ## 怎么用
 
 把下面的网址换成你自己的测试地址，直接发给 Agent。
