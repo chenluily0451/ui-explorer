@@ -193,6 +193,38 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/refs/head
 
 **证据**　查看本步 `interaction.path`、`interaction.motion`、`interaction.warnings` 和报告的「功能与交互」。测量值不占用截图额度，逐帧采样不会生成视频。请核对触发步骤，区分预期动效与妨碍操作的异常，复现后再登记问题。
 
+## 怎么调整探索上限？
+
+直接在请求里加上限，写一项也可以。
+
+```text
+用 UI Explorer 测试 http://localhost:3000/，最多 300 步、100 张截图、60 分钟。
+```
+
+| 模式 | 观察次数 | 截图数 | 探索时间 |
+| --- | ---: | ---: | ---: |
+| 深度测试（默认） | 120 次 | 40 张 | 25 分钟 |
+| 普通测试 | 60 次 | 15 张 | 10 分钟 |
+
+首屏和每次复查都算一步。步数或时间用完，Agent 会停止探索，汇总已测内容和遗漏项。截图额度用完仍能继续测试，相同截图只计一次。
+
+<details>
+<summary>给所有新测试设置默认上限</summary>
+
+在用户主目录创建或编辑 `~/.ui-explorer/config.json`。下面三项依次是观察次数、截图数和分钟数，填写正整数即可，不需要的字段可以省略。
+
+```json
+{
+  "maxSteps": 300,
+  "maxScreenshots": 100,
+  "maxMinutes": 60
+}
+```
+
+每项优先使用你这次说的值，其次使用配置文件，最后使用上表的默认值。两种模式都适用。保存后下次启动测试生效，进行中的测试保持原上限。
+
+</details>
+
 ## 深度探索
 
 在 Cursor、Antigravity 或 Codex 中直接说：
@@ -458,6 +490,6 @@ MCP 会把本步生成的截图直接发给当前 Agent，包括点击、悬停�
 - 仅用于获准的本地或测试环境，使用合成数据。不要在生产系统运行。工具会拦截部分高风险操作，但无法防止页面自动保存或发起请求。
 - 可检查横向溢出、文字裁切、控件遮挡、弹窗越界和坏图。深度模式还会检查分页控件是否被外层容器裁切。遇到提示时，对比相邻卡片的页码和每页条数，滚动后复查。Canvas 图表依赖截图判断，窄屏模拟不能替代真机验证。
 - 支持单标签页中的常用控件和指定来源的同域、跨域 iframe。暂不支持旋转或缩放的框架、复杂拖拽或像素基准对比。普通模式默认 60 次观察、15 张截图、10 分钟。深度模式默认 120 次观察、40 张截图、25 分钟。达到观察或时间上限仍需执行 `finish` 清理。
-- 可在 [README](../README.md) 查看全局配置和自然语言示例。MCP 启动参数支持 maxSteps、maxScreenshots、maxMinutes，显式 CLI 示例为 `npm run -s ui -- --cli open http://localhost:3000/ --max-steps 300 --max-screenshots 100 --max-minutes 60`。attach 同样支持。深度测试复查稳定且所有已发现的可探索分支都处理后会提示提前结束。报告记录实际上限及结束原因。
+- 可为单次测试或所有新会话[设置探索上限](#怎么调整探索上限)。MCP 启动参数支持 maxSteps、maxScreenshots、maxMinutes，显式 CLI 示例为 `npm run -s ui -- --cli open http://localhost:3000/ --max-steps 300 --max-screenshots 100 --max-minutes 60`。attach 同样支持。深度测试复查稳定且所有已发现的可探索分支都处理后会提示提前结束。报告记录实际上限及结束原因。
 
 更多操作见 [命令手册](../.agents/skills/ui-explorer/references/commands.md)。开发验证可运行 `npm run check`、`npm test` 和 `npm run e2e`，其中 `e2e` 会实际启动 Chrome。

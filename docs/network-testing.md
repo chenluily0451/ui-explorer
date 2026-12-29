@@ -37,7 +37,37 @@
 
 ## 站点接口策略
 
-[README 的配置示例](../README.md#怎样按域名限制接口)可以直接复制。策略文件由用户维护，使用个人目录下的 `~/.ui-explorer/network.json`。也可在启动 MCP 服务或 CLI 前通过 `UI_EXPLORER_NETWORK_FILE` 指定可信的绝对路径。测试页面不能提供配置。没有默认文件或没有匹配站点时沿用原有规则。配置无效会在连接浏览器前报错。
+策略文件由用户维护，使用个人目录下的 `~/.ui-explorer/network.json`。也可在启动 MCP 服务或 CLI 前通过 `UI_EXPLORER_NETWORK_FILE` 指定可信的绝对路径。测试页面不能提供配置。没有默认文件或没有匹配站点时沿用原有规则。配置无效会在连接浏览器前报错。
+
+以下是三个独立站点的例子。把域名和路径换成自己的，只保留需要的站点。
+
+```json
+{
+  "sites": {
+    "reports.example.com": {
+      "allowedMethods": ["GET"],
+      "deny": ["GET /api/logout"]
+    },
+    "dashboard.example.com": {
+      "allow": ["POST /api/report/query"],
+      "deny": ["POST /api/report/save"]
+    },
+    "http://localhost:3000": {
+      "allowOnly": true,
+      "allow": ["GET /api/list", "GET /api/detail"]
+    }
+  }
+}
+```
+
+| 想实现的效果 | 配置方法 |
+| --- | --- |
+| 只允许 GET | `allowedMethods` 填 `["GET"]`，不再额外放行其他接口。省略时默认允许 GET、HEAD、OPTIONS。 |
+| 禁止某个接口 | 加入 `deny` 黑名单。**黑名单优先**，临时授权和 Mock 都不能覆盖。 |
+| 额外放行只读查询 | 加入 `allow` 白名单。POST 只能逐条授权，请先确认该路径的所有请求都只读。 |
+| 只允许指定接口 | 开启 `allowOnly`，真实接口只放行 `allow` 中的条目，临时白名单也无法扩大范围。 |
+
+在报告「验收记录」查看生效规则，在「网络与性能」查看拦截原因。删除对应站点条目即可在下次测试恢复默认设置。
 
 ### 怎样匹配
 
