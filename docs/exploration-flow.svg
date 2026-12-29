@@ -1,166 +1,117 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1036" viewBox="0 0 900 1036" role="img" aria-labelledby="title desc" lang="zh-CN">
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1372" viewBox="0 0 720 1372" role="img" aria-labelledby="title desc" lang="zh-CN">
   <title id="title">UI Explorer 深度测试流程</title>
-  <desc id="desc">AI 读取 Skill，在编辑器中查找 MCP 工具。找不到工具时暂停。找到后用 ui_doctor 检查环境，用 ui_open 打开网页。若需登录，用户手动登录后，AI 用 ui_status 确认状态并用 ui_scan 重新采集。AI 用 ui_plan 查看候选入口，按需用 ui_list 查看控件，选择安全操作。每次点击、悬停或滚动后，AI 检查截图、请求和异常，必要时用 ui_scan 或 ui_shot 复查，用 ui_checked 登记观察、ui_issue 记录确认的问题。还有待测项或出现新入口时回到 ui_plan 重新规划。复查稳定且无待测项，或步数或时间用尽时，调用 ui_finish 生成 HTML 报告，由 AI 总结结果。</desc>
+  <desc id="desc">用户指定页面和测试范围。AI 读取 Skill、查找 MCP 工具并检查环境。按需启动专用 Chrome 或接入已有标签页。需要登录时由用户手动完成。AI 根据截图和请求规划操作、复查变化、记录证据。有待测项时回到规划，完成或达到上限时生成报告并释放连接。</desc>
   <defs>
-    <linearGradient id="paper" x1="0" y1="0" x2=".9" y2="1">
-      <stop stop-color="#131d3d"/><stop offset=".55" stop-color="#0c1429"/><stop offset="1" stop-color="#0b202c"/>
+    <linearGradient id="bg" x2="0.35" y2="1">
+      <stop stop-color="#101d37"/><stop offset="1" stop-color="#091723"/>
     </linearGradient>
-    <linearGradient id="out" x2="1" y2=".12">
-      <stop stop-color="#103d43"/><stop offset="1" stop-color="#0f2f3d"/>
+    <linearGradient id="result">
+      <stop stop-color="#163b40"/><stop offset="1" stop-color="#0f2e39"/>
     </linearGradient>
-    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1" fill="#b1c8ff" opacity=".09"/>
-    </pattern>
-    <marker id="arrow" markerWidth="10" markerHeight="12" refX="8" refY="6" orient="auto" markerUnits="userSpaceOnUse">
-      <path d="m1 1 7 5-7 5" fill="none" stroke="#9eafff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <marker id="arrow" orient="auto" markerWidth="12" markerHeight="16" refX="10" refY="8" markerUnits="userSpaceOnUse">
+      <path d="M2 2l7 6-7 6" stroke="#96b6ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
     </marker>
-    <marker id="down" markerWidth="10" markerHeight="12" refX="8" refY="6" orient="auto" markerUnits="userSpaceOnUse">
-      <path d="m1 1 7 5-7 5" fill="none" stroke="#55e0c6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <marker id="back" orient="auto" markerWidth="12" markerHeight="16" refX="10" refY="8" markerUnits="userSpaceOnUse">
+      <path d="M2 2l7 6-7 6" stroke="#53e3c3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
     </marker>
     <style>
-      text { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif; text-anchor:middle }
-      .head { fill:#f4f6ff; font-size:21px; font-weight:650 }
-      .sub { fill:#c2cfe8; font-size:17px }
-      .label { fill:#c8d3ff; font-size:17px; font-weight:550 }
-      .node { fill:#192847; stroke:#394f78; stroke-width:1.3 }
-      .ai { fill:#292953; stroke:#59599a; stroke-width:1.3 }
-      .line,.exit { fill:none; stroke:#9eafff; stroke-width:2.3; marker-end:url(#arrow) }
-      .exit { stroke:#55e0c6; marker-end:url(#down) }
-      .icon { fill:none; stroke:#a9c6ff; stroke-width:2; stroke-linejoin:round; stroke-linecap:round }
-      .phase { fill:#b5bfff; font-weight:650; font-size:18px; text-anchor:start }
-      .tool { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; font-weight:600; font-size:17px; fill:#93deff }
-      .loop { fill:none; stroke:#66e5d0; stroke-width:3; marker-end:url(#down) }
-      .step { fill:#142d42; stroke:#316074; stroke-width:1.4 }
+      text { font-family: "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif; fill:#f3f7ff; font-size:26px; font-weight:600 }
+      .phase { font-size:30px; font-weight:700 }
+      .number { font-family:Arial,sans-serif; fill:#0d2034; font-size:24px; text-anchor:middle; font-weight:700 }
+      .detail { font-size:23px; font-weight:400; fill:#cad8ef }
+      .tool { font:600 23px "SFMono-Regular",Consolas,"Liberation Mono",monospace; fill:#99d8ff }
+      .center { text-anchor:middle }
+      .right { text-anchor:end }
+      .mint { fill:#78efd5 }
+      .card { fill:#172a46; stroke:#3b5479; stroke-width:1.5 }
+      .action { fill:#102e3d; stroke:#2a5867; stroke-width:1.5 }
+      .link { fill:none; stroke:#96b6ee; stroke-width:2.5; marker-end:url(#arrow) }
+      .loop { fill:none; stroke:#53e3c3; stroke-width:3; marker-end:url(#back) }
+      .icon { fill:none; stroke:#aacaff; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round }
     </style>
   </defs>
+  <rect width="720" height="1372" rx="24" fill="url(#bg)"/>
 
-  <rect width="900" height="1036" rx="24" fill="url(#paper)"/>
-  <rect width="900" height="1036" rx="24" fill="url(#grid)"/>
+  <!-- Preparation and tool discovery -->
+  <rect x="28" y="28" width="52" height="38" rx="11" fill="#a8c6ff"/>
+  <text class="number" x="54" y="56">01</text>
+  <text class="phase" x="98" y="58">启动测试</text>
+  <text class="detail right" x="690" y="55">UI Explorer · 深度测试</text>
+  <rect class="card" x="28" y="88" width="664" height="230" rx="20"/>
+  <path d="M65 128V280" stroke="#5b7cad" stroke-width="2.5"/>
+  <g fill="#a8c6ff" stroke="#172a46" stroke-width="6">
+    <circle cx="65" cy="128" r="10"/><circle cx="65" cy="192" r="10"/><circle cx="65" cy="280" r="10"/>
+  </g>
+  <text x="96" y="137">用户指定页面和测试范围</text>
+  <text x="96" y="201">AI 读取 Skill 并查找 MCP 工具</text>
+  <text class="detail" x="96" y="236">工具不可用时暂停，提示检查 MCP 连接</text>
+  <text x="96" y="289">检查 Chrome 和 Playwright</text>
+  <text class="tool right" x="664" y="287">ui_doctor</text>
 
-  <!-- Start with the default, dedicated browser. -->
-  <text class="phase" x="34" y="44">01　启动测试</text>
-  <path d="M178 38H650" stroke="#405176"/>
-  <text x="864" y="44" fill="#9faed1" font-size="17" style="text-anchor:end">UI Explorer · 深度只读</text>
-  <rect class="node" x="34" y="68" width="244" height="92" rx="16"/>
-  <rect class="ai" x="328" y="68" width="244" height="92" rx="16"/>
-  <rect class="ai" x="622" y="68" width="244" height="92" rx="16"/>
-  <path class="line" d="M285 114h35"/>
-  <path class="line" d="M579 114h35"/>
-  <g class="icon" transform="translate(69 89)">
-    <path d="M3 2h19a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-9l-7 5v-5H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/>
-    <path d="M7 8h11M7 12h7"/>
+  <!-- Choose one browser, then join the same test session. -->
+  <path class="link" d="M360 318v18H186q-12 0-12 12v15"/>
+  <path class="link" d="M360 318v18h174q12 0 12 12v15"/>
+  <rect class="card" x="28" y="368" width="316" height="106" rx="18"/>
+  <rect class="card" x="376" y="368" width="316" height="106" rx="18"/>
+  <g class="icon" transform="translate(58 390)">
+    <rect x="0" y="0" width="32" height="26" rx="4"/><path d="M0 8h32M16 12v10m-5-5h10"/>
   </g>
-  <g class="icon" transform="translate(367 90)" style="stroke:#c6b7ff">
-    <path d="M12 4Q7 1 1 3v17q5-2 11 1 6-3 11-1V3q-6-2-11 1v17"/>
+  <g class="icon" transform="translate(407 390)">
+    <rect x="0" y="7" width="25" height="20" rx="3"/><path d="M7 3V1h24v19h-2"/>
   </g>
-  <g class="icon" transform="translate(641 88)" style="stroke:#c6b7ff">
-    <circle cx="10" cy="10" r="9"/>
-    <path d="m17 17 7 7M6 8h8m-8 4h5"/>
-  </g>
-  <g class="head">
-    <text x="174" y="109">提出测试需求</text>
-    <text x="467" y="109">AI 读取 Skill</text>
-    <text x="762" y="109">AI 查找 MCP 工具</text>
-  </g>
-  <g class="sub">
-    <text x="156" y="139">给出网址和测试范围</text>
-    <text x="450" y="139">确认测试规则和权限</text>
-    <text x="744" y="139">查看编辑器的工具列表</text>
-  </g>
+  <text class="center" x="210" y="412">启动专用 Chrome</text>
+  <text class="center" x="558" y="412">接入已有标签页</text>
+  <text class="tool center" x="186" y="452">ui_open</text>
+  <text class="tool center" x="534" y="452">ui_attach</text>
+  <path d="M174 474v10q0 12 12 12h348q12 0 12-12v-10" fill="none" stroke="#96b6ee" stroke-width="2.5"/>
+  <path class="link" d="M360 496v21"/>
+  <rect x="28" y="522" width="664" height="91" rx="18" fill="#242c49" stroke="#4c5882" stroke-width="1.5"/>
+  <text x="52" y="559">如需登录，请手动完成</text>
+  <text class="tool right" x="668" y="558">ui_status</text>
+  <text class="detail" x="52" y="594">页面就绪后，采集控件、截图和请求</text>
+  <text class="tool right" x="668" y="593">ui_scan</text>
 
-  <!-- Discovery and invocation are separate actions by the agent. -->
-  <path class="line" d="M744 160v38"/>
-  <path d="M650 205h188l28 46-28 46H650l-28-46Z" fill="#262e55" stroke="#8597f2" stroke-width="1.6"/>
-  <text class="head" x="744" y="258">工具可用吗？</text>
-  <path class="line" d="M622 251h-42"/>
-  <text class="label" x="597" y="236">是</text>
-  <rect class="node" x="328" y="205" width="244" height="92" rx="16"/>
-  <text class="head" x="450" y="244">AI 检查运行环境</text>
-  <text class="tool" x="450" y="275">ui_doctor</text>
-  <path class="line" d="M321 251h-35"/>
-  <rect class="node" x="34" y="205" width="244" height="92" rx="16"/>
-  <text class="head" x="156" y="244">打开专用浏览器</text>
-  <text class="tool" x="156" y="275">ui_open</text>
-  <path class="line" d="M744 297v39"/>
-  <text class="label" x="766" y="323">否</text>
-  <rect x="622" y="343" width="244" height="88" rx="16" fill="#302332" stroke="#995b70" stroke-width="1.4"/>
-  <text class="head" x="744" y="380" style="fill:#ffb9c5">暂停测试</text>
-  <text class="sub" x="744" y="410">提示检查 MCP 连接</text>
+  <!-- The return path is separate from the forward path. -->
+  <rect x="28" y="646" width="52" height="38" rx="11" fill="#78efd5"/>
+  <text class="number" x="54" y="674">02</text>
+  <text class="phase mint" x="98" y="676">AI 自主探索</text>
+  <path d="M302 665H691" stroke="#2f5e6a" stroke-width="2"/>
+  <rect class="action" x="28" y="708" width="578" height="94" rx="18"/>
+  <text x="52" y="746">规划下一步</text>
+  <text class="tool right" x="582" y="746">ui_plan · ui_list</text>
+  <text class="detail" x="52" y="782">结合测试目标和可见控件，选择待测入口</text>
+  <path class="link" d="M317 804v23"/>
+  <rect class="action" x="28" y="832" width="578" height="94" rx="18"/>
+  <text x="52" y="871">操作页面</text>
+  <text class="detail" x="52" y="906">点击、悬停或滚动</text>
+  <text class="tool right" x="582" y="870">ui_click · ui_hover</text>
+  <text class="tool right" x="582" y="905">ui_scroll · ui_pan</text>
+  <path class="link" d="M317 928v23"/>
+  <rect class="action" x="28" y="956" width="578" height="94" rx="18"/>
+  <text x="52" y="994">复查页面变化</text>
+  <text class="tool right" x="582" y="994">ui_scan · ui_shot</text>
+  <text class="detail" x="52" y="1030">对比截图，检查请求和运行时异常</text>
+  <path class="link" d="M317 1052v23"/>
+  <rect class="action" x="28" y="1080" width="578" height="94" rx="18"/>
+  <text x="52" y="1118">记录证据</text>
+  <text class="tool right" x="582" y="1118">ui_checked · ui_issue</text>
+  <text class="detail" x="52" y="1154">登记已核验的步骤和能复现的问题</text>
+  <path class="loop" d="M606 1127h36q19 0 19-19V774q0-19-19-19h-29"/>
+  <rect x="632" y="822" width="58" height="236" rx="20" fill="#12413f" stroke="#2f766e"/>
+  <g class="center">
+    <text class="mint" x="661" y="866">仍</text>
+    <text class="mint" x="661" y="908">有</text>
+    <text class="mint" x="661" y="950">待</text>
+    <text class="mint" x="661" y="992">测</text>
+    <text class="mint" x="661" y="1034">项</text>
+  </g>
+  <path class="link" d="M63 1175v66"/>
+  <text class="detail" x="91" y="1218">没有待测项，或达到步数、时间上限</text>
 
-  <!-- Only the user signs in. Recheck the session before sampling. -->
-  <path class="line" d="M156 297v39"/>
-  <path d="M62 343h188l28 44-28 44H62l-28-44Z" fill="#262e55" stroke="#8597f2" stroke-width="1.6"/>
-  <text class="head" x="156" y="394">需要登录吗？</text>
-  <path class="line" d="M278 387h42"/>
-  <text class="label" x="303" y="372">是</text>
-  <rect x="328" y="343" width="244" height="88" rx="16" fill="#342e32" stroke="#b7915d" stroke-width="1.4"/>
-  <text x="450" y="380" fill="#ffda9f" font-weight="600" font-size="20">你登录后，AI 复查</text>
-  <text class="tool" x="450" y="411">ui_status · ui_scan</text>
-  <path class="line" d="M450 431v12q0 14-14 14H163"/>
-  <text class="label" x="132" y="463">否</text>
-
-  <!-- Follow the highlighted arrows clockwise. Tool names use blue labels. -->
-  <rect x="14" y="481" width="872" height="380" rx="23" fill="#0c333e" fill-opacity=".52" stroke="#26545f"/>
-  <path class="line" d="M156 431v103"/>
-  <text class="phase" x="199" y="518" style="fill:#81efdb;font-size:21px">02　AI 自主探索循环</text>
-  <path d="M416 511H572" stroke="#316074"/>
-  <text class="sub" x="865" y="518" style="text-anchor:end">每轮按需调用下方的 MCP 工具</text>
-
-  <rect class="step" x="34" y="542" width="244" height="116" rx="16"/>
-  <rect class="ai" x="328" y="542" width="244" height="116" rx="16"/>
-  <rect class="step" x="622" y="542" width="244" height="116" rx="16"/>
-  <path class="loop" d="M284 600h36"/>
-  <path class="loop" d="M578 600h36"/>
-  <path class="loop" d="M744 664v54"/>
-  <g class="head">
-    <text x="156" y="576">查看探索建议</text>
-    <text x="450" y="576">AI 选择下一步</text>
-    <text x="744" y="576">执行安全操作</text>
-  </g>
-  <text class="sub" x="156" y="606">找到待测入口和返回路径</text>
-  <text class="sub" x="450" y="606">结合截图和可见控件判断</text>
-  <g class="tool">
-    <text x="156" y="637">ui_plan</text>
-    <text x="450" y="637">ui_list</text>
-    <text x="744" y="606">ui_click · ui_hover</text>
-    <text x="744" y="637">ui_scroll · ui_pan</text>
-  </g>
-
-  <rect class="ai" x="622" y="726" width="244" height="116" rx="16"/>
-  <rect class="step" x="328" y="726" width="244" height="116" rx="16"/>
-  <path class="loop" d="M616 784h-36"/>
-  <path class="loop" d="M322 784h-36"/>
-  <path d="M60 726h192l26 58-26 58H60l-26-58Z" fill="#163e49" stroke="#66e5d0" stroke-width="1.7"/>
-  <g class="head">
-    <text x="744" y="760">AI 核验操作结果</text>
-    <text x="450" y="760">记录证据和问题</text>
-    <text x="156" y="760">继续探索吗？</text>
-  </g>
-  <g class="sub">
-    <text x="744" y="790">检查截图、请求和异常</text>
-    <text x="450" y="790">保存步骤和复现路径</text>
-    <text x="156" y="790">核对进度和剩余额度</text>
-  </g>
-  <g class="tool">
-    <text x="744" y="821">ui_scan · ui_shot</text>
-    <text x="450" y="821">ui_checked · ui_issue</text>
-    <text x="156" y="821">ui_plan</text>
-  </g>
-  <path class="loop" d="M156 720v-54"/>
-  <text x="182" y="699" fill="#81efdb" font-size="19" font-weight="600" style="text-anchor:start">是　还有待测项或发现新入口，AI 重新规划下一步</text>
-
-  <!-- Finalization follows either a stable review or a hard limit. -->
-  <path class="exit" d="M156 842v59"/>
-  <text class="label" x="182" y="889" style="text-anchor:start">否　复查稳定且无待测项，或步数、时间任一达上限</text>
-  <rect x="34" y="909" width="832" height="99" rx="16" fill="url(#out)" stroke="#29675f" stroke-width="1.4"/>
-  <text class="phase" x="58" y="965" style="fill:#81efdb">03　交付报告</text>
-  <path d="M203 934v49" stroke="#387076"/>
-  <g class="icon" transform="translate(239 944)" style="stroke:#81efdb">
-    <path d="M2 1h15l7 7v19H2ZM17 1v7h7M8 21v-5m5 5v-9m5 9v-3"/>
-  </g>
-  <text class="head" x="378" y="951">生成 HTML 报告</text>
-  <text class="tool" x="378" y="982">ui_finish</text>
-  <path class="exit" d="M496 958h46"/>
-  <text class="head" x="699" y="951">AI 总结测试结果</text>
-  <text class="sub" x="699" y="982">说明问题和未覆盖范围</text>
+  <rect x="28" y="1246" width="664" height="104" rx="18" fill="url(#result)" stroke="#38776e" stroke-width="1.5"/>
+  <rect x="49" y="1266" width="52" height="38" rx="11" fill="#78efd5"/>
+  <text class="number" x="75" y="1294">03</text>
+  <text class="phase" x="119" y="1296">生成 HTML 报告</text>
+  <text class="tool right mint" x="666" y="1293">ui_finish</text>
+  <text class="detail" x="51" y="1332">释放浏览器连接，AI 总结问题和未覆盖范围</text>
 </svg>

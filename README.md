@@ -320,7 +320,9 @@ ui-explorer update
 
 AI 先读取 Skill 里的测试规则，再从编辑器里查找 UI Explorer 的 MCP 工具。连接可用后，AI 检查环境并打开网页。如果你明确要求测试已打开的标签页，AI 会改用 `ui_attach` 接入。找不到工具时，AI 会暂停并提示你检查 MCP 连接。
 
-[![UI Explorer 深度测试流程。AI 读取 Skill 并查找 MCP 工具，打开网页后循环规划、操作、核验和记录，根据新发现决定是否继续，最后调用 ui_finish 生成报告。](docs/exploration-flow.svg)](docs/exploration-flow.svg)
+[![UI Explorer 深度测试流程。AI 读取 Skill、查找 MCP 工具，启动专用 Chrome 或接入已有标签页，再循环规划、操作、复查和记录，最后生成报告。](docs/exploration-flow.svg)](docs/exploration-flow.svg?raw=1)
+
+[查看大图](docs/exploration-flow.svg?raw=1) · [了解工作原理](docs/how-it-works.md)
 
 **每次操作的结果都会影响下一步。** 比如 AI 用 `ui_click` 打开筛选菜单后，如果发现新的子菜单，就会结合 `ui_plan` 的建议继续检查。如果页面还在加载，就先用 `ui_scan` 复查。确认页面稳定、没有待测项后，AI 调用 `ui_finish` 生成报告。
 

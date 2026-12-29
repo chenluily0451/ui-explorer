@@ -6,25 +6,9 @@
 
 ## 从一句话到一份报告
 
-```mermaid
-flowchart TD
-    A[用户指定页面和测试范围] --> B[AI 读取 Skill 并查找 MCP 工具]
-    B --> C[ui_doctor 检查依赖]
-    C --> D{使用哪个浏览器？}
-    D -->|专用 Chrome| E[ui_open]
-    D -->|已有标签页| F[ui_attach]
-    E --> G[采集页面、截图和请求信息]
-    F --> G
-    G --> H[ui_plan 提供未探索入口和复查建议]
-    H --> I{AI 根据目标和证据选择下一步}
-    I -->|探索| J[ui_hover / ui_click / ui_scroll]
-    I -->|等待变化或复查| K[ui_scan / ui_shot]
-    J --> G
-    K --> G
-    I -->|已复现| L[ui_issue 登记问题和证据]
-    L --> H
-    I -->|完成或达到上限| M[ui_finish 生成报告并释放连接]
-```
+[![UI Explorer 深度测试流程。AI 读取 Skill、查找 MCP 工具，启动专用 Chrome 或接入已有标签页，再循环规划、操作、复查和记录，最后生成报告。](exploration-flow.svg)](exploration-flow.svg?raw=1)
+
+[查看大图](exploration-flow.svg?raw=1)
 
 编辑器里的 AI 决定下一步，Skill 提供测试方法和安全规则。AI 通过 MCP 调用本机的 UI Explorer 服务，服务执行操作、测量变化，再把结果交回 AI。这里使用编辑器当前的模型，UI Explorer 内部无需再调用一个模型。
 
