@@ -1,8 +1,15 @@
+import { contentAudit } from "./content.ts";
 import { visualAudit } from "./visual.ts";
 
 // Both browser transports evaluate the same self-contained inspector.
 export const inspectSource =
-  "((visualAudit) => (" + inspect + "))(" + visualAudit + ")";
+  "((visualAudit, contentAudit) => (" +
+  inspect +
+  "))(" +
+  visualAudit +
+  "," +
+  contentAudit +
+  ")";
 export function inspect(
   origin: string,
   ref?: string,
@@ -213,6 +220,11 @@ export function inspect(
       "max-width=" + style.maxWidth,
       "overflow=" + style.overflow,
       "white-space=" + style.whiteSpace,
+      "font-size=" + style.fontSize,
+      "line-height=" + style.lineHeight,
+      el.scrollHeight > el.clientHeight
+        ? "内容高 " + el.scrollHeight + "px"
+        : "",
       "position=" + style.position,
       "z-index=" + style.zIndex,
       el.scrollWidth > el.clientWidth ? "内容宽 " + el.scrollWidth + "px" : "",
@@ -719,7 +731,7 @@ export function inspect(
   if (w > innerWidth + 2)
     issues.push("页面横向溢出 " + (w - innerWidth) + "px");
   const candidates = document.querySelectorAll<HTMLElement>(
-    "button,label,p,span,td,th,h1,h2,h3,[role=dialog],dialog,img,div",
+    "button,label,p,span,td,th,h1,h2,h3,[role=dialog],dialog,img,div,section,article,li,strong,b,output,dd,dt,small,a,em,h4,h5,h6,[role=cell],[role=gridcell],[role=alert],[role=status]",
   );
   let overflowTarget: HTMLElement | undefined;
   for (const el of [...candidates].slice(0, 2500)) {
@@ -762,7 +774,7 @@ export function inspect(
   }
   if (overflowTarget && !overflowTarget.matches("dialog,[role=dialog]"))
     explain(overflowTarget, "横向溢出候选");
-  const visual = visualAudit(visible, clip, explain);
+  const visual = visualAudit(visible, clip, explain, contentAudit, candidates);
   const content = (document.body?.innerText || "").replace(/\s+/g, " ").trim();
   const feedback = [
     ...document.querySelectorAll<HTMLElement>(

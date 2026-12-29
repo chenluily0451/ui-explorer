@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import {
   collect,
   feedbackSignals,
+  reviewUI,
   simulation,
 } from "../.agents/skills/ui-explorer/scripts/signals.ts";
 
@@ -56,6 +57,50 @@ test("pending → completed, repeated errors and stale successes", () => {
   assert.match(feedbackSignals(["成功"], ["成功"], one)[0], /待核查/);
   assert.deepEqual(feedbackSignals([], ["未成功"], one), []);
   assert.deepEqual(feedbackSignals([], ["成功"], pending), []);
+});
+test("UI waits require repeated observations and skip blocked, background and fast requests", () => {
+  const view = {
+    feedback: [],
+    visual: { states: { loading: false, error: false, retry: "未发现" } },
+  } as unknown as import("../.agents/skills/ui-explorer/scripts/page.ts").View;
+  const metric = {
+    id: 1,
+    step: 3,
+    path: "/query",
+    method: "GET",
+    offsetMs: 0,
+    slowMs: 1000,
+    status: "200",
+    durationMs: 1300,
+    outcome: "completed" as const,
+  };
+  const probe = (
+    changes: Partial<
+      import("../.agents/skills/ui-explorer/scripts/network.ts").Metric
+    >,
+    pendingSamples = 2,
+    loadingSamples = 0,
+  ) =>
+    reviewUI(
+      view,
+      { ...collect([], []), metrics: [{ ...metric, ...changes }] },
+      {
+        elapsed: 1800,
+        samples: 6,
+        timeout: false,
+        pendingSamples,
+        loadingSamples,
+      },
+      3,
+    );
+  assert.match(probe({})!.warnings.join(), /采样未发现加载提示/);
+  assert.deepEqual(probe({}, 1)?.warnings, []);
+  assert.deepEqual(probe({}, 3, 2)?.warnings, []);
+  assert.equal(probe({ step: 0 }), undefined);
+  assert.equal(probe({ outcome: "blocked" }), undefined);
+  assert.equal(probe({ durationMs: 10 }), undefined);
+  view.visual.states.loading = true;
+  assert.match(probe({}, 3, 2)!.warnings.join(), /仍有加载标记/);
 });
 test("network simulation accepts specific local paths only", () => {
   for (const path of [
@@ -157,6 +202,7 @@ test(
       await run("network", "slow");
       const slow = await run("click", button);
       assert.equal(slow.network, "Slow 3G");
+      assert.match(slow.uiReview.condition, /Slow 3G/);
       assert.equal(slow.metrics[0].network, "Slow 3G");
       assert.equal(hits, 4);
       assert.match(slow.alerts.join(), /503/);

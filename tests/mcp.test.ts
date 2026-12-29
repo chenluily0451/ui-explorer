@@ -1126,3 +1126,101 @@ test(
     }
   },
 );
+
+test(
+  "MCP links transient loading layout, inline errors, retry and extreme mock data to the matching steps",
+  { skip: !process.env.UI_E2E },
+  async (t) => {
+    const { invoke } = await connect(t);
+    let hits = 0;
+    const server = createServer((req, res) => {
+      if (req.url === "/query") hits++;
+      res.setHeader("content-type", "text/html;charset=utf-8");
+      res.end(`<!doctype html><button onclick="query()">查询</button><section id="card"></section>
+        <script>
+          const card=document.querySelector('#card');
+          async function query(){
+            card.innerHTML='<div style="width:65px;line-height:22px;height:22px;overflow:hidden">加载中<br>请稍候</div><div role="progressbar">加载中</div>';
+            try {
+              const result=await fetch('/query');
+              if(!result.ok){
+                card.innerHTML='<h3>加载失败</h3><p>Request failed with status code 500</p><button disabled>重试</button>';
+                return;
+              }
+              const data=await result.json();
+              card.replaceChildren();
+              for(const value of data.rows) {
+                const el=document.createElement('div');
+                el.style.width='48px';el.textContent=String(value);card.append(el);
+              }
+              if(!data.rows.length)card.textContent='暂无数据';
+            }catch{
+              card.innerHTML='<h3>加载失败</h3><p>timeout of 0ms exceeded</p><button onclick="query()">重新加载</button>';
+            }
+          }
+        </script>`);
+    });
+    server.listen(0, "127.0.0.1");
+    t.after(() => {
+      server.close();
+    });
+    await once(server, "listening");
+    const addr = server.address();
+    assert.ok(addr && typeof addr !== "string");
+    const { data: start } = await invoke("ui_open", {
+      url: "http://127.0.0.1:" + addr.port,
+      temporary: true,
+    });
+    const call = async (tool: string, args = {}) =>
+      (await invoke("ui_" + tool, { run: start.id, ...args })).data;
+    async function simulate(mode: string, args: object, label = "查询") {
+      await call("network", { mode, method: "GET", path: "/query", ...args });
+      const ref = (await call("list"))
+        .find((x: string) => x.includes(label))
+        .split(" ")[0];
+      const result = await call("click", { ref });
+      assert.equal(result.metrics[0].simulated, mode);
+      assert.doesNotMatch(result.alerts.join(), /接口失败，未检测到/);
+      await call("network", { mode: "reset" });
+      return result;
+    }
+    let end;
+    try {
+      const slow = await simulate("timeout", { timeoutMs: 1600 });
+      assert.ok(slow.stability.loadingSamples >= 2);
+      assert.match(slow.uiReview.condition, /超时 1600 ms/);
+      assert.match(slow.uiReview.summary, /有错误提示.*重试入口中心可命中/);
+      assert.match(slow.alerts.join(), /界面待核 .*显示 0ms/);
+      assert.match(slow.alerts.join(), /等待期间多次出现.*文字裁切/);
+      const failed = await simulate("http", { status: 500 }, "重新加载");
+      assert.match(failed.uiReview.condition, /HTTP 500/);
+      assert.match(failed.uiReview.summary, /有错误提示/);
+      assert.match(failed.alerts.join(), /重试入口已禁用/);
+      const mock = await simulate("mock", {
+        body: { rows: ["A".repeat(45), 987654321, 0, null] },
+      });
+      assert.match(
+        mock.uiReview.summary,
+        /可见零值 1 处，大数值 1 处，长文本 1 处，异常占位值 1 处/,
+      );
+      assert.match(mock.alerts.join(), /数据越界/);
+      const empty = await simulate("mock", { body: { rows: [] } });
+      assert.match(empty.uiReview.summary, /有空状态/);
+      assert.equal(empty.visual.states.invalid, 0);
+      assert.equal(hits, 0);
+    } finally {
+      end = await call("finish");
+    }
+    const html = readFileSync(end.report, "utf8");
+    assert.match(html, /请求与界面状态 · 4 步/);
+    assert.match(html, /界面待核 · 失败后重试入口已禁用/);
+    assert.match(
+      readFileSync(join(end.report, "..", "report.md"), "utf8"),
+      /界面观察 · 模拟 超时/,
+    );
+    assert.equal(end.performance.simulated, 4);
+    assert.equal(end.performance.network + end.performance.http, 0);
+    assert.deepEqual(end.findings, []);
+    t.diagnostic(end.report);
+  },
+);

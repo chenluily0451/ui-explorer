@@ -12,6 +12,10 @@ export type Stability = {
   samples: number;
   timeout: boolean;
   reason?: string;
+  // Count DOM observations while a Fetch/XHR is actually pending.
+  pendingSamples?: number;
+  loadingSamples?: number;
+  transientLayout?: string[];
 };
 
 // Ignore changing counters, long-lived animations and subpixel movement.
@@ -52,6 +56,16 @@ export async function settle(
   const original = before && signature(before);
   let previous: string | undefined;
   let quietSince = start;
+  // Keep only repeated transient measurements, never intermediate screenshots
+  // or page text. Distinguish them from the final screenshot.
+  const measurements = (v?: View) =>
+    new Set(
+      v?.visual?.findings.map((f) => [f.kind, f.target, f.detail].join(" · ")),
+    );
+  const baseline = measurements(before);
+  const during = new Map<string, number>();
+  let pendingSamples = 0,
+    loadingSamples = 0;
   for (let samples = 1; ; samples++) {
     await clock.sleep(samples === 1 ? 150 : 120);
     const sample = await read();
@@ -59,6 +73,15 @@ export async function settle(
     const now = clock.now(),
       elapsed = now - start;
     const current = signature(view);
+    if (observation.pending) {
+      pendingSamples++;
+      if (view.visual?.states?.loading) loadingSamples++;
+      for (const key of measurements(view)) {
+        if (baseline.has(key) || (!during.has(key) && during.size >= 30))
+          continue;
+        during.set(key, (during.get(key) ?? 0) + 1);
+      }
+    }
     const loading = view.loading || observation.pending;
     if (loading) limit = Math.max(limit, 8000);
     const busy = loading || view.animating;
@@ -75,9 +98,22 @@ export async function settle(
           : view.animating
             ? "动画未结束"
             : "界面仍在变化";
+      const final = measurements(view);
+      const transientLayout = [...during]
+        .filter(([key, count]) => count >= 2 && !final.has(key))
+        .slice(0, 3)
+        .map(([key]) => key);
       return {
         sample,
-        stability: { elapsed, samples, timeout: !done, reason },
+        stability: {
+          elapsed,
+          samples,
+          timeout: !done,
+          reason,
+          pendingSamples,
+          loadingSamples,
+          ...(transientLayout.length ? { transientLayout } : {}),
+        },
       };
     }
   }

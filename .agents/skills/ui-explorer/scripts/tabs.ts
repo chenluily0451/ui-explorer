@@ -29,7 +29,7 @@ function signalTab(s: string): Tab | "runtime" {
   s = s.replace(/^(?:#\d+|后台) · /, "");
   if (/^(Console|JavaScript|资源加载失败) · /.test(s)) return "runtime";
   if (isLayoutSignal(s)) return "layout";
-  if (/^(疑似反馈|待核查 · 字段|待核查 · 接口失败)/.test(s))
+  if (/^(界面待核|疑似反馈|待核查 · 字段|待核查 · 接口失败)/.test(s))
     return "interaction";
   if (
     /^(HTTP|网络失败|疑似重复请求|业务失败|疑似业务|慢请求|参数疑似|深度模式已拦截)/.test(
@@ -161,6 +161,20 @@ export function reportTabs({
       <p class="muted">按可见区域汇总去重，方括号内为元素在文档中的位置。信号需对照截图复核，不计入已确认问题。${changes.length ? "视口变化可能让元素移出屏幕，信号消失不代表已修复。" : "尚无同一页面调整视口前后的对照。"}${steps.some((s) => s.visual?.truncated) ? "部分步骤达到视觉采样上限。" : ""}</p>
       ${changes.join("")}</div>`;
   }
+  function statePanel() {
+    const rows = steps.flatMap((s, i) =>
+      s.uiReview
+        ? [
+            `<div class="signal"><span><strong>${e(s.uiReview.condition)}</strong><br>${e(s.uiReview.summary)}</span><div><a href="#step-${i + 1}">#${i + 1}</a></div></div>`,
+          ]
+        : [],
+    );
+    return rows.length
+      ? `<details class="signals" open><summary>请求与界面状态 · ${rows.length} 步</summary>
+      <p class="muted">按操作关联当前视口的采样结果。多个区域可能同时更新，需结合步骤截图复核。未采到等待画面时，无法判断加载提示是否出现。</p>
+      ${rows.join("")}</details>`
+      : "";
+  }
   function panel(id: Tab) {
     if (id === "overview") return summary();
     const entries = items(id);
@@ -191,7 +205,7 @@ export function reportTabs({
       layout:
         "对照截图与 CSS，复查遮挡、裁切、对齐、间距、尺寸、留白及字体配色差异。",
     };
-    return `<h2>${tabs[id]}</h2><p class="conclusion">${guidance[id]}</p>${id === "layout" ? layoutPanel() : ""}${cards || (candidates(id).length ? "" : '<div class="notes muted">本次没有记录到此类问题或信号。</div>')}${signalList(id)}`;
+    return `<h2>${tabs[id]}</h2><p class="conclusion">${guidance[id]}</p>${id === "layout" ? layoutPanel() : statePanel()}${cards || (candidates(id).length ? "" : '<div class="notes muted">本次没有记录到此类问题或信号。</div>')}${signalList(id)}`;
   }
   return `<nav role="tablist" aria-label="报告分类">${menu}</nav><main>${ids.map((id) => `<section role="tabpanel" id="panel-${id}" aria-labelledby="tab-${id}" tabindex="0">${panel(id)}</section>`).join("")}</main>`;
 }

@@ -17,6 +17,7 @@ import type { View } from "./page.ts";
 import type { Metric, Navigation } from "./network.ts";
 export type Step = {
   visual?: View["visual"];
+  uiReview?: ReturnType<typeof import("./signals.ts").reviewUI>;
   layoutChange?: ReturnType<typeof compareLayout>;
   frame?: string;
   form?: import("./forms.ts").FormResult;
@@ -235,6 +236,14 @@ export function save(r: Run, review = false) {
   const alerts = fresh.flat();
   const evidence = (step: Step) => [
     ...(step.network ? ["模拟条件 · " + step.network] : []),
+    ...(step.uiReview
+      ? [
+          "界面观察 · " +
+            step.uiReview.condition +
+            " · " +
+            step.uiReview.summary,
+        ]
+      : []),
     ...(step.requests ?? []).map((x) => "请求 " + x),
     ...(step.feedback ?? []).map((x) => "页面反馈 · " + x),
     ...(step.styles ?? []).map((x) => "CSS · " + x),

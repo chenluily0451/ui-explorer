@@ -202,22 +202,107 @@ export function collect(
     pending: packets.some((p) => p.api && waiting(p.status)),
   };
 }
+const feedbackError =
+  /失败|异常|错误|未成功|不成功|无法|超时|重试|error|fail|unsuccessful|not successful|HTTP\s*[45]\d{2}/i;
 export function feedbackSignals(
   before: string[],
   after: string[],
   observation: Observation,
+  inlineError = false,
 ) {
   if (!observation.failures || observation.pending) return [];
   const changed = after.filter((m) => !before.includes(m));
-  const error =
-    /失败|异常|错误|未成功|不成功|无法|超时|重试|error|fail|unsuccessful|not successful|HTTP\s*[45]\d{2}/i;
   const success = /成功|已完成|已更新|\bsuccess(?:ful(?:ly)?)?\b/i;
   const context = observation.metrics?.some((m) => m.simulated)
     ? "（接口模拟期间）"
     : "";
-  if (changed.some((m) => success.test(m) && !error.test(m)))
+  if (changed.some((m) => success.test(m) && !feedbackError.test(m)))
     return ["疑似反馈冲突 · 接口失败，同时出现成功提示" + context];
-  if (!changed.some((m) => error.test(m)))
-    return ["待核查 · 接口失败，未检测到可见的错误提示" + context];
+  if (!inlineError && !changed.some((m) => feedbackError.test(m)))
+    return ["待核查 · 接口失败，未检测到新增的可见错误提示" + context];
   return [];
+}
+
+// Relate page-wide observations to the current action only. There may be
+// several widgets in view, so never infer which one a response belongs to.
+export function reviewUI(
+  view: import("./page.ts").View,
+  observation: Observation,
+  stability: import("./stability.ts").Stability,
+  step: number,
+) {
+  const state = view.visual?.states;
+  const metrics = observation.metrics?.filter(
+    (m) =>
+      m.step === step &&
+      m.outcome !== "blocked" &&
+      (m.simulated ||
+        m.network ||
+        slow(m) ||
+        ["business", "network", "http"].includes(m.outcome)),
+  );
+  if (!state || !metrics?.length) return;
+  const conditions = [
+    ...new Set(
+      metrics.map((m) => m.network || (slow(m) ? "慢请求" : "请求异常")),
+    ),
+  ];
+  const sampled = stability.pendingSamples ?? 0,
+    loading = stability.loadingSamples ?? 0;
+  const error = state.error || view.feedback.some((s) => feedbackError.test(s));
+  const condition =
+    conditions.join("、") +
+    " · 请求 " +
+    metrics
+      .slice(0, 6)
+      .map((m) => "#" + m.id)
+      .join("、") +
+    (metrics.length > 6 ? " 等" : "");
+  const summary = [
+    observation.pending ? "尚有请求等待中" : "",
+    sampled
+      ? "请求等待期间 " + sampled + " 次采样，" + loading + " 次发现加载标记"
+      : "未采到等待画面",
+    state.loading ? "末次仍有加载标记" : "末次未见加载标记",
+    error ? "有错误提示" : "未识别错误提示",
+    state.empty ? "有空状态" : "",
+    "重试入口" + state.retry,
+  ];
+  if (metrics.some((m) => m.simulated === "mock"))
+    summary.push(
+      "可见零值 " +
+        state.zeros +
+        " 处，大数值 " +
+        state.largeNumbers +
+        " 处，长文本 " +
+        state.longTexts +
+        " 处，异常占位值 " +
+        state.invalid +
+        " 处",
+    );
+  const warnings = (stability.transientLayout ?? []).map(
+    (detail) => "等待期间多次出现，末次未见 · " + detail,
+  );
+  if (
+    sampled >= 2 &&
+    !loading &&
+    metrics.some((m) => (m.durationMs ?? 0) >= 1000)
+  )
+    warnings.push("等待至少 1 秒，采样未发现加载提示");
+  if (!observation.pending && state.loading)
+    warnings.push("请求结束后仍有加载标记，请复查是否消失");
+  if (observation.failures && !observation.pending) {
+    if (state.technicalError)
+      warnings.push(
+        state.zeroTimeout &&
+          metrics.some(
+            (m) => m.simulated === "timeout" && (m.durationMs ?? 0) > 0,
+          )
+          ? "模拟超时后界面显示 0ms，请核对实际等待时长"
+          : "页面直接显示技术错误信息",
+      );
+    if (["已禁用", "中心被遮挡"].includes(state.retry))
+      warnings.push("失败后重试入口" + state.retry);
+  }
+  return { condition, summary: summary.filter(Boolean).join(" · "), warnings };
 }

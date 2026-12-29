@@ -8,6 +8,8 @@ export function visualAudit(
     bottom: number;
   },
   explain: (el: Element, kind: string) => void,
+  audit: typeof import("./content.ts").contentAudit,
+  candidates: NodeListOf<HTMLElement>,
 ) {
   const kinds = [
     ["页签", "[role=tab]"],
@@ -39,7 +41,11 @@ export function visualAudit(
   }[] = [];
   const explained = new Set<Element>();
   const counts = new Map<string, number>();
-  function add(peer: Peer, kind: string, detail: string) {
+  function add(
+    peer: Pick<Peer, "el" | "rect" | "type">,
+    kind: string,
+    detail: string,
+  ) {
     const n = counts.get(kind) ?? 0;
     if (n >= 3 || findings.length >= 15) {
       truncated = true;
@@ -84,7 +90,23 @@ export function visualAudit(
   }
   const selector = kinds.map(([, css]) => css).join(",");
   const nodes = document.querySelectorAll<HTMLElement>(selector);
-  let truncated = nodes.length > 900;
+  let truncated = nodes.length > 900 || candidates.length > 2500;
+  const states = audit(
+    candidates,
+    visible,
+    clip,
+    explain,
+    (el, type, kind, detail) =>
+      add(
+        {
+          el,
+          rect: el.getBoundingClientRect(),
+          type,
+        },
+        kind,
+        detail,
+      ),
+  );
   for (let i = 0; i < Math.min(nodes.length, 900); i++) {
     const el = nodes[i],
       parent = el.parentElement;
@@ -227,6 +249,37 @@ export function visualAudit(
     });
   }
 
+  // Compare the rendered label, including a nested span. Ignore compound labels
+  // and multi-line text where a single line centre is not meaningful.
+  function label(peer: Peer) {
+    const el = peer.el;
+    if (!["按钮", "页签", "菜单项", "标签"].includes(peer.type)) return;
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let result;
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+      const parent = node.parentElement;
+      if (
+        !parent ||
+        !node.textContent?.trim() ||
+        parent.closest("svg,[aria-hidden=true],.icon,[role=img]") ||
+        !visible(parent)
+      )
+        continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const lines = range.getClientRects();
+      if (!lines.length) continue;
+      if (result || lines.length !== 1) return;
+      const r = lines[0];
+      result = {
+        el: parent,
+        style: getComputedStyle(parent),
+        offset: r.top + r.height / 2 - peer.rect.top - peer.rect.height / 2,
+      };
+    }
+    return result;
+  }
+
   for (const byType of groups.values())
     for (const peers of byType.values()) {
       if (peers.length < 3) continue;
@@ -290,6 +343,32 @@ export function visualAudit(
           ),
       );
       if (neutral.length < 3) continue;
+      const labels = new Map(neutral.map((p) => [p, label(p)]));
+      const measured = neutral.flatMap((p) => {
+        const text = labels.get(p);
+        return text ? [{ p, text }] : [];
+      });
+      if (measured.length >= 3) {
+        const typical = middle(measured.map((x) => x.text.offset));
+        if (
+          measured.filter((x) => Math.abs(x.text.offset - typical) <= 1)
+            .length *
+            3 >=
+          measured.length * 2
+        )
+          for (const { p, text } of measured) {
+            const dy = Math.round(text.offset - typical);
+            if (Math.abs(dy) >= 4)
+              add(
+                p,
+                "文字对齐偏差",
+                "文字相对控件中心的垂直偏移比同组" +
+                  (dy > 0 ? "向下 " : "向上 ") +
+                  Math.abs(dy) +
+                  " px",
+              );
+          }
+      }
       const bg = common(neutral.map((p) => p.style.backgroundColor));
       for (const [property, title] of [
         ["fontSize", "字号"],
@@ -298,10 +377,14 @@ export function visualAudit(
         ["color", "文字颜色"],
         ["backgroundColor", "背景色"],
       ] as const) {
-        const typical = common(neutral.map((p) => p.style[property]));
+        const styleOf = (p: Peer) =>
+          property === "backgroundColor"
+            ? p.style
+            : (labels.get(p)?.style ?? p.style);
+        const typical = common(neutral.map((p) => styleOf(p)[property]));
         if (!typical) continue;
         for (const peer of neutral) {
-          const value = peer.style[property];
+          const value = styleOf(peer)[property];
           if (
             value === typical ||
             (property === "fontSize" &&
@@ -310,8 +393,12 @@ export function visualAudit(
             continue;
           if (property === "color" && peer.style.backgroundColor !== bg)
             continue;
+          const el =
+            property === "backgroundColor"
+              ? peer.el
+              : (labels.get(peer)?.el ?? peer.el);
           add(
-            peer,
+            { el, rect: el.getBoundingClientRect(), type: peer.type },
             property.startsWith("font") ? "字体不一致" : "颜色不一致",
             title +
               " " +
@@ -370,11 +457,10 @@ export function visualAudit(
         el: message,
         rect: message.getBoundingClientRect(),
         type: "错误说明",
-        style: getComputedStyle(message),
       },
       "对齐偏差",
       "文字中心相对标题与重试按钮偏移 " + Math.round(b - a) + " px",
     );
   }
-  return { findings, truncated };
+  return { findings, truncated, states };
 }

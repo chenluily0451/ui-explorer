@@ -165,3 +165,89 @@ test(
     assert.equal(bounded.findings.length, 3);
   },
 );
+
+test(
+  "content audit detects clipped text, partial masks, cut popups and nested label outliers without flagging intentional styles",
+  { skip: !process.env.UI_E2E },
+  async (t) => {
+    const { chromium } = await import("playwright-core");
+    const { chrome } =
+      await import("../.agents/skills/ui-explorer/scripts/browser.ts");
+    const browser = await chromium.launch({
+      executablePath: chrome,
+      headless: true,
+    });
+    t.after(() => browser.close());
+    const page = await browser.newPage({
+      viewport: { width: 1000, height: 800 },
+    });
+    async function audit(html: string) {
+      await page.setContent(`<!doctype html><style>
+        .ellipsis{width:64px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+        button{width:120px;height:40px;font:14px Arial} .row{display:flex;gap:10px}
+        .clip{height:20px;line-height:20px;width:100px;overflow:hidden}
+        .menu{height:60px;width:90px;background:white}
+      </style>${html}`);
+      return (
+        await page.evaluate<View>(
+          "(" + inspectSource + ")('null','','',false,true)",
+        )
+      ).visual;
+    }
+    const long = "A".repeat(50);
+    const row = (extra: string, attrs = "") =>
+      `<div class="row"><button><span>A</span></button><button><span>B</span></button><button ${attrs}><span ${extra}>D</span></button></div>`;
+    const masked = `<div style="position:relative"><button>text</button><div style="position:absolute;left:90px;top:0;width:30px;height:40px"></div></div>`;
+    const result = await audit(
+      masked +
+        '<div class="clip">one two three four five six seven eight</div>' +
+        `<div class="ellipsis">${long}</div>` +
+        '<div class="clip"><div role="listbox" class="menu">option</div></div>' +
+        '<div role="tooltip" class="menu" style="position:fixed;bottom:-16px;left:400px">tip</div>' +
+        row('style="font-size:19px"') +
+        row('style="position:relative;top:6px"'),
+    );
+    const log = result.findings.map((f) => f.kind + " " + f.detail).join("\n");
+    for (const re of [
+      /局部遮挡 右侧/,
+      /文字裁切 垂直/,
+      /省略内容待核/,
+      /浮层裁切 .*40 px/,
+      /浮层越界 .*16 px/,
+      /字体不一致 .*19px.*14px/,
+      /文字对齐偏差 .*向下 6 px/,
+    ])
+      assert.match(log, re);
+    assert.ok(!log.includes(long));
+    const safe = await audit(
+      masked.replace(
+        "position:absolute",
+        "pointer-events:none;position:absolute",
+      ) +
+        `<div title="${long}" class="ellipsis">${long}</div>` +
+        '<div style="overflow:auto" class="clip"><div role="listbox" class="menu">option</div></div>' +
+        row('style="font-size:20px"', 'class="primary"') +
+        "<div hidden>undefined</div><code><span>NaN</span></code><p>0</p><p>缺省值 null 示例</p>",
+    );
+    assert.deepEqual(safe.findings, []);
+    assert.equal(safe.states.zeros, 1);
+    assert.equal(safe.states.invalid, 0);
+    const data = await audit(`<div style="width:68px">${long}</div>
+      <div style="width:42px"><strong>￥123,456,789.90</strong></div>
+      <div>0.00%</div><div>NaN%</div><div>[object Object]</div><div>null</div>
+      <p>暂无数据</p><p>请求超时</p><button disabled>重试</button>`);
+    assert.equal(data.states.largeNumbers, 1);
+    assert.equal(data.states.zeros, 1);
+    assert.equal(data.states.invalid, 3);
+    assert.equal(data.states.empty, true);
+    assert.equal(data.states.error, true);
+    assert.equal(data.states.retry, "已禁用");
+    assert.deepEqual(
+      data.findings
+        .filter((f) => f.kind === "数据越界")
+        .map((f) => f.target.split(" ")[0]),
+      ["长文本", "大数值"],
+    );
+    assert.doesNotMatch(JSON.stringify(data), /123,456|AAAA/);
+  },
+);

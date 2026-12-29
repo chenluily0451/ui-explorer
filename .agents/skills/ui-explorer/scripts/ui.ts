@@ -48,7 +48,7 @@ import { checkForUpdate } from "./update.ts";
 import { native } from "./native.ts";
 import { attach, request } from "./attach.ts";
 import type { View } from "./page.ts";
-import { feedbackSignals, describe, simulation } from "./signals.ts";
+import { reviewUI, feedbackSignals, describe, simulation } from "./signals.ts";
 import { frameScope, cssEvidence } from "./frames.ts";
 import {
   checkRecording,
@@ -181,10 +181,17 @@ async function observe(
     .slice(0, 12);
   const seen = r.steps.some((s) => s.state === state);
   const prevented: string[] = r.guarded ? await request(r, "guard") : [];
+  const uiReview = reviewUI(view, observed, stability, r.steps.length + 1);
   const events = [
+    ...(uiReview?.warnings.map((w) => "界面待核 · " + w) ?? []),
     ...prevented,
     ...observed.alerts,
-    ...feedbackSignals(r.last?.feedback ?? [], view.feedback, observed),
+    ...feedbackSignals(
+      r.last?.feedback ?? [],
+      view.feedback,
+      observed,
+      view.visual?.states?.error,
+    ),
   ];
   if (form) {
     if ("matches" in form) {
@@ -263,6 +270,7 @@ async function observe(
     screen: view.viewport.join("×"),
     frame: r.scopes?.map((x) => x.index).join(".") || undefined,
     visual: view.visual,
+    uiReview,
     layoutChange,
     alerts,
     events,
@@ -317,6 +325,7 @@ async function observe(
     state,
     viewport: view.viewport,
     visual: view.visual,
+    uiReview,
     layoutChange,
     scope: r.scopes,
     frames: view.frames,
