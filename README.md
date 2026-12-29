@@ -7,7 +7,7 @@
 <p align="center"><strong>发现那些你没有想到要测试的问题。</strong></p>
 
 <p align="center">
-  <a href="#真实测试案例">真实案例</a> · <a href="#安装">安装</a> · <a href="#怎么用">怎么用</a> · <a href="#能做什么">场景示例</a> · <a href="#它是怎么测试的">测试流程</a> · <a href="#怎么调整探索上限">探索上限</a>
+  <a href="#报告预览">报告预览</a> · <a href="#安装">安装</a> · <a href="#怎么用">怎么用</a> · <a href="#能做什么">场景示例</a> · <a href="#它是怎么测试的">测试流程</a> · <a href="#怎么调整探索上限">探索上限</a>
 </p>
 
 **UI Explorer 是一款让 AI 自主探索网页的 UI 测试工具。** 把网址和测试范围发给 Cursor、Codex 或 Antigravity（反重力），无需提前写好每一步操作。
@@ -18,35 +18,21 @@ AI 根据页面变化决定下一步，UI Explorer 把测试经验变成可以�
 
 测试结束，你会拿到一份 HTML 报告，开发者可以对照**复现步骤、标注截图和相关请求**定位问题。
 
-## 真实测试案例
+## 报告预览
 
-一次 Davinci 仪表盘测试记录了 **53 个步骤，确认了 4 个 UI 问题**。下面两个案例来自同一个真实页面。
+点击截图直达问题详情，也可以[浏览全部在线报告](https://chenluily0451.github.io/ui-explorer/)。
 
-### 滚动 100 px 后，点「格式刷」的正中间会点到什么？
+**[Davinci 仪表盘 · 53 步，4 个问题](https://chenluily0451.github.io/ui-explorer/davinci/)**
 
-选中组件，悬停调出浮动工具条，再滚动编辑区。UI Explorer 在不同滚动位置检测了按钮中心最上层的元素。
+[滚动后工具栏遮挡按钮](https://chenluily0451.github.io/ui-explorer/davinci/#issue-1) · [模拟查询超时、HTTP 500 和重试恢复](https://chenluily0451.github.io/ui-explorer/davinci/#issue-3)
 
-| 编辑区滚动位置 | 检查结果 |
+[![Davinci 脱敏报告中，模拟请求实际耗时 3045 毫秒，卡片提示超时 0 毫秒](docs/previews/davinci.png)](https://chenluily0451.github.io/ui-explorer/davinci/#issue-3)
+
+Davinci 公开版保留操作步骤和模拟请求记录，已移除内部地址、业务数据和原始页面截图。下面两份演示站报告使用模拟数据，可查看完整截图和问题标注。
+
+| [澄川零售 · 47 步，15 个问题](https://chenluily0451.github.io/ui-explorer/retail/) | [暮场演出 · 54 步，13 个问题](https://chenluily0451.github.io/ui-explorer/stage/) |
 | --- | --- |
-| 顶部 | 筛选栏和顶部编辑按钮都能正常操作 |
-| 向下 100 px | 「格式刷」和「多选」的中心被浮动工具条盖住，点击会落在工具条上 |
-| 回滚 40 px，距顶部 60 px | 浮动工具条又挡住了三个筛选项 |
-
-回到顶部，遮挡消失。按相同距离再次滚动，两处遮挡都能复现。
-
-同一轮测试还发现工具栏标题被截短。AI 悬停复查后看到了完整标题，因此没有把这处省略列为已确认缺陷。
-
-### 查询等了 3 秒，页面却提示 0 毫秒
-
-UI Explorer 在浏览器里为同一张卡片模拟了超时、HTTP 500 和成功响应。三次查询都能在报告里找到对应的页面反馈。
-
-| 操作 | 接口记录 | 用户看到的内容 |
-| --- | --- | --- |
-| 刷新卡片 | 模拟 3 秒超时，实测等待 3,045 ms | 显示 `timeout of 0ms exceeded` 和「重新加载」 |
-| 点击「重新加载」 | 模拟 HTTP 500 | 直接显示 `Request failed with status code 500` |
-| 再次点击「重新加载」 | 模拟成功，返回数值 `0` | 错误提示消失，卡片显示 `0` |
-
-**重试功能正常，错误提示却误导了用户。** 如果验收只检查「有没有报错、能不能重试」，这条写着 `0ms` 的提示就很容易被漏掉。
+| [![巡检接口返回 500，页面仍显示本月全部巡检合格](docs/previews/retail.png)](https://chenluily0451.github.io/ui-explorer/retail/#issue-1) | [![演出标题被截断，末尾没有省略号](docs/previews/stage.png)](https://chenluily0451.github.io/ui-explorer/stage/#issue-11) |
 
 ## 安装
 
