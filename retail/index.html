@@ -1,0 +1,1872 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'sha256-NsglgfeKWKHnZz6bXvfdPTY/R/rv8uOaRbMtO8dngL0='">
+<title>UI Explorer · http://127.0.0.1:4187</title><style>* {
+  box-sizing: border-box;
+}
+body {
+  color: #172944;
+  background: #f3f6fb;
+  font:
+    15px/1.65 system-ui,
+    sans-serif;
+  margin: 0 auto;
+  max-width: 1180px;
+  padding: 24px 24px 80px;
+  overflow-wrap: anywhere;
+}
+header,
+article,
+details,
+.notes {
+  border-radius: 16px;
+  background: white;
+  padding: 24px;
+  margin-bottom: 14px;
+  border: 1px solid #e0e7ef;
+}
+header {
+  color: #fff;
+  background: linear-gradient(113deg, #102644, #1a4364);
+  padding: 26px 30px;
+}
+header strong {
+  letter-spacing: 0.13em;
+  color: #84ecdb;
+  font-size: 13px;
+}
+header span {
+  color: #aff5df;
+  background: #ffffff12;
+  border-radius: 20px;
+  padding: 2px 12px;
+  font-size: 12px;
+}
+.top,
+nav,
+h2 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.top small:last-child {
+  margin-left: auto;
+}
+h1 {
+  margin: 14px 0 0;
+  font-size: 27px;
+}
+header p {
+  color: #c3d8ee;
+  font-size: 14px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  padding-top: 15px;
+  margin-top: 20px;
+  border-top: 1px solid #ffffff2c;
+  font-size: 13px;
+  color: #d4e6fe;
+}
+.stats b {
+  display: block;
+  color: white;
+  font-size: 25px;
+}
+.stats div:first-child b {
+  color: #84ecdb;
+}
+a {
+  color: #1959b2;
+  text-decoration: none;
+  font-size: 14px;
+}
+a:hover {
+  text-decoration: underline;
+}
+h2 {
+  font-size: 20px;
+  margin: 26px 0 12px;
+}
+.back-top {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 2;
+  border: 1px solid #ffffff60;
+  border-radius: 24px;
+  padding: 0 16px;
+  height: 46px;
+  color: white;
+  background: #1959b2;
+  box-shadow: 0 4px 14px #10264438;
+  font: 600 22px/1 system-ui;
+  cursor: pointer;
+}
+.back-top span {
+  vertical-align: 2px;
+  margin-left: 6px;
+  font-size: 14px;
+}
+.back-top:hover {
+  background: #103f86;
+}
+@media (max-width: 640px) {
+  .back-top {
+    padding: 0;
+    width: 46px;
+  }
+  .back-top span {
+    display: none;
+  }
+}
+h3 {
+  margin: 8px 0 16px;
+  font-size: 21px;
+}
+h4 {
+  margin: 16px 0 8px;
+}
+small {
+  color: #536881;
+  font-size: 13px;
+}
+.tag {
+  font-size: 12px;
+  padding: 1px 10px;
+  background: #eff3fa;
+  color: #405879;
+  border-radius: 6px;
+  font-weight: 700;
+}
+.P1 {
+  background: #ffe9e6;
+  color: #b13028;
+}
+.P2 {
+  background: #fff2d6;
+  color: #985108;
+}
+.comparison {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.comparison div {
+  background: #f1f8f6;
+  padding: 14px 16px;
+  border-radius: 10px;
+}
+.comparison b {
+  display: block;
+  color: #17735f;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+.comparison div:first-child {
+  background: #fff5f3;
+}
+.comparison div:first-child b {
+  color: #b74231;
+}
+ol {
+  display: grid;
+  list-style: none;
+  padding: 0;
+  gap: 6px;
+  margin: 0 0 14px;
+  counter-reset: path;
+}
+li {
+  background: #eef4ff;
+  border-radius: 8px;
+  color: #244977;
+  padding: 6px 10px;
+  font-size: 14px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  counter-increment: path;
+}
+li:before {
+  content: counter(path);
+  flex-shrink: 0;
+  color: #fff;
+  background: #326cca;
+  border-radius: 50%;
+  display: inline-block;
+  text-align: center;
+  width: 20px;
+  line-height: 20px;
+  font-size: 12px;
+  margin-right: 7px;
+}
+aside {
+  margin: 12px 0;
+  color: #7c4b14;
+  background: #fffaee;
+  border-left: 3px solid #ecb24c;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+p {
+  margin: 4px 0;
+}
+details {
+  padding: 15px 20px;
+}
+summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.video {
+  border-radius: 10px;
+  background: #f6f9ff;
+  color: #1457ad;
+  padding: 12px;
+  margin-top: 12px;
+}
+video {
+  display: block;
+  width: 100%;
+  max-height: 540px;
+  background: #12213b;
+  border-radius: 10px;
+  margin: 12px 0;
+}
+.photos {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.shot {
+  display: inline-block;
+  width: min(220px, 100%);
+  font-size: 12px;
+}
+img {
+  display: block;
+  object-fit: contain;
+  background: #f1f5fa;
+  width: 100%;
+  height: 128px;
+  border: 1px solid #d5dfeb;
+  border-radius: 8px;
+  margin-bottom: 5px;
+}
+.entry {
+  border-top: 1px solid #dce6f3;
+  padding: 14px 0;
+  margin-top: 12px;
+}
+.notes p {
+  margin: 0 0 12px;
+}
+@media (max-width: 640px) {
+  body {
+    padding: 12px;
+  }
+  header,
+  article,
+  details,
+  .notes {
+    padding: 16px;
+  }
+  .stats {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .comparison {
+    grid-template-columns: 1fr;
+  }
+  h3 {
+    font-size: 18px;
+  }
+  .shot {
+    width: calc(50% - 6px);
+  }
+}
+
+.trace {
+  border: 0;
+  padding: 0;
+  color: #536884;
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+.trace summary {
+  font-weight: 500;
+}
+
+button.shot {
+  cursor: zoom-in;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  font-family: inherit;
+  color: #1959b2;
+}
+.shot:hover img,
+.shot:focus-visible img {
+  border-color: #326cca;
+}
+html:has(#gallery[open]) .back-top {
+  visibility: hidden;
+}
+html:has(#gallery[open]) {
+  overflow: hidden;
+}
+#gallery {
+  --arrow-size: clamp(44px, 5vw, 58px);
+  --arrow-inset: clamp(6px, 1.5vw, 28px);
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  background: transparent;
+  color: #fff;
+  overflow: hidden;
+}
+#gallery::backdrop {
+  background: rgb(9 18 34 / 96%);
+}
+#gallery[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#gallery .bar {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 10px clamp(12px, 3vw, 40px);
+  min-height: 60px;
+}
+#gallery .count {
+  color: #8decdc;
+  font-variant-numeric: tabular-nums;
+}
+#gallery .hint {
+  margin-left: auto;
+  color: #bccadc;
+  font-size: 13px;
+}
+#gallery button {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid #ffffff40;
+  background: #ffffff12;
+  color: white;
+  cursor: pointer;
+  font: 24px/1 system-ui;
+}
+#gallery button:hover:enabled {
+  background: #ffffff30;
+}
+#gallery button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+#gallery button:focus-visible {
+  outline: 2px solid #8decdc;
+}
+#gallery :is(.prev, .next) {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--arrow-size);
+  height: var(--arrow-size);
+  padding: 0;
+  font-size: 0;
+  background: #8decdc;
+  border: 2px solid #d4fff8;
+  box-shadow: 0 4px 16px #0005;
+  color: #0c2535;
+  outline-offset: 4px;
+}
+#gallery .prev {
+  left: var(--arrow-inset);
+}
+#gallery .next {
+  right: var(--arrow-inset);
+}
+#gallery :is(.prev, .next)::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24%;
+  aspect-ratio: 1;
+  border: solid currentColor;
+  border-width: 0 4px 4px 0;
+  transform: translate(-35%, -50%) rotate(135deg);
+}
+#gallery .next::before {
+  transform: translate(-65%, -50%) rotate(-45deg);
+}
+#gallery :is(.prev, .next):hover:enabled {
+  background: white;
+}
+#gallery .slides {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  user-select: none;
+  cursor: grab;
+}
+#gallery .slides.dragging {
+  scroll-snap-type: none;
+  cursor: grabbing;
+}
+#gallery .slides img {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0 calc(var(--arrow-size) + var(--arrow-inset) + 6px);
+  margin: 0;
+  border: 0;
+  background: transparent;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+#gallery output {
+  flex: 1;
+  text-align: center;
+  font-size: 14px;
+  max-height: 4.9em;
+  overflow: auto;
+}
+@media (max-width: 640px) {
+  #gallery .hint {
+    display: none;
+  }
+  #gallery .dismiss {
+    margin-left: auto;
+  }
+  #gallery .bar {
+    gap: 8px;
+  }
+  #gallery output {
+    font-size: 12px;
+  }
+}
+
+.regions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 18px;
+  padding: 16px;
+  margin: 14px 0;
+  background: #f6f8fb;
+  border-radius: 12px;
+}
+.regions svg {
+  border-radius: 6px;
+  overflow: hidden;
+}
+.replay {
+  margin: 12px 0;
+}
+.replay svg {
+  display: block;
+  max-height: 60vh;
+  width: 100%;
+}
+.replay button {
+  background: #1457ad;
+  color: white;
+  border: 0;
+  padding: 7px 16px;
+  border-radius: 6px;
+  margin: 12px 10px 12px 0;
+  cursor: pointer;
+}
+
+.measure {
+  padding: 8px 0;
+  font-size: 13px;
+}
+.track {
+  margin-top: 6px;
+  background: #eef3fa;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.track i {
+  display: block;
+  background: #147e78;
+  min-width: 2px;
+  height: 7px;
+  border-radius: 5px;
+}
+
+[hidden] {
+  display: none !important;
+}
+:root {
+  --border: #dfe7f1;
+  --accent: #096d68;
+  --muted: #536881;
+  --nav-height: 70px;
+}
+:focus-visible {
+  outline: 3px solid #2087a4;
+  outline-offset: 2px;
+}
+header strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+header .top,
+.notes .top {
+  justify-content: space-between;
+}
+header .top span:before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #84ecdb;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: 2px;
+}
+header {
+  background: linear-gradient(118deg, #112742, #173e5a 73%, #0b545f);
+}
+.stats b,
+.ring b,
+.bin b,
+.severity b {
+  font-variant-numeric: tabular-nums;
+}
+nav[role="tablist"] {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #fff;
+  gap: 2px;
+  padding: 5px;
+  box-shadow: 0 3px 10px #10264408;
+  scrollbar-width: thin;
+  scrollbar-color: #adc6d1 transparent;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 0 auto;
+  white-space: nowrap;
+  padding: 10px 13px;
+  color: #435978;
+  font-size: 15px;
+  font-weight: 580;
+  border-radius: 8px;
+}
+nav a:hover {
+  background: #f1f5fa;
+  text-decoration: none;
+}
+nav a[aria-selected="true"] {
+  background: #e1f3f0;
+  color: #075c58;
+  font-weight: 700;
+}
+nav span {
+  font-size: 12px;
+  min-width: 20px;
+  text-align: center;
+  border-radius: 6px;
+  background: #edf1f6;
+  color: #344d69;
+}
+nav a[aria-selected="true"] span {
+  background: var(--accent);
+  color: white;
+}
+[role="tabpanel"],
+.entry,
+article {
+  scroll-margin-top: var(--nav-height);
+}
+[role="tabpanel"]:focus:not(:focus-visible),
+.entry:focus,
+article:focus {
+  outline: none;
+}
+.entry:target,
+article:target {
+  box-shadow: 0 0 0 2px #12948d;
+  border-radius: 10px;
+}
+.entry:target {
+  padding: 12px;
+}
+.conclusion {
+  margin: 0 0 18px;
+  color: #405777;
+}
+.notes h3 {
+  font-size: 17px;
+  margin: 0;
+}
+.muted {
+  color: var(--muted);
+  font-size: 14px;
+}
+.summary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 16px;
+}
+.summary-grid .notes {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+.summary-grid .top,
+.summary-grid h3 {
+  margin-bottom: 6px;
+}
+.summary-grid .top h3 {
+  margin: 0;
+}
+.severity {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-height: 146px;
+}
+.severity > div + div {
+  flex: 1;
+}
+.severity > div + div > div {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 8px 0;
+  font-size: 14px;
+  color: #405574;
+}
+.severity b {
+  margin-left: auto;
+  color: #172944;
+}
+.severity i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.ring {
+  width: 138px;
+  height: 138px;
+  padding: 15px;
+  border-radius: 50%;
+  flex: none;
+}
+.ring div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fff;
+  height: 100%;
+  color: var(--muted);
+  font-size: 13px;
+}
+.ring b {
+  font-size: 29px;
+  line-height: 1.2;
+  margin: 0;
+}
+.bin {
+  display: grid;
+  grid-template-columns: 115px minmax(0, 1fr) 38px;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  color: #465d74;
+}
+.bin .track {
+  margin: 0;
+}
+.bin .track i {
+  min-width: 0;
+  height: 9px;
+}
+.bin b {
+  text-align: right;
+  color: #172944;
+}
+.finding,
+.signal {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid #e6ecf3;
+  margin-top: 6px;
+  font-size: 14px;
+}
+.finding {
+  color: #203956;
+}
+.finding:hover {
+  color: #096d68;
+  text-decoration: none;
+}
+.finding strong {
+  font-weight: 560;
+}
+.finding small {
+  white-space: nowrap;
+}
+.finding small,
+.signal div {
+  margin-left: auto;
+}
+.signal div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.signal a {
+  font-size: 13px;
+  background: #e9f1fd;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.shortcuts a {
+  display: flex;
+  justify-content: space-between;
+  background: white;
+  color: #335375;
+  padding: 14px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.shortcuts a:hover {
+  border-color: #137f80;
+  color: var(--accent);
+  text-decoration: none;
+}
+.tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+input,
+select {
+  font: inherit;
+  font-size: 14px;
+  background: #fff;
+  color: #233f60;
+  padding: 8px 12px;
+  max-width: 100%;
+  border: 1px solid #cbd7e4;
+  border-radius: 8px;
+}
+.tools input {
+  flex: 1;
+  min-width: 170px;
+}
+.tools small {
+  min-width: 84px;
+  text-align: right;
+}
+@media (max-width: 900px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .severity {
+    justify-content: space-evenly;
+  }
+  .severity > div + div {
+    max-width: 300px;
+  }
+  nav a {
+    font-size: 14px;
+    padding: 10px;
+  }
+}
+@media (max-width: 640px) {
+  body {
+    padding-bottom: 80px;
+  }
+  .stats b {
+    font-size: 22px;
+  }
+  .severity {
+    gap: 13px;
+    min-height: 120px;
+  }
+  .severity > div + div > div {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .ring {
+    width: 104px;
+    height: 104px;
+    padding: 11px;
+  }
+  .shortcuts {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .finding,
+  .signal {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .finding strong {
+    flex: 1;
+  }
+  .finding small,
+  .signal div {
+    width: 100%;
+  }
+  .finding small {
+    padding-left: 46px;
+  }
+  .tools input {
+    flex-basis: 100%;
+  }
+  .tools small {
+    text-align: left;
+  }
+  .tools select {
+    padding: 7px;
+    flex: 1;
+  }
+  .bin {
+    grid-template-columns: 100px minmax(0, 1fr) 28px;
+    font-size: 12px;
+  }
+}
+
+.jump {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0 16px;
+}
+.jump a {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--accent);
+  background: white;
+}
+.jump a:hover {
+  border-color: #137f80;
+  text-decoration: none;
+}
+.measure:target {
+  background: #e1f3f0;
+  border-radius: 6px;
+  padding: 10px;
+}
+.subnav {
+  position: relative;
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  white-space: nowrap;
+  margin: 10px 0 18px;
+  border-bottom: 1px solid #d4deea;
+  scrollbar-width: thin;
+}
+.subnav a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 550;
+  padding: 13px 3px 11px;
+  border-bottom: 3px solid transparent;
+}
+.subnav a:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+.subnav a[aria-selected="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  text-decoration: none;
+}
+.subnav span {
+  font-size: 12px;
+  padding: 0 6px;
+  background: #e3ebf5;
+  border-radius: 5px;
+}
+.net-pane :is(.measure, #durations, #slow) {
+  scroll-margin-top: var(--nav-height);
+}
+.net-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.net-stats a {
+  display: block;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 14px;
+  padding: 16px 22px;
+}
+.net-stats a:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+.net-stats span {
+  float: right;
+  color: var(--accent);
+}
+.net-stats b {
+  display: block;
+  font-size: 27px;
+  color: #172944;
+  margin-top: 4px;
+}
+.net-stats .warn {
+  color: #af411f;
+}
+.milestone {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  border-top: 1px solid #ebf0f5;
+  padding: 9px 0;
+  font-size: 14px;
+}
+.milestone b {
+  color: #172944;
+}
+.breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.breakdown span {
+  white-space: nowrap;
+}
+.breakdown b {
+  color: #172944;
+  margin-left: 3px;
+}
+@media (max-width: 640px) {
+  .breakdown {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .breakdown span {
+    display: flex;
+    justify-content: space-between;
+  }
+}
+.scope {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.net-pane {
+  font-variant-numeric: tabular-nums;
+}
+.net-pane .signal div {
+  display: block;
+}
+.net-pane .signal div:first-child {
+  margin-left: 0;
+}
+.net-pane .signal p {
+  margin: 6px 0;
+}
+.net-pane .measure {
+  border-top: 1px solid #ebf0f5;
+  line-height: 2;
+  padding: 12px 0;
+}
+#endpoint-count {
+  margin-left: 0;
+  margin-right: auto;
+  padding: 2px 9px;
+  border-radius: 12px;
+  background: #edf3f8;
+  color: var(--muted);
+}
+#ranking .tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 144px 168px;
+  gap: 12px;
+  margin: 16px 0 10px;
+}
+#ranking .tools :is(input, select) {
+  width: 100%;
+  height: 40px;
+  min-width: 0;
+  padding-block: 0;
+  line-height: normal;
+  background-repeat: no-repeat;
+}
+#endpoint-search {
+  max-width: 420px;
+  padding-left: 38px;
+  background-image:
+    radial-gradient(
+      circle,
+      transparent 4.5px,
+      var(--muted) 5px 6px,
+      transparent 6.5px
+    ),
+    linear-gradient(
+      45deg,
+      transparent 38%,
+      var(--muted) 40% 60%,
+      transparent 62%
+    );
+  background-size:
+    14px 14px,
+    6px 6px;
+  background-position:
+    12px calc(50% - 1px),
+    23px calc(50% + 6px);
+}
+#ranking .tools select {
+  appearance: none;
+  cursor: pointer;
+  padding-inline: 12px 34px;
+  background-image:
+    linear-gradient(
+      45deg,
+      transparent 37%,
+      var(--muted) 40% 60%,
+      transparent 63%
+    ),
+    linear-gradient(
+      -45deg,
+      transparent 37%,
+      var(--muted) 40% 60%,
+      transparent 63%
+    );
+  background-size: 6px 6px;
+  background-position:
+    right 17px center,
+    right 12px center;
+}
+#ranking .tools :is(input, select):hover {
+  border-color: #839db3;
+}
+#ranking .tools :is(input, select):focus {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  box-shadow: 0 0 0 3px #096d681a;
+}
+@media (forced-colors: active) {
+  #ranking .tools select {
+    appearance: auto;
+    background-image: none;
+    padding-right: 4px;
+  }
+}
+.rank {
+  margin: 14px 0;
+}
+.rank table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.rank :is(th, td) {
+  text-align: right;
+  padding: 14px 10px;
+  border-bottom: 1px solid #e4ebf3;
+}
+.rank th {
+  font-weight: 600;
+  background: #f3f7fb;
+  color: #45627d;
+  white-space: nowrap;
+  font-size: 13px;
+  width: 92px;
+}
+.rank th:first-child {
+  width: 56px;
+}
+.rank th:nth-child(3) {
+  width: 65px;
+}
+.rank :is(th, td):nth-child(2) {
+  text-align: left;
+  width: auto;
+}
+.rank :is(th, td):last-child:not([colspan]) {
+  width: 118px;
+  text-align: left;
+  padding-left: 24px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.rank td:nth-child(5) {
+  font-weight: 700;
+  color: var(--accent);
+  background: #f6fbfb;
+}
+.rank tbody tr:first-child:hover td {
+  background: #f4f8fc;
+}
+.rank .warn {
+  display: inline-block;
+  font-size: 12px;
+  color: #993a13;
+  background: #fff0e7;
+  border-radius: 6px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+.endpoint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  cursor: pointer;
+  border: none;
+  background: none;
+  text-align: left;
+  font: inherit;
+  padding: 0;
+  color: #163f68;
+}
+.endpoint:hover {
+  color: var(--accent);
+}
+.method {
+  flex: none;
+  white-space: nowrap;
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  background: #e9f1fb;
+  color: #275285;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+.endpoint .path {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.endpoint:before {
+  content: "▸";
+  color: #52789d;
+}
+.endpoint[aria-expanded="true"]:before {
+  content: "▾";
+}
+.rank td[colspan] {
+  padding: 0;
+  text-align: left;
+  background: #f4f8fc;
+}
+.calls {
+  padding: 16px;
+  font-size: 13px;
+  line-height: 2;
+}
+.calls p {
+  margin: 8px 0 0;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+@media (max-width: 900px) {
+  .subnav {
+    gap: 16px;
+  }
+  .rank :is(table, tbody, tr, td) {
+    display: block;
+  }
+  .rank thead {
+    display: none;
+  }
+  .rank tbody {
+    border-top: 1px solid var(--border);
+    padding: 12px 0;
+  }
+  .rank tr:first-child {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 10px;
+    align-items: center;
+  }
+  .rank tr:first-child td {
+    border: none;
+    padding: 0;
+    text-align: left;
+  }
+  .rank tr:first-child td:first-child {
+    grid-row: 1;
+    grid-column: 1;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .rank tr:first-child td:first-child:before {
+    content: "#";
+  }
+  .rank tr:first-child td:last-child {
+    width: auto;
+    grid-row: 1;
+    grid-column: 2/-1;
+    text-align: right;
+  }
+  .rank tr:first-child td:nth-child(2) {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .rank tr:first-child td[data-label] {
+    background: none;
+  }
+  .rank td[data-label]:before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .rank td[data-label]:not(:nth-child(3)):before {
+    content: attr(data-label) " ms";
+  }
+  .endpoint .path {
+    font-size: 13px;
+    word-break: break-word;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .calls {
+    padding: 10px;
+  }
+}
+@media (max-width: 640px) {
+  .net-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .net-stats a {
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  .net-stats b {
+    font-size: 23px;
+  }
+}
+@media (max-width: 720px) {
+  #ranking .tools {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 10px;
+  }
+  #endpoint-search {
+    grid-column: 1/-1;
+    max-width: none;
+  }
+  #ranking .tools select {
+    font-size: 13px;
+    padding-inline: 10px 28px;
+    background-position:
+      right 15px center,
+      right 10px center;
+  }
+}
+@media (max-width: 330px) {
+  #ranking .tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style></head><body id="start">
+<header tabindex="-1"><div class="top"><strong><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M16.5 7.5 13.8 14 7.5 16.5 10 10z" fill="currentColor"/></svg> UI EXPLORER</strong><span>已结束</span></div>
+<h1>页面验收报告</h1><p>http://127.0.0.1:4187　·　2026/12/28 13:38:38　·　9b57aa9d</p>
+<div class="stats"><div><b>15</b>已确认问题</div><div><b>47</b>观察步骤</div><div><b>26</b>截图</div><div><b>15</b>接口请求</div><div><b>7</b>失败请求</div><div><b>3</b>慢请求</div></div></header>
+<nav role="tablist" aria-label="报告分类"><a role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" href="#panel-overview">测试概览</a><a role="tab" id="tab-layout" aria-controls="panel-layout" aria-selected="false" href="#panel-layout">布局展示<span aria-label="3 个已确认问题">3</span></a><a role="tab" id="tab-interaction" aria-controls="panel-interaction" aria-selected="false" href="#panel-interaction">功能与交互<span aria-label="5 个已确认问题">5</span></a><a role="tab" id="tab-network" aria-controls="panel-network" aria-selected="false" href="#panel-network">网络与性能<span aria-label="7 个已确认问题">7</span></a><a role="tab" id="tab-exploration" aria-controls="panel-exploration" aria-selected="false" href="#panel-exploration">探索轨迹</a></nav><main><section role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0"><h2>测试概览</h2><p class="conclusion">已确认 15 个问题，最高优先级为 P1。采集 15 次请求，失败 7 次，慢请求 3 次，保护拦截 0 次。</p>
+    <div class="summary-grid"><div class="notes"><h3>问题优先级</h3><div class="severity">
+      <div class="ring" style="background:conic-gradient(#cf5143 0% 40%,#e6a13d 40% 100%,#4684c8 100% 100%)"><div><b>15</b> 已确认</div></div>
+      <div><div><i style="background:#cf5143"></i>P1　高优先级<b>6</b></div><div><i style="background:#e6a13d"></i>P2　中优先级<b>9</b></div><div><i style="background:#4684c8"></i>P3　低优先级<b>0</b></div></div>
+    </div></div><div class="notes"><div class="top"><h3>接口耗时分布</h3><a href="#ranking">查看排名 →</a></div>
+      <div class="bin"><span>&lt;500 ms</span><div class="track"><i style="width:57.142857142857146%;background:#148a82"></i></div><b>4</b></div><div class="bin"><span>500–&lt;1000 ms</span><div class="track"><i style="width:0%;background:#52a6a0"></i></div><b>0</b></div><div class="bin"><span>1–&lt;3 s</span><div class="track"><i style="width:42.857142857142854%;background:#d4a447"></i></div><b>3</b></div><div class="bin"><span>3–&lt;5 s</span><div class="track"><i style="width:0%;background:#dd8240"></i></div><b>0</b></div><div class="bin"><span>≥5 s</span><div class="track"><i style="width:0%;background:#c95245"></i></div><b>0</b></div></div></div>
+    <div class="notes"><div class="top"><h3>优先关注</h3><select id="priority" aria-label="筛选优先级"><option value="">全部优先级</option><option>P1</option><option>P2</option><option>P3</option></select></div>
+    <a class="finding" href="#issue-1" data-level="P1"><span class="tag P1">P1</span><strong>巡检服务返回 500，页面仍判定全部合格</strong><small>网络与性能　↗</small></a><a class="finding" href="#issue-2" data-level="P1"><span class="tag P1">P1</span><strong>目标加载失败却提示成功，达成率显示 0%</strong><small>网络与性能　↗</small></a><a class="finding" href="#issue-3" data-level="P1"><span class="tag P1">P1</span><strong>对比上期返回 503，页面提示数据已更新</strong><small>网络与性能　↗</small></a><a class="finding" href="#issue-5" data-level="P1"><span class="tag P1">P1</span><strong>查看差距分析抛出 TypeError，分析无法打开</strong><small>网络与性能　↗</small></a><a class="finding" href="#issue-6" data-level="P1"><span class="tag P1">P1</span><strong>排行跨页重复，12 个名次只有 11 家不同门店</strong><small>功能与交互　↗</small></a><a class="finding" href="#issue-7" data-level="P1"><span class="tag P1">P1</span><strong>销售额升序跨页错序，低金额排在高金额之后</strong><small>功能与交互　↗</small></a><a class="finding" href="#issue-4" data-level="P2"><span class="tag P2">P2</span><strong>排班请求被拒绝，却显示暂无排班</strong><small>网络与性能　↗</small></a><a class="finding" href="#issue-8" data-level="P2"><span class="tag P2">P2</span><strong>两家店订单构成完全相同，分项之和均高于概况</strong><small>功能与交互　↗</small></a><a class="finding" href="#issue-9" data-level="P2"><span class="tag P2">P2</span><strong>近 7 天趋势的每日金额与总额无法核对</strong><small>功能与交互　↗</small></a><a class="finding" href="#issue-10" data-level="P2"><span class="tag P2">P2</span><strong>门店详细地址被截断，门牌与楼层不可见</strong><small>布局展示　↗</small></a><a class="finding" href="#issue-11" data-level="P2"><span class="tag P2">P2</span><strong>指标说明盖住自身按钮，Esc 无法收起</strong><small>功能与交互　↗</small></a><a class="finding" href="#issue-12" data-level="P2"><span class="tag P2">P2</span><strong>窄屏趋势图超出卡片，整页横向溢出 130px</strong><small>布局展示　↗</small></a><a class="finding" href="#issue-13" data-level="P2"><span class="tag P2">P2</span><strong>窄屏区域明细和门店详情越界，关闭按钮不可见</strong><small>布局展示　↗</small></a><a class="finding" href="#issue-14" data-level="P2"><span class="tag P2">P2</span><strong>订单构成查询两次均超过 2.25 秒</strong><small>网络与性能　↗</small></a><a class="finding" href="#issue-15" data-level="P2"><span class="tag P2">P2</span><strong>首屏销售趋势响应耗时 1.55 秒</strong><small>网络与性能　↗</small></a><p id="no-findings" class="muted" hidden>没有匹配的已确认问题。</p>
+    </div>
+    <div class="shortcuts"><a href="#exceptions">请求异常　7 <span>→</span></a><a href="#panel-runtime">运行时信号　7 <span>→</span></a><a href="#panel-exploration">探索记录　47 步 <span>→</span></a></div>
+    <details><summary>测试备注与限制 · 5</summary><p>深度模式自首次交互起拦截未获放行的非 GET、HEAD、OPTIONS 请求。被拦截的查询可能影响页面显示。</p><p>本轮以浏览器运行证据为准。使用隔离 Chrome 正常网络从首次打开采集，覆盖 1366×773 桌面和 390×844 窄视口。此前参与过该测试站设计，因此结果不能作为独立盲测检出率。共登记 15 项，含 2 个达到 1 秒诊断阈值的慢接口，非线上 SLA 判断。</p><p>第 1 步两次 GET /api/regions 同时发出，均返回 200，分别耗时 72 和 143 ms。同路径重叠请求为重复候选，需核对是否有独立用途。第 18 步 /api/store/stock HTTP 200，业务码疑似异常，页面提示库存充足，缺少业务码契约，不能确认库存结论。第 19 步排班还有疑似无效参数，需对照调用契约。</p><p>正常对照包括第 4 步区域明细加总 1,283,640 元，与总额一致。第 5、20、23 步桌面关闭抽屉可回到原界面。第 35、44 步窄视口可按 Esc 返回。第 37 步表格局部滚动条不计作整页越界。第 42 步工具给出 UNEXPECTED，第 43 步复查已返回营业概况。</p><p>深度模式只读，仅展开区域菜单并用 Esc 收起，未切换区域或日期，不评价筛选生效与重置。门店详情抽样两家，未逐店遍历。每步串行等待界面稳定，未验证在途快速切换、离线或弱网。窄屏是浏览器缩放视口，未覆盖真机触控。未修改站点或数据。</p></details></section><section role="tabpanel" id="panel-layout" aria-labelledby="tab-layout" tabindex="0"><h2>布局展示</h2><p class="conclusion">对照截图、视口尺寸和样式线索，复查重叠、裁切与遮挡。</p><article id="issue-10">
+  <div class="top"><small>问题 10</small><span class="tag P2">P2</span><small>1366×773</small></div>
+  <h3>门店详细地址被截断，门牌与楼层不可见</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">门牌在数字 1 处截断 · 第 14 步</figcaption><svg style="display:block;width:100%" viewBox="911 90 427 87" role="img" aria-label="门牌在数字 1 处截断"><image href="step-014.png" width="1366" height="773"/><rect x="929" y="114" width="391" height="39" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>上海店地址内容宽 419px，容器 180px，仅显示到「龙腾大道 1」。杭州店也复现。浏览器匹配 style.css:388 .address，固定宽度、单行且隐藏溢出。</div><div><b>预期表现</b>地址可换行或通过明确的展开入口读全。</div></div>
+  <h4>复现路径</h4><ol><li>门店排行</li><li>打开上海西岸滨江旗舰店详情</li><li>查看门店编号下的详细地址</li></ol>
+  <aside><strong>关联信号</strong><p>SUCCESS · 激活目标页签并更新内容 · 已选中，新增入口 11，移除入口 9，文字变化，控件状态变化</p><p>SUCCESS · 检查界面响应 · 新增入口 6，文字变化，弹窗数量变化</p><p>文字疑似截断 · 详细地址 徐汇区龙腾大道 1128 号西岸艺术中心一层北区 B-12 铺</p><p>CSS · 文字裁切 · span 180×21 width=180px max-width=none overflow=hidden white-space=nowrap position=static z-index=auto 内容宽 419px · 匹配 style.css:388 .address { overflow:hidden; width:180px; white-space:nowrap }</p><p>画面与第 14 步相同，复用该截图</p></aside>
+  
+  <small>本次未开启录像</small>
+  
+  <details class="replay"><summary>截图回放 · 2 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 8 步 · 点击「门店排行」"><svg viewBox="0 0 1366 773"><image href="step-008.png" width="1366" height="773"/></svg></div><div hidden data-label="第 14 步 · 点击「上海西岸滨江旗舰店详情」"><svg viewBox="0 0 1366 773"><image href="step-014.png" width="1366" height="773"/><rect x="929" y="114" width="391" height="39" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="8" data-action="点击「门店排行」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-008.png" alt="查看第 8 步截图"><span>第 8 步 · 1366×773</span></button><button class="shot" type="button" data-step="14" data-action="点击「上海西岸滨江旗舰店详情」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-014.png" alt="查看第 14 步截图"><span>第 14 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-8">#8　点击「门店排行」 ↗</a></p><p><a href="#step-14">#14　点击「上海西岸滨江旗舰店详情」 ↗</a></p><p><a href="#step-15">#15　复查页面 ↗</a></p></details>
+  </article><article id="issue-12">
+  <div class="top"><small>问题 12</small><span class="tag P2">P2</span><small>390×844</small></div>
+  <h3>窄屏趋势图超出卡片，整页横向溢出 130px</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#047857;margin-bottom:8px">桌面可见最后两天 · 第 1 步</figcaption><svg style="display:block;width:100%" viewBox="630 394 210 300" role="img" aria-label="桌面可见最后两天"><image href="step-001.png" width="1366" height="773"/><rect x="648" y="418" width="174" height="252" rx="5" stroke="#047857" stroke-width="2" fill="none"/></svg></figure><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">曲线越过卡片，后两天不可见 · 第 31 步</figcaption><svg style="display:block;width:100%" viewBox="231 524 159 242" role="img" aria-label="曲线越过卡片，后两天不可见"><image href="step-031.png" width="390" height="844"/><rect x="249" y="548" width="138" height="194" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>390×844 下曲线越过卡片右边界，原始视野只能读到 06/26，最末两日不可见。UI Explorer 实测整页溢出 130px，未返回可定位的 CSS 行号。</div><div><b>预期表现</b>图表适应屏幕，7 天横轴完整可见，页面无全局横向滚动。</div></div>
+  <h4>复现路径</h4><ol><li>经营总览</li><li>将视口改成 390×844</li><li>检查趋势末端日期和底部横向滚动条</li></ol>
+  <aside><strong>关联信号</strong><p>SUCCESS · 激活目标页签并更新内容 · 已选中，新增入口 11，移除入口 7，文字变化，控件状态变化</p><p>SUCCESS · 视口变化 · 390×844</p><p>页面横向溢出 130px</p><p>画面与第 31 步相同，复用该截图</p></aside>
+  
+  <small>本次未开启录像</small>
+  <p>缺少截图 · #29 已达截图额度</p>
+  <details class="replay"><summary>截图回放 · 2 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 1 步 · 打开页面"><svg viewBox="0 0 1366 773"><image href="step-001.png" width="1366" height="773"/><rect x="648" y="418" width="174" height="252" rx="5" stroke="#047857" stroke-width="3" fill="none"/></svg></div><div hidden data-label="第 31 步 · 切换至 390×844"><svg viewBox="0 0 390 844"><image href="step-031.png" width="390" height="844"/><rect x="249" y="548" width="138" height="194" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="1" data-action="打开页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-001.png" alt="查看第 1 步截图"><span>第 1 步 · 1366×773</span></button><button class="shot" type="button" data-step="31" data-action="切换至 390×844" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-031.png" alt="查看第 31 步截图"><span>第 31 步 · 390×844</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-1">#1　打开页面 ↗</a></p><p><a href="#step-29">#29　点击「经营总览」 ↗</a></p><p><a href="#step-31">#31　切换至 390×844 ↗</a></p><p><a href="#step-32">#32　复查页面 ↗</a></p></details>
+  </article><article id="issue-13">
+  <div class="top"><small>问题 13</small><span class="tag P2">P2</span><small>390×844</small></div>
+  <h3>窄屏区域明细和门店详情越界，关闭按钮不可见</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#047857;margin-bottom:8px">桌面关闭按钮 · 第 4 步</figcaption><svg style="display:block;width:100%" viewBox="1263 0 97 106" role="img" aria-label="桌面关闭按钮"><image href="step-004.png" width="1366" height="773"/><rect x="1281" y="12" width="61" height="58" rx="5" stroke="#047857" stroke-width="2" fill="none"/></svg></figure><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">区域明细右上角无关闭入口 · 第 34 步</figcaption><svg style="display:block;width:100%" viewBox="227 0 163 119" role="img" aria-label="区域明细右上角无关闭入口"><image href="step-034.png" width="390" height="844"/><rect x="245" y="6" width="129" height="71" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">门店抽屉相同问题 · 第 40 步</figcaption><svg style="display:block;width:100%" viewBox="227 0 163 119" role="img" aria-label="门店抽屉相同问题"><image href="step-040.png" width="390" height="844"/><rect x="245" y="6" width="143" height="71" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>390px 宽下两个抽屉均为 450px，右侧越界 60px，关闭按钮不在可视区。Esc 可退出。匹配 style.css:547 dialog 宽 450px 及 style.css:360 max-width:none。</div><div><b>预期表现</b>抽屉宽度应以可用视口为上限，始终露出关闭按钮。</div></div>
+  <h4>复现路径</h4><ol><li>桌面打开区域明细并关闭</li><li>窄屏打开区域明细，检查右上角</li><li>桌面打开门店详情后缩至 390×844，复核右侧边界</li></ol>
+  <aside><strong>关联信号</strong><p>SUCCESS · 检查界面响应 · 新增入口 1，文字变化，弹窗数量变化</p><p>SUCCESS · 视口变化 · 390×844</p><p>页面横向溢出 130px</p><p>SUCCESS · 检查界面响应 · 文字变化，弹窗数量变化</p><p>弹窗超出视口 · 经营详情</p><p>CSS · 弹窗越界 · dialog 450×829 width=450px max-width=none overflow=auto white-space=normal position=fixed z-index=auto 右侧越界 60px · 匹配 style.css:547 dialog { width:450px } / style.css:360 dialog { width:464px; max-width:none }</p><p>SUCCESS · 退出当前层 · 文字变化，弹窗数量变化</p><p>SUCCESS · 视口变化 · 1366×773</p><p>画面与第 20 步相同，复用该截图</p><p>SUCCESS · 检查界面响应 · 新增入口 6，文字变化，弹窗数量变化</p><p>CSS · 文字裁切 · span 180×21 width=180px max-width=none overflow=hidden white-space=nowrap position=static z-index=auto 内容宽 419px · 匹配 style.css:388 .address { overflow:hidden; width:180px; white-space:nowrap }</p><p>CSS · 弹窗越界 · dialog 450×844 width=450px max-width=none overflow=auto white-space=normal position=fixed z-index=auto 右侧越界 60px · 匹配 style.css:547 dialog { width:450px } / style.css:360 dialog { width:464px; max-width:none }</p><p>画面与第 40 步相同，复用该截图</p></aside>
+  
+  <small>本次未开启录像</small>
+  <p>缺少截图 · #33 已达截图额度，#35 已达截图额度，#39 已达截图额度</p>
+  <details class="replay"><summary>截图回放 · 5 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 4 步 · 点击「查看明细 →」"><svg viewBox="0 0 1366 773"><image href="step-004.png" width="1366" height="773"/><rect x="1281" y="12" width="61" height="58" rx="5" stroke="#047857" stroke-width="3" fill="none"/></svg></div><div hidden data-label="第 31 步 · 切换至 390×844"><svg viewBox="0 0 390 844"><image href="step-031.png" width="390" height="844"/></svg></div><div hidden data-label="第 34 步 · 复查页面"><svg viewBox="0 0 390 844"><image href="step-034.png" width="390" height="844"/><rect x="245" y="6" width="129" height="71" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div><div hidden data-label="第 38 步 · 切换至 1366×773"><svg viewBox="0 0 1366 773"><image href="step-020.png" width="1366" height="773"/></svg></div><div hidden data-label="第 40 步 · 切换至 390×844"><svg viewBox="0 0 390 844"><image href="step-040.png" width="390" height="844"/><rect x="245" y="6" width="143" height="71" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="4" data-action="点击「查看明细 →」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-004.png" alt="查看第 4 步截图"><span>第 4 步 · 1366×773</span></button><button class="shot" type="button" data-step="31" data-action="切换至 390×844" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-031.png" alt="查看第 31 步截图"><span>第 31 步 · 390×844</span></button><button class="shot" type="button" data-step="34" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-034.png" alt="查看第 34 步截图"><span>第 34 步 · 390×844</span></button><button class="shot" type="button" data-step="20" data-action="点击「关闭详情」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-020.png" alt="查看第 20 步截图"><span>第 20 步 · 1366×773</span></button><button class="shot" type="button" data-step="40" data-action="切换至 390×844" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-040.png" alt="查看第 40 步截图"><span>第 40 步 · 390×844</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-4">#4　点击「查看明细 →」 ↗</a></p><p><a href="#step-31">#31　切换至 390×844 ↗</a></p><p><a href="#step-33">#33　点击「查看明细 →」 ↗</a></p><p><a href="#step-34">#34　复查页面 ↗</a></p><p><a href="#step-35">#35　按 Esc 返回 ↗</a></p><p><a href="#step-38">#38　切换至 1366×773 ↗</a></p><p><a href="#step-39">#39　点击「上海西岸滨江旗舰店详情」 ↗</a></p><p><a href="#step-40">#40　切换至 390×844 ↗</a></p><p><a href="#step-43">#43　复查页面 ↗</a></p></details>
+  </article><details class="signals"><summary>待核查信号 · 5 类</summary>
+      <p><small>相同信号按文本合并，可按步骤复核。信号不计入已确认问题。</small></p>
+      <div class="signal"><span>文字疑似截断 · 详细地址 徐汇区龙腾大道 1128 号西岸艺术中心一层北区 B-12 铺</span><div><a href="#step-14">#14</a> <a href="#step-15">#15</a> <a href="#step-16">#16</a> <a href="#step-17">#17</a> <a href="#step-18">#18</a> <a href="#step-19">#19</a> <a href="#step-39">#39</a> <a href="#step-40">#40</a> <a href="#step-41">#41</a> <a href="#step-42">#42</a> <a href="#step-43">#43</a></div></div><div class="signal"><span>文字疑似截断 · 详细地址 杭州湖滨银泰店 · 商业中心 2 层</span><div><a href="#step-21">#21</a> <a href="#step-22">#22</a></div></div><div class="signal"><span>控件中心被遮挡 · 指标说明</span><div><a href="#step-26">#26</a> <a href="#step-27">#27</a> <a href="#step-28">#28</a> <a href="#step-45">#45</a> <a href="#step-46">#46</a> <a href="#step-47">#47</a></div></div><div class="signal"><span>页面横向溢出 130px</span><div><a href="#step-31">#31</a> <a href="#step-32">#32</a> <a href="#step-33">#33</a> <a href="#step-34">#34</a> <a href="#step-35">#35</a></div></div><div class="signal"><span>弹窗超出视口 · 经营详情</span><div><a href="#step-33">#33</a> <a href="#step-34">#34</a> <a href="#step-40">#40</a> <a href="#step-41">#41</a> <a href="#step-42">#42</a> <a href="#step-43">#43</a></div></div></details></section><section role="tabpanel" id="panel-interaction" aria-labelledby="tab-interaction" tabindex="0"><h2>功能与交互</h2><p class="conclusion">按步骤复查操作响应与页面反馈。功能结论需有明确的业务预期和验证证据。仅展开筛选器、收到响应或看到数据变化，都不足以判断筛选生效。</p><article id="issue-6">
+  <div class="top"><small>问题 06</small><span class="tag P1">P1</span><small>1366×773</small></div>
+  <h3>排行跨页重复，12 个名次只有 11 家不同门店</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#047857;margin-bottom:8px">第 4 名，北京朝阳大悦城店 · 第 8 步</figcaption><svg style="display:block;width:100%" viewBox="88 432 981 102" role="img" aria-label="第 4 名，北京朝阳大悦城店"><image href="step-008.png" width="1366" height="773"/><rect x="106" y="456" width="945" height="54" rx="5" stroke="#047857" stroke-width="2" fill="none"/></svg></figure><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">同店同数据又排第 5 名 · 第 9 步</figcaption><svg style="display:block;width:100%" viewBox="88 268 981 102" role="img" aria-label="同店同数据又排第 5 名"><image href="step-009.png" width="1366" height="773"/><rect x="106" y="292" width="945" height="54" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>北京朝阳大悦城店在第 4、5 名均为 130,200 元、990 笔。三页共 11 个不同店名。升序末页另见降序三页中缺少的厦门白城店。</div><div><b>预期表现</b>同一排序下三个分页应覆盖 12 家门店，每家只占一个名次。</div></div>
+  <h4>复现路径</h4><ol><li>门店排行，保留默认降序</li><li>比较第 1 页末行和第 2 页首行</li><li>查看第 3 页并核对不同店名数</li></ol>
+  <aside><strong>关联信号</strong><p>SUCCESS · 激活目标页签并更新内容 · 已选中，新增入口 11，移除入口 9，文字变化，控件状态变化</p><p>SUCCESS · 检查界面响应 · 新增入口 3，移除入口 3，文字变化</p><p>SUCCESS · 检查界面响应 · 新增入口 4，移除入口 4，文字变化</p></aside>
+  
+  <small>本次未开启录像</small>
+  
+  <details class="replay"><summary>截图回放 · 3 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 8 步 · 点击「门店排行」"><svg viewBox="0 0 1366 773"><image href="step-008.png" width="1366" height="773"/><rect x="106" y="456" width="945" height="54" rx="5" stroke="#047857" stroke-width="3" fill="none"/></svg></div><div hidden data-label="第 9 步 · 点击「第 2 页」"><svg viewBox="0 0 1366 773"><image href="step-009.png" width="1366" height="773"/><rect x="106" y="292" width="945" height="54" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div><div hidden data-label="第 10 步 · 点击「第 3 页」"><svg viewBox="0 0 1366 773"><image href="step-010.png" width="1366" height="773"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="8" data-action="点击「门店排行」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-008.png" alt="查看第 8 步截图"><span>第 8 步 · 1366×773</span></button><button class="shot" type="button" data-step="9" data-action="点击「第 2 页」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-009.png" alt="查看第 9 步截图"><span>第 9 步 · 1366×773</span></button><button class="shot" type="button" data-step="10" data-action="点击「第 3 页」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-010.png" alt="查看第 10 步截图"><span>第 10 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-8">#8　点击「门店排行」 ↗</a></p><p><a href="#step-9">#9　点击「第 2 页」 ↗</a></p><p><a href="#step-10">#10　点击「第 3 页」 ↗</a></p></details>
+  </article><article id="issue-7">
+  <div class="top"><small>问题 07</small><span class="tag P1">P1</span><small>1366×773</small></div>
+  <h3>销售额升序跨页错序，低金额排在高金额之后</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">升序第 1 名为 112,000 元 · 第 11 步</figcaption><svg style="display:block;width:100%" viewBox="85 268 772 102" role="img" aria-label="升序第 1 名为 112,000 元"><image href="step-011.png" width="1366" height="773"/><rect x="103" y="292" width="736" height="54" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">升序第 9 名只有 69,700 元 · 第 12 步</figcaption><svg style="display:block;width:100%" viewBox="85 268 772 102" role="img" aria-label="升序第 9 名只有 69,700 元"><image href="step-012.png" width="1366" height="773"/><rect x="103" y="292" width="736" height="54" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>降序末行是 39,900 元。点击升序后首行是 112,000 元，第 3 页仍有 69,700 至 98,600 元。</div><div><b>预期表现</b>升序时前一页的金额不应大于后续页，排序应覆盖全部门店。</div></div>
+  <h4>复现路径</h4><ol><li>门店排行降序第 3 页</li><li>点销售额切换为升序并查看第一页</li><li>跳到第 3 页比较金额</li></ol>
+  <aside><strong>关联信号</strong><p>SUCCESS · 检查界面响应 · 新增入口 4，移除入口 4，文字变化</p><p>SUCCESS · 检查界面响应 · 新增入口 5，移除入口 5，文字变化</p></aside>
+  
+  <small>本次未开启录像</small>
+  
+  <details class="replay"><summary>截图回放 · 3 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 10 步 · 点击「第 3 页」"><svg viewBox="0 0 1366 773"><image href="step-010.png" width="1366" height="773"/></svg></div><div hidden data-label="第 11 步 · 点击「销售额 ↓」"><svg viewBox="0 0 1366 773"><image href="step-011.png" width="1366" height="773"/><rect x="103" y="292" width="736" height="54" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div><div hidden data-label="第 12 步 · 点击「第 3 页」"><svg viewBox="0 0 1366 773"><image href="step-012.png" width="1366" height="773"/><rect x="103" y="292" width="736" height="54" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="10" data-action="点击「第 3 页」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-010.png" alt="查看第 10 步截图"><span>第 10 步 · 1366×773</span></button><button class="shot" type="button" data-step="11" data-action="点击「销售额 ↓」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-011.png" alt="查看第 11 步截图"><span>第 11 步 · 1366×773</span></button><button class="shot" type="button" data-step="12" data-action="点击「第 3 页」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-012.png" alt="查看第 12 步截图"><span>第 12 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-10">#10　点击「第 3 页」 ↗</a></p><p><a href="#step-11">#11　点击「销售额 ↓」 ↗</a></p><p><a href="#step-12">#12　点击「第 3 页」 ↗</a></p></details>
+  </article><article id="issue-8">
+  <div class="top"><small>问题 08</small><span class="tag P2">P2</span><small>1366×773</small></div>
+  <h3>两家店订单构成完全相同，分项之和均高于概况</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#047857;margin-bottom:8px">上海店概况 1,362 笔 · 第 14 步</figcaption><svg style="display:block;width:100%" viewBox="900 220 465 129" role="img" aria-label="上海店概况 1,362 笔"><image href="step-014.png" width="1366" height="773"/><rect x="918" y="244" width="429" height="81" rx="5" stroke="#047857" stroke-width="2" fill="none"/></svg></figure><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">三项合计 2,395 笔 · 第 17 步</figcaption><svg style="display:block;width:100%" viewBox="899 210 463 238" role="img" aria-label="三项合计 2,395 笔"><image href="step-017.png" width="1366" height="773"/><rect x="917" y="234" width="427" height="190" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">杭州店三项数值完全相同 · 第 22 步</figcaption><svg style="display:block;width:100%" viewBox="899 210 463 238" role="img" aria-label="杭州店三项数值完全相同"><image href="step-022.png" width="1366" height="773"/><rect x="917" y="234" width="427" height="190" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>上海、杭州两店的概况分别为 1,362 和 1,206 笔，构成却同为 986、352、1,057 笔，合计 2,395。确认界面数值差异，无法单凭页面断定哪组数据有误。</div><div><b>预期表现</b>同口径的订单构成应能与概况核对。若允许渠道重叠或统计周期不同，应明示口径。</div></div>
+  <h4>复现路径</h4><ol><li>门店排行</li><li>查看上海西岸滨江旗舰店营业概况和订单构成</li><li>关闭后在杭州湖滨银泰店重复核对</li></ol>
+  <aside><strong>关联信号</strong><p>SUCCESS · 检查界面响应 · 新增入口 6，文字变化，弹窗数量变化</p><p>SUCCESS · 激活目标页签并更新内容 · 已选中，文字变化，控件状态变化</p><p>慢请求 · GET /api/store/orders · 2256 ms</p><p>请求 #10 GET /api/store/orders 200 · 2256 ms</p><p>SUCCESS · 检查界面响应 · 移除入口 5，文字变化，弹窗数量变化</p><p>页面反馈 · 杭州湖滨银泰店 × 门店编号 CC1069 详细地址 杭州湖滨银泰店 · 商业中心 2 层 营业概况 订单构成 库存 排班 当前销售额 ¥ 159,600 订单量 1,206 笔 查看巡检记录</p><p>SUCCESS · 激活目标页签并更新内容 · 已选中，移除入口 1，文字变化，控件状态变化</p><p>慢请求 · GET /api/store/orders · 2255 ms</p><p>请求 #13 GET /api/store/orders 200 · 2255 ms</p><p>页面反馈 · 杭州湖滨银泰店 × 门店编号 CC1069 详细地址 杭州湖滨银泰店 · 商业中心 2 层 营业概况 订单构成 库存 排班 线上商城 986 笔 门店自提 352 笔 到店零售 1057 笔</p></aside>
+  
+  <small>本次未开启录像</small>
+  
+  <details class="replay"><summary>截图回放 · 5 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 14 步 · 点击「上海西岸滨江旗舰店详情」"><svg viewBox="0 0 1366 773"><image href="step-014.png" width="1366" height="773"/><rect x="918" y="244" width="429" height="81" rx="5" stroke="#047857" stroke-width="3" fill="none"/></svg></div><div hidden data-label="第 17 步 · 点击「订单构成」"><svg viewBox="0 0 1366 773"><image href="step-017.png" width="1366" height="773"/><rect x="917" y="234" width="427" height="190" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div><div hidden data-label="第 20 步 · 点击「关闭详情」"><svg viewBox="0 0 1366 773"><image href="step-020.png" width="1366" height="773"/></svg></div><div hidden data-label="第 21 步 · 点击「杭州湖滨银泰店详情」"><svg viewBox="0 0 1366 773"><image href="step-021.png" width="1366" height="773"/></svg></div><div hidden data-label="第 22 步 · 点击「订单构成」"><svg viewBox="0 0 1366 773"><image href="step-022.png" width="1366" height="773"/><rect x="917" y="234" width="427" height="190" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="14" data-action="点击「上海西岸滨江旗舰店详情」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-014.png" alt="查看第 14 步截图"><span>第 14 步 · 1366×773</span></button><button class="shot" type="button" data-step="17" data-action="点击「订单构成」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-017.png" alt="查看第 17 步截图"><span>第 17 步 · 1366×773</span></button><button class="shot" type="button" data-step="20" data-action="点击「关闭详情」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-020.png" alt="查看第 20 步截图"><span>第 20 步 · 1366×773</span></button><button class="shot" type="button" data-step="21" data-action="点击「杭州湖滨银泰店详情」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-021.png" alt="查看第 21 步截图"><span>第 21 步 · 1366×773</span></button><button class="shot" type="button" data-step="22" data-action="点击「订单构成」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-022.png" alt="查看第 22 步截图"><span>第 22 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-14">#14　点击「上海西岸滨江旗舰店详情」 ↗</a></p><p><a href="#step-17">#17　点击「订单构成」 ↗</a></p><p><a href="#step-20">#20　点击「关闭详情」 ↗</a></p><p><a href="#step-21">#21　点击「杭州湖滨银泰店详情」 ↗</a></p><p><a href="#step-22">#22　点击「订单构成」 ↗</a></p></details>
+  </article><article id="issue-9">
+  <div class="top"><small>问题 09</small><span class="tag P2">P2</span><small>1366×773</small></div>
+  <h3>近 7 天趋势的每日金额与总额无法核对</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#047857;margin-bottom:8px">总额约 128.36 万元 · 第 1 步</figcaption><svg style="display:block;width:100%" viewBox="57 153 328 180" role="img" aria-label="总额约 128.36 万元"><image href="step-001.png" width="1366" height="773"/><rect x="75" y="177" width="292" height="132" rx="5" stroke="#047857" stroke-width="2" fill="none"/></svg></figure><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">7 个日值均高于 20 万元 · 第 1 步</figcaption><svg style="display:block;width:100%" viewBox="79 362 766 326" role="img" aria-label="7 个日值均高于 20 万元"><image href="step-001.png" width="1366" height="773"/><rect x="97" y="386" width="730" height="278" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>6 月 22 至 28 日的 7 个本期点均高于 20 万元线，合计必超 140 万元。顶部总额为 1,283,640 元，区域明细加总与顶部一致。按坐标轴只取下界，未推算精确日值。</div><div><b>预期表现</b>在相同周期和单位下，每日销售额应能与汇总对齐，若口径不同需明确标注。</div></div>
+  <h4>复现路径</h4><ol><li>经营总览保留默认近 7 天</li><li>比较本期实线各点与 20 万元刻度</li><li>查看区域明细，核对销售总额</li></ol>
+  <aside><strong>关联信号</strong><p>慢请求 · GET /api/trend · 1552 ms</p><p>疑似重复请求 · GET /api/regions ×2</p><p>请求 #3 GET /api/overview 200 · 73 ms</p><p>请求 #4 GET /api/stores 200 · 73 ms</p><p>请求 #5 GET /api/trend 200 · 1552 ms</p><p>请求 #6 GET /api/regions 200 · 72 ms</p><p>请求 #7 GET /api/regions 200 · 143 ms</p><p>页面反馈 · 0 20 40 60 80 06/22 06/23 06/24 06/25 06/26 06/27 06/28</p><p>NO_CHANGE · 检查悬停提示或新入口 · 未观察到变化</p><p>画面与第 1 步相同，复用该截图</p><p>SUCCESS · 检查界面响应 · 新增入口 1，文字变化，弹窗数量变化</p><p>页面反馈 · 各区域销售明细 × 华东区域 ¥ 528,260 华南区域 ¥ 410,480 华北区域 ¥ 344,900</p></aside>
+  
+  <small>本次未开启录像</small>
+  
+  <details class="replay"><summary>截图回放 · 2 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 1 步 · 打开页面"><svg viewBox="0 0 1366 773"><image href="step-001.png" width="1366" height="773"/><rect x="75" y="177" width="292" height="132" rx="5" stroke="#047857" stroke-width="3" fill="none"/><rect x="97" y="386" width="730" height="278" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div><div hidden data-label="第 4 步 · 点击「查看明细 →」"><svg viewBox="0 0 1366 773"><image href="step-004.png" width="1366" height="773"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="1" data-action="打开页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-001.png" alt="查看第 1 步截图"><span>第 1 步 · 1366×773</span></button><button class="shot" type="button" data-step="4" data-action="点击「查看明细 →」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-004.png" alt="查看第 4 步截图"><span>第 4 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-1">#1　打开页面 ↗</a></p><p><a href="#step-2">#2　悬停「销售趋势」 ↗</a></p><p><a href="#step-4">#4　点击「查看明细 →」 ↗</a></p></details>
+  </article><article id="issue-11">
+  <div class="top"><small>问题 11</small><span class="tag P2">P2</span><small>1366×773</small></div>
+  <h3>指标说明盖住自身按钮，Esc 无法收起</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#047857;margin-bottom:8px">展开前的按钮 · 第 24 步</figcaption><svg style="display:block;width:100%" viewBox="1140 160 157 113" role="img" aria-label="展开前的按钮"><image href="step-024.png" width="1366" height="773"/><rect x="1158" y="184" width="121" height="65" rx="5" stroke="#047857" stroke-width="2" fill="none"/></svg></figure><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">按钮被浮层完全盖住 · 第 28 步</figcaption><svg style="display:block;width:100%" viewBox="1000 153 309 151" role="img" aria-label="按钮被浮层完全盖住"><image href="step-028.png" width="1366" height="773"/><rect x="1018" y="177" width="273" height="103" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>说明层 250×82px 覆盖 80×36px 的按钮，按 Esc 后仍在。切走再回来仍挡住标题与说明。匹配 style.css:446 #goalText 的绝对定位。</div><div><b>预期表现</b>浮层不应遮住唯一的开关，应提供可用的收起方式。</div></div>
+  <h4>复现路径</h4><ol><li>目标进度</li><li>点击指标说明</li><li>查看原按钮位置并按 Esc</li></ol>
+  <aside><strong>关联信号</strong><p>SUCCESS · 激活目标页签并更新内容 · 已选中，新增入口 7，移除入口 13，文字变化，控件状态变化</p><p>业务失败 · GET /api/targets 200 · success=false</p><p>疑似反馈冲突 · 接口失败，同时出现成功提示</p><p>请求 #14 GET /api/targets 200 · 132 ms</p><p>页面反馈 · 目标数据加载成功</p><p>UNCERTAIN · 检查界面响应 · 文字变化</p><p>NO_CHANGE · 退出当前层 · 未观察到变化</p></aside>
+  
+  <small>本次未开启录像</small>
+  <p>缺少截图 · #26 已达截图额度，#27 已达截图额度</p>
+  <details class="replay"><summary>截图回放 · 2 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 24 步 · 点击「目标进度」"><svg viewBox="0 0 1366 773"><image href="step-024.png" width="1366" height="773"/><rect x="1158" y="184" width="121" height="65" rx="5" stroke="#047857" stroke-width="3" fill="none"/></svg></div><div hidden data-label="第 28 步 · 复查页面"><svg viewBox="0 0 1366 773"><image href="step-028.png" width="1366" height="773"/><rect x="1018" y="177" width="273" height="103" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="24" data-action="点击「目标进度」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-024.png" alt="查看第 24 步截图"><span>第 24 步 · 1366×773</span></button><button class="shot" type="button" data-step="28" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-028.png" alt="查看第 28 步截图"><span>第 28 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-24">#24　点击「目标进度」 ↗</a></p><p><a href="#step-26">#26　点击「指标说明」 ↗</a></p><p><a href="#step-27">#27　按 Esc 返回 ↗</a></p><p><a href="#step-28">#28　复查页面 ↗</a></p></details>
+  </article><details class="signals"><summary>待核查信号 · 2 类</summary>
+      <p><small>相同信号按文本合并，可按步骤复核。信号不计入已确认问题。</small></p>
+      <div class="signal"><span>疑似反馈冲突 · 接口失败，同时出现成功提示</span><div><a href="#step-3">#3</a> <a href="#step-24">#24</a> <a href="#step-30">#30</a> <a href="#step-45">#45</a></div></div><div class="signal"><span>待核查 · 接口失败，未检测到可见的错误提示</span><div><a href="#step-16">#16</a> <a href="#step-19">#19</a> <a href="#step-41">#41</a></div></div></details></section><section role="tabpanel" id="panel-network" aria-labelledby="tab-network" tabindex="0"><div class="subnav" role="tablist" aria-label="网络与性能"><a role="tab" href="#net-overview" id="sub-net-overview" aria-controls="net-overview" aria-selected="true">性能概览</a><a role="tab" href="#ranking" id="sub-ranking" aria-controls="ranking" aria-selected="false">接口排名<span>10</span></a><a role="tab" href="#exceptions" id="sub-exceptions" aria-controls="exceptions" aria-selected="false">异常请求<span>8</span></a><a role="tab" href="#repeats" id="sub-repeats" aria-controls="repeats" aria-selected="false">重复请求<span>1</span></a><a role="tab" href="#panel-runtime" id="sub-panel-runtime" aria-controls="panel-runtime" aria-selected="false">运行时异常<span>7</span></a><a role="tab" href="#waterfall" id="sub-waterfall" aria-controls="waterfall" aria-selected="false">请求瀑布图</a></div><div role="tabpanel" class="net-pane" id="net-overview" aria-labelledby="sub-net-overview" tabindex="0"><div class="net-stats"><a href="#ranking">接口请求 <span>↗</span><b class="">15</b></a><a href="#exceptions">失败请求 <span>↗</span><b class="warn">7</b></a><a href="#slow">慢请求 <span>↗</span><b class="warn">3</b></a><a href="#repeats">疑似重复 <span>↗</span><b class="warn">1</b></a></div>
+    <div class="summary-grid"><div class="notes"><h3>首屏加载</h3><div class="milestone">DOM 就绪<b>57 ms</b></div><div class="milestone">首次内容绘制<b>72 ms</b></div><div class="milestone">页面加载完成<b>58 ms</b></div></div><div class="notes"><div class="top"><h3>接口耗时分布</h3><a href="#ranking">查看排名 →</a></div>
+      <div class="bin"><span>&lt;500 ms</span><div class="track"><i style="width:57.142857142857146%;background:#148a82"></i></div><b>4</b></div><div class="bin"><span>500–&lt;1000 ms</span><div class="track"><i style="width:0%;background:#52a6a0"></i></div><b>0</b></div><div class="bin"><span>1–&lt;3 s</span><div class="track"><i style="width:42.857142857142854%;background:#d4a447"></i></div><b>3</b></div><div class="bin"><span>3–&lt;5 s</span><div class="track"><i style="width:0%;background:#dd8240"></i></div><b>0</b></div><div class="bin"><span>≥5 s</span><div class="track"><i style="width:0%;background:#c95245"></i></div><b>0</b></div></div></div>
+    <div class="notes scope"><strong>从打开页面起 · Fetch/XHR</strong><div class="breakdown"><span>HTTP 错误 <b>5</b></span><span>网络失败 <b>0</b></span><span>业务失败 <b>2</b></span><span>疑似异常 <b>1</b></span><span>保护拦截 <b>0</b></span><span>未完成 <b>0</b></span></div><small>未判定业务结果 0 次。<a href="#exceptions">查看异常请求 →</a></small></div>
+    <div id="slow"><div class="notes"><h3>慢请求 Top 10 · 3</h3><div class="measure"><span class="method">GET</span> <span class="path">/api/store/orders</span><br><a href="#step-17">#17 点击「订单构成」</a>　<a href="#request-10">请求 #10</a>　200　2256 ms　首字节 2253 ms　已完成　慢请求</div><div class="measure"><span class="method">GET</span> <span class="path">/api/store/orders</span><br><a href="#step-22">#22 点击「订单构成」</a>　<a href="#request-13">请求 #13</a>　200　2255 ms　首字节 2252 ms　已完成　慢请求</div><div class="measure"><span class="method">GET</span> <span class="path">/api/trend</span><br><a href="#step-1">#1 打开页面</a>　<a href="#request-5">请求 #5</a>　200　1552 ms　首字节 1551 ms　已完成　慢请求</div></div></div><details id="durations"><summary>操作耗时 · 47 步</summary><p><small>响应后等待包含交互、采样和稳定等待，不能直接视为渲染耗时。</small></p><div class="measure"><a href="#step-1">#1 打开页面</a>　观察到稳定 2055 ms　末次请求结束 1614 ms　响应后等待 441 ms</div><div class="measure"><a href="#step-2">#2 悬停「销售趋势」</a>　观察到稳定 568 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-3">#3 点击「对比上期」</a>　观察到稳定 989 ms　末次请求结束 131 ms　响应后等待 858 ms</div><div class="measure"><a href="#step-4">#4 点击「查看明细 →」</a>　观察到稳定 594 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-5">#5 点击「关闭详情」</a>　观察到稳定 571 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-6">#6 点击「区域筛选」</a>　观察到稳定 577 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-7">#7 按 Esc 返回</a>　观察到稳定 558 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-8">#8 点击「门店排行」</a>　观察到稳定 614 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-9">#9 点击「第 2 页」</a>　观察到稳定 618 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-10">#10 点击「第 3 页」</a>　观察到稳定 595 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-11">#11 点击「销售额 ↓」</a>　观察到稳定 596 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-12">#12 点击「第 3 页」</a>　观察到稳定 577 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-13">#13 点击「销售额 ↑」</a>　观察到稳定 598 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-14">#14 点击「上海西岸滨江旗舰店详情」</a>　观察到稳定 611 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-15">#15 复查页面</a>　观察到稳定 587 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-16">#16 点击「查看巡检记录」</a>　观察到稳定 581 ms　末次请求结束 124 ms　响应后等待 457 ms</div><div class="measure"><a href="#step-17">#17 点击「订单构成」</a>　观察到稳定 2692 ms　末次请求结束 2274 ms　响应后等待 418 ms</div><div class="measure"><a href="#step-18">#18 点击「库存」</a>　观察到稳定 599 ms　末次请求结束 105 ms　响应后等待 494 ms</div><div class="measure"><a href="#step-19">#19 点击「排班」</a>　观察到稳定 615 ms　末次请求结束 149 ms　响应后等待 466 ms</div><div class="measure"><a href="#step-20">#20 点击「关闭详情」</a>　观察到稳定 613 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-21">#21 点击「杭州湖滨银泰店详情」</a>　观察到稳定 583 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-22">#22 点击「订单构成」</a>　观察到稳定 2684 ms　末次请求结束 2272 ms　响应后等待 412 ms</div><div class="measure"><a href="#step-23">#23 点击「关闭详情」</a>　观察到稳定 711 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-24">#24 点击「目标进度」</a>　观察到稳定 573 ms　末次请求结束 156 ms　响应后等待 417 ms</div><div class="measure"><a href="#step-25">#25 点击「查看差距分析」</a>　观察到稳定 871 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-26">#26 点击「指标说明」</a>　观察到稳定 597 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-27">#27 按 Esc 返回</a>　观察到稳定 572 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-28">#28 复查页面</a>　观察到稳定 583 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-29">#29 点击「经营总览」</a>　观察到稳定 581 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-30">#30 点击「对比上期」</a>　观察到稳定 869 ms　末次请求结束 123 ms　响应后等待 746 ms</div><div class="measure"><a href="#step-31">#31 切换至 390×844</a>　观察到稳定 1073 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-32">#32 复查页面</a>　观察到稳定 566 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-33">#33 点击「查看明细 →」</a>　观察到稳定 604 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-34">#34 复查页面</a>　观察到稳定 570 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-35">#35 按 Esc 返回</a>　观察到稳定 581 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-36">#36 点击「门店排行」</a>　观察到稳定 576 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-37">#37 复查页面</a>　观察到稳定 580 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-38">#38 切换至 1366×773</a>　观察到稳定 1049 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-39">#39 点击「上海西岸滨江旗舰店详情」</a>　观察到稳定 596 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-40">#40 切换至 390×844</a>　观察到稳定 1084 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-41">#41 点击「查看巡检记录」</a>　观察到稳定 610 ms　末次请求结束 126 ms　响应后等待 484 ms</div><div class="measure"><a href="#step-42">#42 点击「营业概况」</a>　观察到稳定 594 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-43">#43 复查页面</a>　观察到稳定 575 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-44">#44 按 Esc 返回</a>　观察到稳定 583 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-45">#45 点击「目标进度」</a>　观察到稳定 584 ms　末次请求结束 150 ms　响应后等待 434 ms</div><div class="measure"><a href="#step-46">#46 点击「查看差距分析」</a>　观察到稳定 883 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-47">#47 复查页面</a>　观察到稳定 547 ms　末次请求结束 —　响应后等待 —</div></details></div><div role="tabpanel" class="net-pane" id="ranking" aria-labelledby="sub-ranking" tabindex="0"><div class="notes"><div class="top"><h3>接口速度排名</h3><small aria-live="polite" id="endpoint-count">10 个接口</small></div>
+    <div class="tools"><input type="search" id="endpoint-search" aria-label="搜索接口" placeholder="搜索方法、路径或网络条件">
+    <select aria-label="筛选接口" id="endpoint-filter"><option value="">全部接口</option><option value="failed">失败</option><option value="slow">慢请求</option><option value="repeat">疑似重复</option><option value="blocked">保护拦截</option><option value="suspect">疑似异常</option><option value="pending">未完成</option></select>
+    <select aria-label="接口排序" id="endpoint-sort"><option value="average">平均耗时降序</option><option value="min">最快耗时升序</option><option value="max">最慢耗时降序</option><option value="count">请求次数降序</option><option value="failures">失败次数降序</option></select></div>
+    <small>按平均耗时排名，切换排序保留名次。点击接口查看每次请求和触发步骤。</small>
+    <div class="rank"><table><thead><tr><th>排名</th><th>接口</th><th>次数</th><th>最快 ms</th><th>平均 ms</th><th>最慢 ms</th><th>状态</th></tr></thead><tbody data-flags="slow" data-order="0" data-average="2255.5" data-min="2255" data-max="2256" data-count="2" data-failures="0">
+      <tr><td>1</td><td><button class="endpoint" title="/api/store/orders" aria-controls="calls-0" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/store/orders</span></button></td>
+      <td data-label="请求">2</td><td data-label="最快">2255</td><td data-label="平均">2255.5</td><td data-label="最慢">2256</td><td><span class="warn">慢请求 2</span></td></tr>
+      <tr id="calls-0" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/store/orders</span><br>计时样本 2 / 2　慢请求阈值 1000 ms　最慢步骤 <a href="#step-17">#17 点击「订单构成」</a>
+      <p><a href="#step-17">#17 点击「订单构成」</a>　<a href="#request-10">请求 #10</a>　200　2256 ms　首字节 2253 ms　已完成　慢请求</p><p><a href="#step-22">#22 点击「订单构成」</a>　<a href="#request-13">请求 #13</a>　200　2255 ms　首字节 2252 ms　已完成　慢请求</p></div></td></tr></tbody><tbody data-flags="slow" data-order="1" data-average="1552" data-min="1552" data-max="1552" data-count="1" data-failures="0">
+      <tr><td>2</td><td><button class="endpoint" title="/api/trend" aria-controls="calls-1" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/trend</span></button></td>
+      <td data-label="请求">1</td><td data-label="最快">1552</td><td data-label="平均">1552</td><td data-label="最慢">1552</td><td><span class="warn">慢请求 1</span></td></tr>
+      <tr id="calls-1" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/trend</span><br>计时样本 1 / 1　慢请求阈值 1000 ms　最慢步骤 <a href="#step-1">#1 打开页面</a>
+      <p><a href="#step-1">#1 打开页面</a>　<a href="#request-5">请求 #5</a>　200　1552 ms　首字节 1551 ms　已完成　慢请求</p></div></td></tr></tbody><tbody data-flags="repeat" data-order="2" data-average="107.5" data-min="72" data-max="143" data-count="2" data-failures="0">
+      <tr><td>3</td><td><button class="endpoint" title="/api/regions" aria-controls="calls-2" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/regions</span></button></td>
+      <td data-label="请求">2</td><td data-label="最快">72</td><td data-label="平均">107.5</td><td data-label="最慢">143</td><td><span class="warn">重复 1</span></td></tr>
+      <tr id="calls-2" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/regions</span><br>计时样本 2 / 2　慢请求阈值 1000 ms　最慢步骤 <a href="#step-1">#1 打开页面</a>
+      <p><a href="#step-1">#1 打开页面</a>　<a href="#request-6">请求 #6</a>　200　72 ms　首字节 71 ms　已完成</p><p><a href="#step-1">#1 打开页面</a>　<a href="#request-7">请求 #7</a>　200　143 ms　首字节 143 ms　已完成　疑似重复于<a href="#request-6">请求 #6</a></p></div></td></tr></tbody><tbody data-flags="" data-order="3" data-average="73" data-min="73" data-max="73" data-count="1" data-failures="0">
+      <tr><td>4</td><td><button class="endpoint" title="/api/overview" aria-controls="calls-3" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/overview</span></button></td>
+      <td data-label="请求">1</td><td data-label="最快">73</td><td data-label="平均">73</td><td data-label="最慢">73</td><td>已完成</td></tr>
+      <tr id="calls-3" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/overview</span><br>计时样本 1 / 1　慢请求阈值 1000 ms　最慢步骤 <a href="#step-1">#1 打开页面</a>
+      <p><a href="#step-1">#1 打开页面</a>　<a href="#request-3">请求 #3</a>　200　73 ms　首字节 72 ms　已完成</p></div></td></tr></tbody><tbody data-flags="" data-order="4" data-average="73" data-min="73" data-max="73" data-count="1" data-failures="0">
+      <tr><td>5</td><td><button class="endpoint" title="/api/stores" aria-controls="calls-4" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/stores</span></button></td>
+      <td data-label="请求">1</td><td data-label="最快">73</td><td data-label="平均">73</td><td data-label="最慢">73</td><td>已完成</td></tr>
+      <tr id="calls-4" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/stores</span><br>计时样本 1 / 1　慢请求阈值 1000 ms　最慢步骤 <a href="#step-1">#1 打开页面</a>
+      <p><a href="#step-1">#1 打开页面</a>　<a href="#request-4">请求 #4</a>　200　73 ms　首字节 72 ms　已完成</p></div></td></tr></tbody><tbody data-flags="failed" data-order="5" data-average="" data-min="" data-max="" data-count="2" data-failures="2">
+      <tr><td>—</td><td><button class="endpoint" title="/api/comparison" aria-controls="calls-5" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/comparison</span></button></td>
+      <td data-label="请求">2</td><td data-label="最快">—</td><td data-label="平均">—</td><td data-label="最慢">—</td><td><span class="warn">失败 2</span></td></tr>
+      <tr id="calls-5" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/comparison</span><br>计时样本 0 / 2　慢请求阈值 1000 ms　最慢步骤 —
+      <p><a href="#step-3">#3 点击「对比上期」</a>　<a href="#request-8">请求 #8</a>　503　106 ms　首字节 102 ms　HTTP 错误</p><p><a href="#step-30">#30 点击「对比上期」</a>　<a href="#request-15">请求 #15</a>　503　106 ms　首字节 103 ms　HTTP 错误</p></div></td></tr></tbody><tbody data-flags="failed" data-order="6" data-average="" data-min="" data-max="" data-count="2" data-failures="2">
+      <tr><td>—</td><td><button class="endpoint" title="/api/store/audit" aria-controls="calls-6" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/store/audit</span></button></td>
+      <td data-label="请求">2</td><td data-label="最快">—</td><td data-label="平均">—</td><td data-label="最慢">—</td><td><span class="warn">失败 2</span></td></tr>
+      <tr id="calls-6" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/store/audit</span><br>计时样本 0 / 2　慢请求阈值 1000 ms　最慢步骤 —
+      <p><a href="#step-16">#16 点击「查看巡检记录」</a>　<a href="#request-9">请求 #9</a>　500　106 ms　首字节 103 ms　HTTP 错误</p><p><a href="#step-41">#41 点击「查看巡检记录」</a>　<a href="#request-16">请求 #16</a>　500　109 ms　首字节 106 ms　HTTP 错误</p></div></td></tr></tbody><tbody data-flags="failed" data-order="7" data-average="" data-min="" data-max="" data-count="1" data-failures="1">
+      <tr><td>—</td><td><button class="endpoint" title="/api/store/staff" aria-controls="calls-7" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/store/staff</span></button></td>
+      <td data-label="请求">1</td><td data-label="最快">—</td><td data-label="平均">—</td><td data-label="最慢">—</td><td><span class="warn">失败 1</span></td></tr>
+      <tr id="calls-7" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/store/staff</span><br>计时样本 0 / 1　慢请求阈值 1000 ms　最慢步骤 —
+      <p><a href="#step-19">#19 点击「排班」</a>　<a href="#request-12">请求 #12</a>　403　114 ms　首字节 103 ms　HTTP 错误</p></div></td></tr></tbody><tbody data-flags="suspect" data-order="8" data-average="" data-min="" data-max="" data-count="1" data-failures="0">
+      <tr><td>—</td><td><button class="endpoint" title="/api/store/stock" aria-controls="calls-8" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/store/stock</span></button></td>
+      <td data-label="请求">1</td><td data-label="最快">—</td><td data-label="平均">—</td><td data-label="最慢">—</td><td><span class="warn">疑似 1</span></td></tr>
+      <tr id="calls-8" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/store/stock</span><br>计时样本 0 / 1　慢请求阈值 1000 ms　最慢步骤 —
+      <p><a href="#step-18">#18 点击「库存」</a>　<a href="#request-11">请求 #11</a>　200　86 ms　首字节 83 ms　已完成　疑似业务异常</p></div></td></tr></tbody><tbody data-flags="failed" data-order="9" data-average="" data-min="" data-max="" data-count="2" data-failures="2">
+      <tr><td>—</td><td><button class="endpoint" title="/api/targets" aria-controls="calls-9" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/targets</span></button></td>
+      <td data-label="请求">2</td><td data-label="最快">—</td><td data-label="平均">—</td><td data-label="最慢">—</td><td><span class="warn">失败 2</span></td></tr>
+      <tr id="calls-9" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/targets</span><br>计时样本 0 / 2　慢请求阈值 1000 ms　最慢步骤 —
+      <p><a href="#step-24">#24 点击「目标进度」</a>　<a href="#request-14">请求 #14</a>　200　132 ms　首字节 125 ms　业务失败　success=false</p><p><a href="#step-45">#45 点击「目标进度」</a>　<a href="#request-17">请求 #17</a>　200　131 ms　首字节 124 ms　业务失败　success=false</p></div></td></tr></tbody></table></div>
+    <small>按方法、路径和网络条件分组。耗时仅统计有计时的 2xx 请求，排除已识别的业务失败和疑似异常。未判定业务结果 0 次。</small></div></div><div role="tabpanel" class="net-pane" id="exceptions" aria-labelledby="sub-exceptions" tabindex="0"><article id="issue-1">
+  <div class="top"><small>问题 01</small><span class="tag P1">P1</span><small>1366×773</small></div>
+  <h3>巡检服务返回 500，页面仍判定全部合格</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#047857;margin-bottom:8px">点击前的巡检入口 · 第 14 步</figcaption><svg style="display:block;width:100%" viewBox="898 221 467 180" role="img" aria-label="点击前的巡检入口"><image href="step-014.png" width="1366" height="773"/><rect x="916" y="245" width="431" height="132" rx="5" stroke="#047857" stroke-width="2" fill="none"/></svg></figure><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">请求失败后仍判定合格 · 第 16 步</figcaption><svg style="display:block;width:100%" viewBox="900 221 466 125" role="img" aria-label="请求失败后仍判定合格"><image href="step-016.png" width="1366" height="773"/><rect x="918" y="245" width="432" height="77" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>GET /api/store/audit 返回 500，抽屉却显示「本月全部巡检合格」。窄屏第 41 步再次复现。</div><div><b>预期表现</b>巡检数据获取失败时应提示无法判断，允许重试。</div></div>
+  <h4>复现路径</h4><ol><li>门店排行</li><li>打开上海西岸滨江旗舰店详情</li><li>查看巡检记录</li></ol>
+  <aside><strong>关联信号</strong><p>Console · 资源加载失败 · HTTP 500</p><p>HTTP · GET /api/store/audit 500</p><p>待核查 · 接口失败，未检测到可见的错误提示</p><p>请求 #9 GET /api/store/audit 500 · 106 ms</p><p>页面反馈 · 上海西岸滨江旗舰店 × 门店编号 CC1068 详细地址 徐汇区龙腾大道 1128 号西岸艺术中心一层北区 B-12 铺 营业概况 订单构成 库存 排班 本月全部巡检合格</p></aside>
+  
+  <small>本次未开启录像</small>
+  
+  <details class="replay"><summary>截图回放 · 3 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 8 步 · 点击「门店排行」"><svg viewBox="0 0 1366 773"><image href="step-008.png" width="1366" height="773"/></svg></div><div hidden data-label="第 14 步 · 点击「上海西岸滨江旗舰店详情」"><svg viewBox="0 0 1366 773"><image href="step-014.png" width="1366" height="773"/><rect x="916" y="245" width="431" height="132" rx="5" stroke="#047857" stroke-width="3" fill="none"/></svg></div><div hidden data-label="第 16 步 · 点击「查看巡检记录」"><svg viewBox="0 0 1366 773"><image href="step-016.png" width="1366" height="773"/><rect x="918" y="245" width="432" height="77" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="8" data-action="点击「门店排行」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-008.png" alt="查看第 8 步截图"><span>第 8 步 · 1366×773</span></button><button class="shot" type="button" data-step="14" data-action="点击「上海西岸滨江旗舰店详情」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-014.png" alt="查看第 14 步截图"><span>第 14 步 · 1366×773</span></button><button class="shot" type="button" data-step="16" data-action="点击「查看巡检记录」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-016.png" alt="查看第 16 步截图"><span>第 16 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-8">#8　点击「门店排行」 ↗</a></p><p><a href="#step-14">#14　点击「上海西岸滨江旗舰店详情」 ↗</a></p><p><a href="#step-16">#16　点击「查看巡检记录」 ↗</a></p></details>
+  </article><article id="issue-2">
+  <div class="top"><small>问题 02</small><span class="tag P1">P1</span><small>1366×773</small></div>
+  <h3>目标加载失败却提示成功，达成率显示 0%</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">失败后仍显示 0% · 第 24 步</figcaption><svg style="display:block;width:100%" viewBox="74 267 316 142" role="img" aria-label="失败后仍显示 0%"><image href="step-024.png" width="1366" height="773"/><rect x="92" y="291" width="280" height="94" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">加载成功提示 · 第 24 步</figcaption><svg style="display:block;width:100%" viewBox="563 663 230 110" role="img" aria-label="加载成功提示"><image href="step-024.png" width="1366" height="773"/><rect x="581" y="687" width="194" height="68" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>GET /api/targets 为 HTTP 200，校验结果 success=false。提示却为「目标数据加载成功」，页面给出 0%。第 45 步复现。</div><div><b>预期表现</b>未获得目标时提示加载失败，并明确区分未知和零达成率。</div></div>
+  <h4>复现路径</h4><ol><li>门店排行</li><li>切换目标进度</li><li>对照接口业务标志、进度值和底部提示</li></ol>
+  <aside><strong>关联信号</strong><p>业务失败 · GET /api/targets 200 · success=false</p><p>疑似反馈冲突 · 接口失败，同时出现成功提示</p><p>请求 #14 GET /api/targets 200 · 132 ms</p><p>页面反馈 · 目标数据加载成功</p></aside>
+  
+  <small>本次未开启录像</small>
+  
+  <details class="replay"><summary>截图回放 · 2 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 23 步 · 点击「关闭详情」"><svg viewBox="0 0 1366 773"><image href="step-020.png" width="1366" height="773"/></svg></div><div hidden data-label="第 24 步 · 点击「目标进度」"><svg viewBox="0 0 1366 773"><image href="step-024.png" width="1366" height="773"/><rect x="92" y="291" width="280" height="94" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/><rect x="581" y="687" width="194" height="68" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="20" data-action="点击「关闭详情」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-020.png" alt="查看第 20 步截图"><span>第 20 步 · 1366×773</span></button><button class="shot" type="button" data-step="24" data-action="点击「目标进度」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-024.png" alt="查看第 24 步截图"><span>第 24 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-23">#23　点击「关闭详情」 ↗</a></p><p><a href="#step-24">#24　点击「目标进度」 ↗</a></p></details>
+  </article><article id="issue-3">
+  <div class="top"><small>问题 03</small><span class="tag P1">P1</span><small>1366×773</small></div>
+  <h3>对比上期返回 503，页面提示数据已更新</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#047857;margin-bottom:8px">对比入口 · 第 1 步</figcaption><svg style="display:block;width:100%" viewBox="706 309 142 109" role="img" aria-label="对比入口"><image href="step-001.png" width="1366" height="773"/><rect x="724" y="333" width="106" height="61" rx="5" stroke="#047857" stroke-width="2" fill="none"/></svg></figure><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">服务不可用时仍提示已更新 · 第 3 步</figcaption><svg style="display:block;width:100%" viewBox="572 662 208 111" role="img" aria-label="服务不可用时仍提示已更新"><image href="step-003.png" width="1366" height="773"/><rect x="590" y="686" width="172" height="68" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>GET /api/comparison 返回 503，页面提示「对比数据已更新」，趋势图未见变化。第 30 步重新进入后复现。</div><div><b>预期表现</b>获取对比数据失败时提示未更新，并保留原数据的状态说明。</div></div>
+  <h4>复现路径</h4><ol><li>经营总览</li><li>点击销售趋势右侧的对比上期</li><li>核对请求和底部反馈</li></ol>
+  <aside><strong>关联信号</strong><p>慢请求 · GET /api/trend · 1552 ms</p><p>疑似重复请求 · GET /api/regions ×2</p><p>请求 #3 GET /api/overview 200 · 73 ms</p><p>请求 #4 GET /api/stores 200 · 73 ms</p><p>请求 #5 GET /api/trend 200 · 1552 ms</p><p>请求 #6 GET /api/regions 200 · 72 ms</p><p>请求 #7 GET /api/regions 200 · 143 ms</p><p>页面反馈 · 0 20 40 60 80 06/22 06/23 06/24 06/25 06/26 06/27 06/28</p><p>Console · 资源加载失败 · HTTP 503</p><p>HTTP · GET /api/comparison 503</p><p>疑似反馈冲突 · 接口失败，同时出现成功提示</p><p>请求 #8 GET /api/comparison 503 · 106 ms</p><p>页面反馈 · 对比数据已更新</p></aside>
+  
+  <small>本次未开启录像</small>
+  
+  <details class="replay"><summary>截图回放 · 2 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 1 步 · 打开页面"><svg viewBox="0 0 1366 773"><image href="step-001.png" width="1366" height="773"/><rect x="724" y="333" width="106" height="61" rx="5" stroke="#047857" stroke-width="3" fill="none"/></svg></div><div hidden data-label="第 3 步 · 点击「对比上期」"><svg viewBox="0 0 1366 773"><image href="step-003.png" width="1366" height="773"/><rect x="590" y="686" width="172" height="68" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="1" data-action="打开页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-001.png" alt="查看第 1 步截图"><span>第 1 步 · 1366×773</span></button><button class="shot" type="button" data-step="3" data-action="点击「对比上期」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-003.png" alt="查看第 3 步截图"><span>第 3 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-1">#1　打开页面 ↗</a></p><p><a href="#step-3">#3　点击「对比上期」 ↗</a></p></details>
+  </article><article id="issue-4">
+  <div class="top"><small>问题 04</small><span class="tag P2">P2</span><small>1366×773</small></div>
+  <h3>排班请求被拒绝，却显示暂无排班</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">排班接口返回 403 后的空态 · 第 19 步</figcaption><svg style="display:block;width:100%" viewBox="898 151 463 188" role="img" aria-label="排班接口返回 403 后的空态"><image href="step-019.png" width="1366" height="773"/><rect x="916" y="175" width="427" height="140" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>GET /api/store/staff 返回 403，界面只显示「暂无排班」。同时有无效参数告警，无法据此确定 403 的成因。</div><div><b>预期表现</b>区分权限不足和成功查询后没有排班。</div></div>
+  <h4>复现路径</h4><ol><li>打开上海西岸滨江旗舰店详情</li><li>进入排班</li><li>对照接口状态和空态</li></ol>
+  <aside><strong>关联信号</strong><p>Console · 资源加载失败 · HTTP 403</p><p>HTTP · GET /api/store/staff 403</p><p>参数疑似无效 · GET /api/store/staff</p><p>待核查 · 接口失败，未检测到可见的错误提示</p><p>请求 #12 GET /api/store/staff 403 · 114 ms</p><p>页面反馈 · 上海西岸滨江旗舰店 × 门店编号 CC1068 详细地址 徐汇区龙腾大道 1128 号西岸艺术中心一层北区 B-12 铺 营业概况 订单构成 库存 排班 暂无排班</p></aside>
+  
+  <small>本次未开启录像</small>
+  
+  <details class="replay"><summary>截图回放 · 2 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 14 步 · 点击「上海西岸滨江旗舰店详情」"><svg viewBox="0 0 1366 773"><image href="step-014.png" width="1366" height="773"/></svg></div><div hidden data-label="第 19 步 · 点击「排班」"><svg viewBox="0 0 1366 773"><image href="step-019.png" width="1366" height="773"/><rect x="916" y="175" width="427" height="140" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="14" data-action="点击「上海西岸滨江旗舰店详情」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-014.png" alt="查看第 14 步截图"><span>第 14 步 · 1366×773</span></button><button class="shot" type="button" data-step="19" data-action="点击「排班」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-019.png" alt="查看第 19 步截图"><span>第 19 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-14">#14　点击「上海西岸滨江旗舰店详情」 ↗</a></p><p><a href="#step-19">#19　点击「排班」 ↗</a></p></details>
+  </article><article id="issue-14">
+  <div class="top"><small>问题 14</small><span class="tag P2">P2</span><small>1366×773</small></div>
+  <h3>订单构成查询两次均超过 2.25 秒</h3>
+  
+  <div class="comparison"><div><b>实际表现</b>GET /api/store/orders 在上海店用时 2,256 ms，杭州店 2,255 ms。均为正常网络 HTTP 200，慢请求不等同于业务失败。</div><div><b>预期表现</b>按本次诊断阈值，单个接口响应耗时应低于 1,000 ms。</div></div>
+  <h4>复现路径</h4><ol><li>门店排行</li><li>打开上海店并切到订单构成</li><li>关闭后在杭州店重复操作，比较接口耗时</li></ol>
+  <aside><strong>关联信号</strong><p>慢请求 · GET /api/store/orders · 2256 ms</p><p>请求 #10 GET /api/store/orders 200 · 2256 ms</p><p>页面反馈 · 杭州湖滨银泰店 × 门店编号 CC1069 详细地址 杭州湖滨银泰店 · 商业中心 2 层 营业概况 订单构成 库存 排班 当前销售额 ¥ 159,600 订单量 1,206 笔 查看巡检记录</p><p>慢请求 · GET /api/store/orders · 2255 ms</p><p>请求 #13 GET /api/store/orders 200 · 2255 ms</p><p>页面反馈 · 杭州湖滨银泰店 × 门店编号 CC1069 详细地址 杭州湖滨银泰店 · 商业中心 2 层 营业概况 订单构成 库存 排班 线上商城 986 笔 门店自提 352 笔 到店零售 1057 笔</p></aside>
+  
+  <small>本次未开启录像</small>
+  
+  <details class="replay"><summary>截图回放 · 5 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 14 步 · 点击「上海西岸滨江旗舰店详情」"><svg viewBox="0 0 1366 773"><image href="step-014.png" width="1366" height="773"/></svg></div><div hidden data-label="第 17 步 · 点击「订单构成」"><svg viewBox="0 0 1366 773"><image href="step-017.png" width="1366" height="773"/></svg></div><div hidden data-label="第 20 步 · 点击「关闭详情」"><svg viewBox="0 0 1366 773"><image href="step-020.png" width="1366" height="773"/></svg></div><div hidden data-label="第 21 步 · 点击「杭州湖滨银泰店详情」"><svg viewBox="0 0 1366 773"><image href="step-021.png" width="1366" height="773"/></svg></div><div hidden data-label="第 22 步 · 点击「订单构成」"><svg viewBox="0 0 1366 773"><image href="step-022.png" width="1366" height="773"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="14" data-action="点击「上海西岸滨江旗舰店详情」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-014.png" alt="查看第 14 步截图"><span>第 14 步 · 1366×773</span></button><button class="shot" type="button" data-step="17" data-action="点击「订单构成」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-017.png" alt="查看第 17 步截图"><span>第 17 步 · 1366×773</span></button><button class="shot" type="button" data-step="20" data-action="点击「关闭详情」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-020.png" alt="查看第 20 步截图"><span>第 20 步 · 1366×773</span></button><button class="shot" type="button" data-step="21" data-action="点击「杭州湖滨银泰店详情」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-021.png" alt="查看第 21 步截图"><span>第 21 步 · 1366×773</span></button><button class="shot" type="button" data-step="22" data-action="点击「订单构成」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-022.png" alt="查看第 22 步截图"><span>第 22 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-14">#14　点击「上海西岸滨江旗舰店详情」 ↗</a></p><p><a href="#step-17">#17　点击「订单构成」 ↗</a></p><p><a href="#step-20">#20　点击「关闭详情」 ↗</a></p><p><a href="#step-21">#21　点击「杭州湖滨银泰店详情」 ↗</a></p><p><a href="#step-22">#22　点击「订单构成」 ↗</a></p></details>
+  </article><article id="issue-15">
+  <div class="top"><small>问题 15</small><span class="tag P2">P2</span><small>1366×773</small></div>
+  <h3>首屏销售趋势响应耗时 1.55 秒</h3>
+  
+  <div class="comparison"><div><b>实际表现</b>首次加载 GET /api/trend 用时 1,552 ms，其他 4 次首屏请求均不超过 143 ms。仅采集一次首屏，不据此推断长期耗时。</div><div><b>预期表现</b>按本次诊断阈值，单个接口响应耗时应低于 1,000 ms。</div></div>
+  <h4>复现路径</h4><ol><li>打开经营总览</li><li>比较首屏接口耗时</li></ol>
+  <aside><strong>关联信号</strong><p>慢请求 · GET /api/trend · 1552 ms</p><p>疑似重复请求 · GET /api/regions ×2</p><p>请求 #3 GET /api/overview 200 · 73 ms</p><p>请求 #4 GET /api/stores 200 · 73 ms</p><p>请求 #5 GET /api/trend 200 · 1552 ms</p><p>请求 #6 GET /api/regions 200 · 72 ms</p><p>请求 #7 GET /api/regions 200 · 143 ms</p><p>页面反馈 · 0 20 40 60 80 06/22 06/23 06/24 06/25 06/26 06/27 06/28</p></aside>
+  
+  <small>本次未开启录像</small>
+  
+  
+  <div class="photos"><button class="shot" type="button" data-step="1" data-action="打开页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-001.png" alt="查看第 1 步截图"><span>第 1 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-1">#1　打开页面 ↗</a></p></details>
+  </article><div class="notes"><h3>异常、拦截和未完成请求 · 8</h3><div class="measure"><span class="method">GET</span> <span class="path">/api/comparison</span><br><a href="#step-3">#3 点击「对比上期」</a>　<a href="#request-8">请求 #8</a>　503　106 ms　首字节 102 ms　HTTP 错误</div><div class="measure"><span class="method">GET</span> <span class="path">/api/store/audit</span><br><a href="#step-16">#16 点击「查看巡检记录」</a>　<a href="#request-9">请求 #9</a>　500　106 ms　首字节 103 ms　HTTP 错误</div><div class="measure"><span class="method">GET</span> <span class="path">/api/store/stock</span><br><a href="#step-18">#18 点击「库存」</a>　<a href="#request-11">请求 #11</a>　200　86 ms　首字节 83 ms　已完成　疑似业务异常</div><div class="measure"><span class="method">GET</span> <span class="path">/api/store/staff</span><br><a href="#step-19">#19 点击「排班」</a>　<a href="#request-12">请求 #12</a>　403　114 ms　首字节 103 ms　HTTP 错误</div><div class="measure"><span class="method">GET</span> <span class="path">/api/targets</span><br><a href="#step-24">#24 点击「目标进度」</a>　<a href="#request-14">请求 #14</a>　200　132 ms　首字节 125 ms　业务失败　success=false</div><div class="measure"><span class="method">GET</span> <span class="path">/api/comparison</span><br><a href="#step-30">#30 点击「对比上期」</a>　<a href="#request-15">请求 #15</a>　503　106 ms　首字节 103 ms　HTTP 错误</div><div class="measure"><span class="method">GET</span> <span class="path">/api/store/audit</span><br><a href="#step-41">#41 点击「查看巡检记录」</a>　<a href="#request-16">请求 #16</a>　500　109 ms　首字节 106 ms　HTTP 错误</div><div class="measure"><span class="method">GET</span> <span class="path">/api/targets</span><br><a href="#step-45">#45 点击「目标进度」</a>　<a href="#request-17">请求 #17</a>　200　131 ms　首字节 124 ms　业务失败　success=false</div></div><details class="signals"><summary>待核查信号 · 10 类</summary>
+      <p><small>相同信号按文本合并，可按步骤复核。信号不计入已确认问题。</small></p>
+      <div class="signal"><span>慢请求 · GET /api/trend · 1552 ms</span><div><a href="#step-1">#1</a></div></div><div class="signal"><span>疑似重复请求 · GET /api/regions ×2</span><div><a href="#step-1">#1</a></div></div><div class="signal"><span>HTTP · GET /api/comparison 503</span><div><a href="#step-3">#3</a> <a href="#step-30">#30</a></div></div><div class="signal"><span>HTTP · GET /api/store/audit 500</span><div><a href="#step-16">#16</a> <a href="#step-41">#41</a></div></div><div class="signal"><span>慢请求 · GET /api/store/orders · 2256 ms</span><div><a href="#step-17">#17</a></div></div><div class="signal"><span>疑似业务异常 · GET /api/store/stock · 请核对 code 契约</span><div><a href="#step-18">#18</a></div></div><div class="signal"><span>HTTP · GET /api/store/staff 403</span><div><a href="#step-19">#19</a></div></div><div class="signal"><span>参数疑似无效 · GET /api/store/staff</span><div><a href="#step-19">#19</a></div></div><div class="signal"><span>慢请求 · GET /api/store/orders · 2255 ms</span><div><a href="#step-22">#22</a></div></div><div class="signal"><span>业务失败 · GET /api/targets 200 · success=false</span><div><a href="#step-24">#24</a> <a href="#step-45">#45</a></div></div></details></div><div role="tabpanel" class="net-pane" id="repeats" aria-labelledby="sub-repeats" tabindex="0"><div class="notes"><h3>疑似重复请求 · 1</h3><div class="measure"><span class="method">GET</span> <span class="path">/api/regions</span><br><a href="#step-1">#1 打开页面</a>　<a href="#request-7">请求 #7</a>　200　143 ms　首字节 143 ms　已完成　疑似重复于<a href="#request-6">请求 #6</a></div></div></div><div role="tabpanel" class="net-pane" id="panel-runtime" aria-labelledby="sub-panel-runtime" tabindex="0"><article id="issue-5">
+  <div class="top"><small>问题 05</small><span class="tag P1">P1</span><small>1366×773</small></div>
+  <h3>查看差距分析抛出 TypeError，分析无法打开</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">触发异常的按钮 · 第 24 步</figcaption><svg style="display:block;width:100%" viewBox="124 297 163 114" role="img" aria-label="触发异常的按钮"><image href="step-024.png" width="1366" height="773"/><rect x="142" y="321" width="127" height="66" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>点击后没有分析内容，浏览器捕获 app.js:185:9 读取空值属性的 TypeError。第 46 步窄屏复现。</div><div><b>预期表现</b>打开差距分析，或说明数据缺失导致分析不可用。</div></div>
+  <h4>复现路径</h4><ol><li>目标进度</li><li>点击查看差距分析</li><li>核对页面变化和运行时日志</li></ol>
+  <aside><strong>关联信号</strong><p>SUCCESS · 激活目标页签并更新内容 · 已选中，新增入口 7，移除入口 13，文字变化，控件状态变化</p><p>业务失败 · GET /api/targets 200 · success=false</p><p>疑似反馈冲突 · 接口失败，同时出现成功提示</p><p>请求 #14 GET /api/targets 200 · 132 ms</p><p>页面反馈 · 目标数据加载成功</p><p>UNCERTAIN · 检查界面响应 · 文字变化</p><p>JavaScript · TypeError · 读取空值属性 · app.js:185:9</p></aside>
+  
+  <small>本次未开启录像</small>
+  <p>缺少截图 · #25 已达截图额度</p>
+  
+  <div class="photos"><button class="shot" type="button" data-step="24" data-action="点击「目标进度」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-024.png" alt="查看第 24 步截图"><span>第 24 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-24">#24　点击「目标进度」 ↗</a></p><p><a href="#step-25">#25　点击「查看差距分析」 ↗</a></p></details>
+  </article><div class="notes"><h3>待核查信号 · 7 条</h3><small>按类型、摘要和来源合并。信号不计入已确认问题。</small><div class="signal"><div><small>Console · 2 条</small><br><strong>资源加载失败 · HTTP 503</strong></div><div><p><a href="#step-3">#3 点击「对比上期」</a><br><small>同地址请求　<a href="#request-8">请求 #8</a> · 503</small></p><p><a href="#step-30">#30 点击「对比上期」</a><br><small>同地址请求　<a href="#request-15">请求 #15</a> · 503</small></p></div></div><div class="signal"><div><small>Console · 2 条</small><br><strong>资源加载失败 · HTTP 500</strong></div><div><p><a href="#step-16">#16 点击「查看巡检记录」</a><br><small>同地址请求　<a href="#request-9">请求 #9</a> · 500</small></p><p><a href="#step-41">#41 点击「查看巡检记录」</a><br><small>同地址请求　<a href="#request-16">请求 #16</a> · 500</small></p></div></div><div class="signal"><div><small>Console · 1 条</small><br><strong>资源加载失败 · HTTP 403</strong></div><div><p><a href="#step-19">#19 点击「排班」</a><br><small>同地址请求　<a href="#request-12">请求 #12</a> · 403</small></p></div></div><div class="signal"><div><small>JavaScript · 2 条</small><br><strong>TypeError · 读取空值属性</strong><br><code>app.js:185:9</code></div><div><p><a href="#step-25">#25 点击「查看差距分析」</a></p><p><a href="#step-46">#46 点击「查看差距分析」</a></p></div></div></div></div><div role="tabpanel" class="net-pane" id="waterfall" aria-labelledby="sub-waterfall" tabindex="0"><div class="notes"><h3>请求瀑布图</h3><small>横条按每一步的请求时间范围单独缩放，起点为该步骤开始时间。</small><h4><a href="#step-1">#1 打开页面</a></h4><div class="measure" id="request-3"><span class="method">GET</span> <span class="path">/api/overview</span><br>+62 ms　<a href="#step-1">#1 打开页面</a>　<a href="#request-3">请求 #3</a>　200　73 ms　首字节 72 ms　已完成<div class="track"><i style="margin-left:3.841387856257745%;width:4.522924411400248%;background:#147e78"></i></div></div><div class="measure" id="request-4"><span class="method">GET</span> <span class="path">/api/stores</span><br>+62 ms　<a href="#step-1">#1 打开页面</a>　<a href="#request-4">请求 #4</a>　200　73 ms　首字节 72 ms　已完成<div class="track"><i style="margin-left:3.841387856257745%;width:4.522924411400248%;background:#147e78"></i></div></div><div class="measure" id="request-5"><span class="method">GET</span> <span class="path">/api/trend</span><br>+62 ms　<a href="#step-1">#1 打开页面</a>　<a href="#request-5">请求 #5</a>　200　1552 ms　首字节 1551 ms　已完成　慢请求<div class="track"><i style="margin-left:3.841387856257745%;width:96.15861214374226%;background:#b7781b"></i></div></div><div class="measure" id="request-6"><span class="method">GET</span> <span class="path">/api/regions</span><br>+63 ms　<a href="#step-1">#1 打开页面</a>　<a href="#request-6">请求 #6</a>　200　72 ms　首字节 71 ms　已完成<div class="track"><i style="margin-left:3.903345724907063%;width:4.4609665427509295%;background:#147e78"></i></div></div><div class="measure" id="request-7"><span class="method">GET</span> <span class="path">/api/regions</span><br>+63 ms　<a href="#step-1">#1 打开页面</a>　<a href="#request-7">请求 #7</a>　200　143 ms　首字节 143 ms　已完成　疑似重复于<a href="#request-6">请求 #6</a><div class="track"><i style="margin-left:3.903345724907063%;width:8.85997521685254%;background:#147e78"></i></div></div><h4><a href="#step-3">#3 点击「对比上期」</a></h4><div class="measure" id="request-8"><span class="method">GET</span> <span class="path">/api/comparison</span><br>+25 ms　<a href="#step-3">#3 点击「对比上期」</a>　<a href="#request-8">请求 #8</a>　503　106 ms　首字节 102 ms　HTTP 错误<div class="track"><i style="margin-left:19.083969465648856%;width:80.91603053435115%;background:#c84a39"></i></div></div><h4><a href="#step-16">#16 点击「查看巡检记录」</a></h4><div class="measure" id="request-9"><span class="method">GET</span> <span class="path">/api/store/audit</span><br>+18 ms　<a href="#step-16">#16 点击「查看巡检记录」</a>　<a href="#request-9">请求 #9</a>　500　106 ms　首字节 103 ms　HTTP 错误<div class="track"><i style="margin-left:14.516129032258064%;width:85.48387096774194%;background:#c84a39"></i></div></div><h4><a href="#step-17">#17 点击「订单构成」</a></h4><div class="measure" id="request-10"><span class="method">GET</span> <span class="path">/api/store/orders</span><br>+18 ms　<a href="#step-17">#17 点击「订单构成」</a>　<a href="#request-10">请求 #10</a>　200　2256 ms　首字节 2253 ms　已完成　慢请求<div class="track"><i style="margin-left:0.7915567282321899%;width:99.2084432717678%;background:#b7781b"></i></div></div><h4><a href="#step-18">#18 点击「库存」</a></h4><div class="measure" id="request-11"><span class="method">GET</span> <span class="path">/api/store/stock</span><br>+19 ms　<a href="#step-18">#18 点击「库存」</a>　<a href="#request-11">请求 #11</a>　200　86 ms　首字节 83 ms　已完成　疑似业务异常<div class="track"><i style="margin-left:18.095238095238095%;width:81.9047619047619%;background:#147e78"></i></div></div><h4><a href="#step-19">#19 点击「排班」</a></h4><div class="measure" id="request-12"><span class="method">GET</span> <span class="path">/api/store/staff</span><br>+35 ms　<a href="#step-19">#19 点击「排班」</a>　<a href="#request-12">请求 #12</a>　403　114 ms　首字节 103 ms　HTTP 错误<div class="track"><i style="margin-left:23.48993288590604%;width:76.51006711409396%;background:#c84a39"></i></div></div><h4><a href="#step-22">#22 点击「订单构成」</a></h4><div class="measure" id="request-13"><span class="method">GET</span> <span class="path">/api/store/orders</span><br>+17 ms　<a href="#step-22">#22 点击「订单构成」</a>　<a href="#request-13">请求 #13</a>　200　2255 ms　首字节 2252 ms　已完成　慢请求<div class="track"><i style="margin-left:0.7482394366197183%;width:99.25176056338029%;background:#b7781b"></i></div></div><h4><a href="#step-24">#24 点击「目标进度」</a></h4><div class="measure" id="request-14"><span class="method">GET</span> <span class="path">/api/targets</span><br>+24 ms　<a href="#step-24">#24 点击「目标进度」</a>　<a href="#request-14">请求 #14</a>　200　132 ms　首字节 125 ms　业务失败　success=false<div class="track"><i style="margin-left:15.384615384615385%;width:84.61538461538461%;background:#c84a39"></i></div></div><h4><a href="#step-30">#30 点击「对比上期」</a></h4><div class="measure" id="request-15"><span class="method">GET</span> <span class="path">/api/comparison</span><br>+17 ms　<a href="#step-30">#30 点击「对比上期」</a>　<a href="#request-15">请求 #15</a>　503　106 ms　首字节 103 ms　HTTP 错误<div class="track"><i style="margin-left:13.821138211382113%;width:86.17886178861788%;background:#c84a39"></i></div></div><h4><a href="#step-41">#41 点击「查看巡检记录」</a></h4><div class="measure" id="request-16"><span class="method">GET</span> <span class="path">/api/store/audit</span><br>+17 ms　<a href="#step-41">#41 点击「查看巡检记录」</a>　<a href="#request-16">请求 #16</a>　500　109 ms　首字节 106 ms　HTTP 错误<div class="track"><i style="margin-left:13.492063492063492%;width:86.5079365079365%;background:#c84a39"></i></div></div><h4><a href="#step-45">#45 点击「目标进度」</a></h4><div class="measure" id="request-17"><span class="method">GET</span> <span class="path">/api/targets</span><br>+19 ms　<a href="#step-45">#45 点击「目标进度」</a>　<a href="#request-17">请求 #17</a>　200　131 ms　首字节 124 ms　业务失败　success=false<div class="track"><i style="margin-left:12.666666666666666%;width:87.33333333333333%;background:#c84a39"></i></div></div></div></div></section><section role="tabpanel" id="panel-exploration" aria-labelledby="tab-exploration" tabindex="0"><section><h2>页面截图</h2><div class="photos"><button class="shot" type="button" data-step="1" data-action="打开页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-001.png" alt="查看第 1 步截图"><span>第 1 步 · 1366×773</span></button><button class="shot" type="button" data-step="3" data-action="点击「对比上期」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-003.png" alt="查看第 3 步截图"><span>第 3 步 · 1366×773</span></button><button class="shot" type="button" data-step="4" data-action="点击「查看明细 →」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-004.png" alt="查看第 4 步截图"><span>第 4 步 · 1366×773</span></button><button class="shot" type="button" data-step="6" data-action="点击「区域筛选」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-006.png" alt="查看第 6 步截图"><span>第 6 步 · 1366×773</span></button><button class="shot" type="button" data-step="7" data-action="按 Esc 返回" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-007.png" alt="查看第 7 步截图"><span>第 7 步 · 1366×773</span></button><button class="shot" type="button" data-step="8" data-action="点击「门店排行」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-008.png" alt="查看第 8 步截图"><span>第 8 步 · 1366×773</span></button><button class="shot" type="button" data-step="9" data-action="点击「第 2 页」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-009.png" alt="查看第 9 步截图"><span>第 9 步 · 1366×773</span></button><button class="shot" type="button" data-step="10" data-action="点击「第 3 页」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-010.png" alt="查看第 10 步截图"><span>第 10 步 · 1366×773</span></button><button class="shot" type="button" data-step="11" data-action="点击「销售额 ↓」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-011.png" alt="查看第 11 步截图"><span>第 11 步 · 1366×773</span></button><button class="shot" type="button" data-step="12" data-action="点击「第 3 页」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-012.png" alt="查看第 12 步截图"><span>第 12 步 · 1366×773</span></button><button class="shot" type="button" data-step="13" data-action="点击「销售额 ↑」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-013.png" alt="查看第 13 步截图"><span>第 13 步 · 1366×773</span></button><button class="shot" type="button" data-step="14" data-action="点击「上海西岸滨江旗舰店详情」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-014.png" alt="查看第 14 步截图"><span>第 14 步 · 1366×773</span></button><button class="shot" type="button" data-step="16" data-action="点击「查看巡检记录」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-016.png" alt="查看第 16 步截图"><span>第 16 步 · 1366×773</span></button><button class="shot" type="button" data-step="17" data-action="点击「订单构成」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-017.png" alt="查看第 17 步截图"><span>第 17 步 · 1366×773</span></button><button class="shot" type="button" data-step="18" data-action="点击「库存」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-018.png" alt="查看第 18 步截图"><span>第 18 步 · 1366×773</span></button><button class="shot" type="button" data-step="19" data-action="点击「排班」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-019.png" alt="查看第 19 步截图"><span>第 19 步 · 1366×773</span></button><button class="shot" type="button" data-step="20" data-action="点击「关闭详情」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-020.png" alt="查看第 20 步截图"><span>第 20 步 · 1366×773</span></button><button class="shot" type="button" data-step="21" data-action="点击「杭州湖滨银泰店详情」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-021.png" alt="查看第 21 步截图"><span>第 21 步 · 1366×773</span></button><button class="shot" type="button" data-step="22" data-action="点击「订单构成」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-022.png" alt="查看第 22 步截图"><span>第 22 步 · 1366×773</span></button><button class="shot" type="button" data-step="24" data-action="点击「目标进度」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-024.png" alt="查看第 24 步截图"><span>第 24 步 · 1366×773</span></button><button class="shot" type="button" data-step="28" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-028.png" alt="查看第 28 步截图"><span>第 28 步 · 1366×773</span></button><button class="shot" type="button" data-step="31" data-action="切换至 390×844" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-031.png" alt="查看第 31 步截图"><span>第 31 步 · 390×844</span></button><button class="shot" type="button" data-step="34" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-034.png" alt="查看第 34 步截图"><span>第 34 步 · 390×844</span></button><button class="shot" type="button" data-step="37" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-037.png" alt="查看第 37 步截图"><span>第 37 步 · 390×844</span></button><button class="shot" type="button" data-step="40" data-action="切换至 390×844" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-040.png" alt="查看第 40 步截图"><span>第 40 步 · 390×844</span></button><button class="shot" type="button" data-step="47" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-047.png" alt="查看第 47 步截图"><span>第 47 步 · 390×844</span></button></div></section>
+<section><h2>深度探索 · 入口覆盖</h2><p>分母为已发现的控件和区域，含受限项。探索率计入悬停、点击或局部滚动。核验需记录观察结果。</p><details><summary>探索路径与待测分支</summary><p>状态 21 · 最大深度 6 · 待探索入口 0 · 已操作或悬停待核验 0 · 已跳过 31 · 请求受限 0</p><p>#1 → 起点</p><p>#4 → 起点 → 查看明细 →</p><p>#6 → 起点 → 区域筛选</p><p>#8 → 起点 → 门店排行</p><p>#9 → 起点 → 门店排行 → 第 2 页</p><p>#10 → 起点 → 门店排行 → 第 2 页 → 第 3 页</p><p>#11 → 起点 → 门店排行 → 第 2 页 → 第 3 页 → 销售额 ↓</p><p>#12 → 起点 → 门店排行 → 第 2 页 → 第 3 页 → 销售额 ↓ → 第 3 页</p><p>#14 → 起点 → 门店排行 → 上海西岸滨江旗舰店详情</p><p>#16 → 起点 → 门店排行 → 上海西岸滨江旗舰店详情 → 查看巡检记录</p><p>#17 → 起点 → 门店排行 → 上海西岸滨江旗舰店详情 → 查看巡检记录 → 订单构成</p><p>#18 → 起点 → 门店排行 → 上海西岸滨江旗舰店详情 → 查看巡检记录 → 订单构成 → 库存</p><p>#19 → 起点 → 门店排行 → 上海西岸滨江旗舰店详情 → 查看巡检记录 → 订单构成 → 库存 → 排班</p><p>#24 → 起点 → 门店排行 → 目标进度</p><p>#31 → 起点 → 视口调整</p><p>#33 → 起点 → 视口调整 → 查看明细 →</p><p>#36 → 起点 → 视口调整 → 门店排行</p><p>#40 → 起点 → 门店排行 → 上海西岸滨江旗舰店详情 → 视口调整</p><p>#41 → 起点 → 门店排行 → 上海西岸滨江旗舰店详情 → 视口调整 → 查看巡检记录</p><p>#42 → 起点 → 门店排行 → 上海西岸滨江旗舰店详情 → 视口调整 → 查看巡检记录 → 营业概况</p><p>#45 → 起点 → 视口调整 → 门店排行 → 目标进度</p></details><details><summary>主页面　10/17 已探索（59%） · 9 已核验</summary><p>跳过 · region · 经营总览 · 发现 #1 · 容器仅供悬停，本轮按内部可见控件及截图抽检，未逐区悬停。</p><p>跳过 · region · 区域 2 · 发现 #1 · 容器仅供悬停，本轮按内部可见控件及截图抽检，未逐区悬停。</p><p>跳过 · region · 销售趋势 · 发现 #1 · 悬停 #2 · #2 悬停后未出现提示，图表只核对可见点位、横轴与量级。</p><p>跳过 · region · 区域销售占比 · 发现 #1 · 容器仅供悬停，本轮按内部可见控件及截图抽检，未逐区悬停。</p><p>跳过 · region · 门店销售排行 · 发现 #1 · 容器仅供悬停，本轮按内部可见控件及截图抽检，未逐区悬停。</p><p>已核验 · tab · 经营总览 · 发现 #1 · 操作 #29 · 核验 #47 · #29 回到总览，恢复趋势和占比。</p><p>已核验 · tab · 门店排行 · 发现 #1 · 操作 #36 · 核验 #47 · #8 #36 桌面、窄屏均进入门店排行，窄屏表格有局部滚动条。</p><p>已核验 · tab · 目标进度 · 发现 #1 · 操作 #45 · 核验 #47 · #24 #45 目标服务两次业务失败，均提示加载成功。</p><p>已核验 · button · 关闭详情 · 发现 #4 · 操作 #23 · 核验 #47 · #5 #20 #23 关闭后抽屉消失，返回原视图。</p><p>跳过 · region · 门店排行 · 发现 #8 · 容器仅供悬停，本轮按内部可见控件及截图抽检，未逐区悬停。</p><p>已核验 · tab · 营业概况 · 发现 #14 · 操作 #42 · 核验 #47 · #42–43 从巡检结果返回营业概况，销售额与订单数恢复。</p><p>已核验 · tab · 订单构成 · 发现 #14 · 操作 #22 · 核验 #47 · #17 #22 两店分项合计均 2395，超过各自概况总量，请核对口径。</p><p>已核验 · tab · 库存 · 发现 #14 · 操作 #18 · 核验 #47 · #18 库存显示充足，但业务码被标为疑似异常。</p><p>已核验 · tab · 排班 · 发现 #14 · 操作 #19 · 核验 #47 · #19 排班 403，仅展示暂无排班。</p><p>已核验 · button · 查看巡检记录 · 发现 #14 · 操作 #41 · 核验 #47 · #16 #41 桌面与窄屏均出现 500 和全部合格的冲突。</p><p>跳过 · region · 目标进度 · 发现 #24 · 容器仅供悬停，本轮按内部可见控件及截图抽检，未逐区悬停。</p><p>跳过 · region · 月度目标进度 · 发现 #24 · 容器仅供悬停，本轮按内部可见控件及截图抽检，未逐区悬停。</p></details><details><summary>经营总览　1/7 已探索（14%） · 1 已核验</summary><p>跳过 · button · 近 7 天 · 发现 #1 · 深度模式只读，保持默认近 7 天，未选择其他周期或区域。</p><p>跳过 · button · 近 30 天 · 发现 #1 · 深度模式只读，保持默认近 7 天，未选择其他周期或区域。</p><p>已核验 · button · 区域筛选 · 发现 #1 · 操作 #6 · 核验 #47 · #6 菜单显示华东、华南、华北、全部区域，#7 Esc 收起。未切值。</p><p>跳过 · menuitem · 华东 · 发现 #6 · 深度模式只读，保持默认近 7 天，未选择其他周期或区域。</p><p>跳过 · menuitem · 华南 · 发现 #6 · 深度模式只读，保持默认近 7 天，未选择其他周期或区域。</p><p>跳过 · menuitem · 华北 · 发现 #6 · 深度模式只读，保持默认近 7 天，未选择其他周期或区域。</p><p>跳过 · menuitem · 全部区域 · 发现 #6 · 深度模式只读，保持默认近 7 天，未选择其他周期或区域。</p></details><details><summary>销售趋势　1/1 已探索（100%） · 1 已核验</summary><p>已核验 · button · 对比上期 · 发现 #1 · 操作 #30 · 核验 #47 · #3 #30 两次 503 都报已更新。</p></details><details><summary>区域销售占比　1/1 已探索（100%） · 1 已核验</summary><p>已核验 · button · 查看明细 → · 发现 #1 · 操作 #33 · 核验 #47 · #4 区域合计与总额一致。#33–35 窄屏无法看到关闭按钮，Esc 可退出。</p></details><details><summary>门店销售排行　6/17 已探索（35%） · 6 已核验</summary><p>已核验 · button · 销售额 ↓ · 发现 #1 · 操作 #11 · 核验 #47 · #11 升序第一页金额高于 #12 末页。</p><p>已核验 · button · 上海西岸滨江旗舰店详情 · 发现 #8 · 操作 #39 · 核验 #47 · #14 #39–40 上海店重复打开，地址裁切，窄屏关闭入口越界。</p><p>已核验 · button · 杭州湖滨银泰店详情 · 发现 #8 · 操作 #21 · 核验 #47 · #21 杭州店显示 1206 笔订单，详细地址被截断。</p><p>跳过 · button · 深圳湾万象城店详情 · 发现 #8 · 同一门店抽屉模板按上海、杭州两店抽样，未逐店打开。</p><p>跳过 · button · 北京朝阳大悦城店详情 · 发现 #8 · 同一门店抽屉模板按上海、杭州两店抽样，未逐店打开。</p><p>跳过 · button · 第 1 页 · 发现 #8 · #8 已展示默认第一页，#13 通过恢复降序返回，未另点当前页。</p><p>已核验 · button · 第 2 页 · 发现 #8 · 操作 #9 · 核验 #47 · #8–9 北京朝阳大悦城店跨页重复。</p><p>已核验 · button · 第 3 页 · 发现 #8 · 操作 #12 · 核验 #47 · #10 降序最小值 39900，#12 升序末页却均低于第一页首行。</p><p>跳过 · button · 广州天河城店详情 · 发现 #9 · 同一门店抽屉模板按上海、杭州两店抽样，未逐店打开。</p><p>跳过 · button · 南京新街口店详情 · 发现 #9 · 同一门店抽屉模板按上海、杭州两店抽样，未逐店打开。</p><p>跳过 · button · 北京三里屯店详情 · 发现 #9 · 同一门店抽屉模板按上海、杭州两店抽样，未逐店打开。</p><p>跳过 · button · 天津滨江道店详情 · 发现 #10 · 同一门店抽屉模板按上海、杭州两店抽样，未逐店打开。</p><p>跳过 · button · 苏州工业园区店详情 · 发现 #10 · 同一门店抽屉模板按上海、杭州两店抽样，未逐店打开。</p><p>跳过 · button · 佛山岭南天地店详情 · 发现 #10 · 同一门店抽屉模板按上海、杭州两店抽样，未逐店打开。</p><p>跳过 · button · 青岛市南店详情 · 发现 #10 · 同一门店抽屉模板按上海、杭州两店抽样，未逐店打开。</p><p>已核验 · button · 销售额 ↑ · 发现 #11 · 操作 #13 · 核验 #47 · #13 恢复降序和第一页，首店销售额 186960 元。</p><p>跳过 · button · 厦门白城店详情 · 发现 #12 · 同一门店抽屉模板按上海、杭州两店抽样，未逐店打开。</p></details><details><summary>门店排行　0/3 已探索（0%） · 0 已核验</summary><p>跳过 · button · 近 7 天 · 发现 #8 · 深度模式只读，保持默认近 7 天，未选择其他周期或区域。</p><p>跳过 · button · 近 30 天 · 发现 #8 · 深度模式只读，保持默认近 7 天，未选择其他周期或区域。</p><p>跳过 · button · 区域筛选 · 发现 #8 · #6 在总览检查同名菜单，其他视图未单独展开。</p></details><details><summary>目标进度　0/3 已探索（0%） · 0 已核验</summary><p>跳过 · button · 近 7 天 · 发现 #24 · 深度模式只读，保持默认近 7 天，未选择其他周期或区域。</p><p>跳过 · button · 近 30 天 · 发现 #24 · 深度模式只读，保持默认近 7 天，未选择其他周期或区域。</p><p>跳过 · button · 区域筛选 · 发现 #24 · #6 在总览检查同名菜单，其他视图未单独展开。</p></details><details><summary>月度目标进度　2/2 已探索（100%） · 2 已核验</summary><p>已核验 · button · 指标说明 · 发现 #24 · 操作 #26 · 核验 #47 · #26–28 指标说明挡住自身按钮，Esc 无效。#47 重进仍在。</p><p>已核验 · button · 查看差距分析 · 发现 #24 · 操作 #46 · 核验 #47 · #25 #46 点击后均记录 TypeError，没打开分析。</p></details></section>
+<section id="evidence"><h2>验收记录</h2><div class="notes"><p>深度模式自首次交互起拦截未获放行的非 GET、HEAD、OPTIONS 请求。被拦截的查询可能影响页面显示。</p><p>本轮以浏览器运行证据为准。使用隔离 Chrome 正常网络从首次打开采集，覆盖 1366×773 桌面和 390×844 窄视口。此前参与过该测试站设计，因此结果不能作为独立盲测检出率。共登记 15 项，含 2 个达到 1 秒诊断阈值的慢接口，非线上 SLA 判断。</p><p>第 1 步两次 GET /api/regions 同时发出，均返回 200，分别耗时 72 和 143 ms。同路径重叠请求为重复候选，需核对是否有独立用途。第 18 步 /api/store/stock HTTP 200，业务码疑似异常，页面提示库存充足，缺少业务码契约，不能确认库存结论。第 19 步排班还有疑似无效参数，需对照调用契约。</p><p>正常对照包括第 4 步区域明细加总 1,283,640 元，与总额一致。第 5、20、23 步桌面关闭抽屉可回到原界面。第 35、44 步窄视口可按 Esc 返回。第 37 步表格局部滚动条不计作整页越界。第 42 步工具给出 UNEXPECTED，第 43 步复查已返回营业概况。</p><p>深度模式只读，仅展开区域菜单并用 Esc 收起，未切换区域或日期，不评价筛选生效与重置。门店详情抽样两家，未逐店遍历。每步串行等待界面稳定，未验证在途快速切换、离线或弱网。窄屏是浏览器缩放视口，未覆盖真机触控。未修改站点或数据。</p><small>只覆盖已探索的视口与页面。概览按信号去重，操作记录保留重复请求与异常。CSS 列出浏览器匹配的规则，接口与反馈按时间关联，均需复核。</small></div>
+<details><summary>原始信号 · 21 条</summary><aside>第 1 步 · 打开页面<p>慢请求 · GET /api/trend · 1552 ms</p><p>疑似重复请求 · GET /api/regions ×2</p></aside><aside>第 3 步 · 点击「对比上期」<p>Console · 资源加载失败 · HTTP 503</p><p>HTTP · GET /api/comparison 503</p><p>疑似反馈冲突 · 接口失败，同时出现成功提示</p></aside><aside>第 14 步 · 点击「上海西岸滨江旗舰店详情」<p>文字疑似截断 · 详细地址 徐汇区龙腾大道 1128 号西岸艺术中心一层北区 B-12 铺</p></aside><aside>第 16 步 · 点击「查看巡检记录」<p>Console · 资源加载失败 · HTTP 500</p><p>HTTP · GET /api/store/audit 500</p><p>待核查 · 接口失败，未检测到可见的错误提示</p></aside><aside>第 17 步 · 点击「订单构成」<p>慢请求 · GET /api/store/orders · 2256 ms</p></aside><aside>第 18 步 · 点击「库存」<p>疑似业务异常 · GET /api/store/stock · 请核对 code 契约</p></aside><aside>第 19 步 · 点击「排班」<p>Console · 资源加载失败 · HTTP 403</p><p>HTTP · GET /api/store/staff 403</p><p>参数疑似无效 · GET /api/store/staff</p></aside><aside>第 21 步 · 点击「杭州湖滨银泰店详情」<p>文字疑似截断 · 详细地址 杭州湖滨银泰店 · 商业中心 2 层</p></aside><aside>第 22 步 · 点击「订单构成」<p>慢请求 · GET /api/store/orders · 2255 ms</p></aside><aside>第 24 步 · 点击「目标进度」<p>业务失败 · GET /api/targets 200 · success=false</p></aside><aside>第 25 步 · 点击「查看差距分析」<p>JavaScript · TypeError · 读取空值属性 · app.js:185:9</p></aside><aside>第 26 步 · 点击「指标说明」<p>控件中心被遮挡 · 指标说明</p></aside><aside>第 31 步 · 切换至 390×844<p>页面横向溢出 130px</p></aside><aside>第 33 步 · 点击「查看明细 →」<p>弹窗超出视口 · 经营详情</p></aside></details>
+<details><summary>完整操作记录 · 47 步</summary><div class="entry" id="step-1"><small>#1　13:38:44　1366×773</small><p>打开页面</p><div class="jump"><a href="#request-3">请求 #3 ↗</a><a href="#request-4">请求 #4 ↗</a><a href="#request-5">请求 #5 ↗</a><a href="#request-6">请求 #6 ↗</a><a href="#request-7">请求 #7 ↗</a></div><aside><p>慢请求 · GET /api/trend · 1552 ms</p><p>疑似重复请求 · GET /api/regions ×2</p><p>请求 #3 GET /api/overview 200 · 73 ms</p><p>请求 #4 GET /api/stores 200 · 73 ms</p><p>请求 #5 GET /api/trend 200 · 1552 ms</p><p>请求 #6 GET /api/regions 200 · 72 ms</p><p>请求 #7 GET /api/regions 200 · 143 ms</p><p>页面反馈 · 0 20 40 60 80 06/22 06/23 06/24 06/25 06/26 06/27 06/28</p></aside><button class="shot" type="button" data-step="1" data-action="打开页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-001.png" alt="查看第 1 步截图"><span>第 1 步 · 1366×773</span></button></div><div class="entry" id="step-2"><small>#2　13:39:00　1366×773</small><p>悬停「销售趋势」</p><aside><p>NO_CHANGE · 检查悬停提示或新入口 · 未观察到变化</p><p>画面与第 1 步相同，复用该截图</p></aside><small>画面相同，复用第 1 步截图</small></div><div class="entry" id="step-3"><small>#3　13:39:07　1366×773</small><p>点击「对比上期」</p><div class="jump"><a href="#request-8">请求 #8 ↗</a></div><aside><p>UNCERTAIN · 检查界面响应 · 文字变化</p><p>Console · 资源加载失败 · HTTP 503</p><p>HTTP · GET /api/comparison 503</p><p>疑似反馈冲突 · 接口失败，同时出现成功提示</p><p>请求 #8 GET /api/comparison 503 · 106 ms</p><p>页面反馈 · 对比数据已更新</p></aside><button class="shot" type="button" data-step="3" data-action="点击「对比上期」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-003.png" alt="查看第 3 步截图"><span>第 3 步 · 1366×773</span></button></div><div class="entry" id="step-4"><small>#4　13:39:14　1366×773</small><p>点击「查看明细 →」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 1，文字变化，弹窗数量变化</p><p>页面反馈 · 各区域销售明细 × 华东区域 ¥ 528,260 华南区域 ¥ 410,480 华北区域 ¥ 344,900</p></aside><button class="shot" type="button" data-step="4" data-action="点击「查看明细 →」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-004.png" alt="查看第 4 步截图"><span>第 4 步 · 1366×773</span></button></div><div class="entry" id="step-5"><small>#5　13:39:20　1366×773</small><p>点击「关闭详情」</p><aside><p>SUCCESS · 检查界面响应 · 移除入口 1，文字变化，弹窗数量变化</p><p>画面与第 1 步相同，复用该截图</p></aside><small>画面相同，复用第 1 步截图</small></div><div class="entry" id="step-6"><small>#6　13:39:26　1366×773</small><p>点击「区域筛选」</p><aside><p>SUCCESS · 展开入口 · 新增入口 4，文字变化，控件状态变化</p></aside><button class="shot" type="button" data-step="6" data-action="点击「区域筛选」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-006.png" alt="查看第 6 步截图"><span>第 6 步 · 1366×773</span></button></div><div class="entry" id="step-7"><small>#7　13:39:32　1366×773</small><p>按 Esc 返回</p><aside><p>SUCCESS · 退出当前层 · 移除入口 4，文字变化</p></aside><button class="shot" type="button" data-step="7" data-action="按 Esc 返回" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-007.png" alt="查看第 7 步截图"><span>第 7 步 · 1366×773</span></button></div><div class="entry" id="step-8"><small>#8　13:39:38　1366×773</small><p>点击「门店排行」</p><aside><p>SUCCESS · 激活目标页签并更新内容 · 已选中，新增入口 11，移除入口 9，文字变化，控件状态变化</p></aside><button class="shot" type="button" data-step="8" data-action="点击「门店排行」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-008.png" alt="查看第 8 步截图"><span>第 8 步 · 1366×773</span></button></div><div class="entry" id="step-9"><small>#9　13:39:47　1366×773</small><p>点击「第 2 页」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 3，移除入口 3，文字变化</p></aside><button class="shot" type="button" data-step="9" data-action="点击「第 2 页」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-009.png" alt="查看第 9 步截图"><span>第 9 步 · 1366×773</span></button></div><div class="entry" id="step-10"><small>#10　13:39:53　1366×773</small><p>点击「第 3 页」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 4，移除入口 4，文字变化</p></aside><button class="shot" type="button" data-step="10" data-action="点击「第 3 页」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-010.png" alt="查看第 10 步截图"><span>第 10 步 · 1366×773</span></button></div><div class="entry" id="step-11"><small>#11　13:39:59　1366×773</small><p>点击「销售额 ↓」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 5，移除入口 5，文字变化</p></aside><button class="shot" type="button" data-step="11" data-action="点击「销售额 ↓」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-011.png" alt="查看第 11 步截图"><span>第 11 步 · 1366×773</span></button></div><div class="entry" id="step-12"><small>#12　13:40:07　1366×773</small><p>点击「第 3 页」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 4，移除入口 4，文字变化</p></aside><button class="shot" type="button" data-step="12" data-action="点击「第 3 页」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-012.png" alt="查看第 12 步截图"><span>第 12 步 · 1366×773</span></button></div><div class="entry" id="step-13"><small>#13　13:40:13　1366×773</small><p>点击「销售额 ↑」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 5，移除入口 5，文字变化</p></aside><button class="shot" type="button" data-step="13" data-action="点击「销售额 ↑」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-013.png" alt="查看第 13 步截图"><span>第 13 步 · 1366×773</span></button></div><div class="entry" id="step-14"><small>#14　13:40:20　1366×773</small><p>点击「上海西岸滨江旗舰店详情」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 6，文字变化，弹窗数量变化</p><p>文字疑似截断 · 详细地址 徐汇区龙腾大道 1128 号西岸艺术中心一层北区 B-12 铺</p><p>CSS · 文字裁切 · span 180×21 width=180px max-width=none overflow=hidden white-space=nowrap position=static z-index=auto 内容宽 419px · 匹配 style.css:388 .address { overflow:hidden; width:180px; white-space:nowrap }</p></aside><button class="shot" type="button" data-step="14" data-action="点击「上海西岸滨江旗舰店详情」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-014.png" alt="查看第 14 步截图"><span>第 14 步 · 1366×773</span></button></div><div class="entry" id="step-15"><small>#15　13:40:27　1366×773</small><p>复查页面</p><aside><p>画面与第 14 步相同，复用该截图</p><p>CSS · 文字裁切 · span 180×21 width=180px max-width=none overflow=hidden white-space=nowrap position=static z-index=auto 内容宽 419px · 匹配 style.css:388 .address { overflow:hidden; width:180px; white-space:nowrap }</p></aside><small>画面相同，复用第 14 步截图</small></div><div class="entry" id="step-16"><small>#16　13:40:34　1366×773</small><p>点击「查看巡检记录」</p><div class="jump"><a href="#request-9">请求 #9 ↗</a></div><aside><p>SUCCESS · 检查界面响应 · 移除入口 1，文字变化</p><p>Console · 资源加载失败 · HTTP 500</p><p>HTTP · GET /api/store/audit 500</p><p>待核查 · 接口失败，未检测到可见的错误提示</p><p>请求 #9 GET /api/store/audit 500 · 106 ms</p><p>页面反馈 · 上海西岸滨江旗舰店 × 门店编号 CC1068 详细地址 徐汇区龙腾大道 1128 号西岸艺术中心一层北区 B-12 铺 营业概况 订单构成 库存 排班 本月全部巡检合格</p><p>CSS · 文字裁切 · span 180×21 width=180px max-width=none overflow=hidden white-space=nowrap position=static z-index=auto 内容宽 419px · 匹配 style.css:388 .address { overflow:hidden; width:180px; white-space:nowrap }</p></aside><button class="shot" type="button" data-step="16" data-action="点击「查看巡检记录」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-016.png" alt="查看第 16 步截图"><span>第 16 步 · 1366×773</span></button></div><div class="entry" id="step-17"><small>#17　13:40:43　1366×773</small><p>点击「订单构成」</p><div class="jump"><a href="#request-10">请求 #10 ↗</a></div><aside><p>SUCCESS · 激活目标页签并更新内容 · 已选中，文字变化，控件状态变化</p><p>慢请求 · GET /api/store/orders · 2256 ms</p><p>请求 #10 GET /api/store/orders 200 · 2256 ms</p><p>CSS · 文字裁切 · span 180×21 width=180px max-width=none overflow=hidden white-space=nowrap position=static z-index=auto 内容宽 419px · 匹配 style.css:388 .address { overflow:hidden; width:180px; white-space:nowrap }</p></aside><button class="shot" type="button" data-step="17" data-action="点击「订单构成」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-017.png" alt="查看第 17 步截图"><span>第 17 步 · 1366×773</span></button></div><div class="entry" id="step-18"><small>#18　13:40:50　1366×773</small><p>点击「库存」</p><div class="jump"><a href="#request-11">请求 #11 ↗</a></div><aside><p>SUCCESS · 激活目标页签并更新内容 · 已选中，文字变化，控件状态变化</p><p>疑似业务异常 · GET /api/store/stock · 请核对 code 契约</p><p>请求 #11 GET /api/store/stock 200 · 86 ms</p><p>页面反馈 · 上海西岸滨江旗舰店 × 门店编号 CC1068 详细地址 徐汇区龙腾大道 1128 号西岸艺术中心一层北区 B-12 铺 营业概况 订单构成 库存 排班 库存充足，无需补货</p><p>CSS · 文字裁切 · span 180×21 width=180px max-width=none overflow=hidden white-space=nowrap position=static z-index=auto 内容宽 419px · 匹配 style.css:388 .address { overflow:hidden; width:180px; white-space:nowrap }</p></aside><button class="shot" type="button" data-step="18" data-action="点击「库存」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-018.png" alt="查看第 18 步截图"><span>第 18 步 · 1366×773</span></button></div><div class="entry" id="step-19"><small>#19　13:40:56　1366×773</small><p>点击「排班」</p><div class="jump"><a href="#request-12">请求 #12 ↗</a></div><aside><p>SUCCESS · 激活目标页签并更新内容 · 已选中，文字变化，控件状态变化</p><p>Console · 资源加载失败 · HTTP 403</p><p>HTTP · GET /api/store/staff 403</p><p>参数疑似无效 · GET /api/store/staff</p><p>待核查 · 接口失败，未检测到可见的错误提示</p><p>请求 #12 GET /api/store/staff 403 · 114 ms</p><p>页面反馈 · 上海西岸滨江旗舰店 × 门店编号 CC1068 详细地址 徐汇区龙腾大道 1128 号西岸艺术中心一层北区 B-12 铺 营业概况 订单构成 库存 排班 暂无排班</p><p>CSS · 文字裁切 · span 180×21 width=180px max-width=none overflow=hidden white-space=nowrap position=static z-index=auto 内容宽 419px · 匹配 style.css:388 .address { overflow:hidden; width:180px; white-space:nowrap }</p></aside><button class="shot" type="button" data-step="19" data-action="点击「排班」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-019.png" alt="查看第 19 步截图"><span>第 19 步 · 1366×773</span></button></div><div class="entry" id="step-20"><small>#20　13:41:08　1366×773</small><p>点击「关闭详情」</p><aside><p>SUCCESS · 检查界面响应 · 移除入口 5，文字变化，弹窗数量变化</p></aside><button class="shot" type="button" data-step="20" data-action="点击「关闭详情」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-020.png" alt="查看第 20 步截图"><span>第 20 步 · 1366×773</span></button></div><div class="entry" id="step-21"><small>#21　13:41:15　1366×773</small><p>点击「杭州湖滨银泰店详情」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 6，文字变化，弹窗数量变化</p><p>文字疑似截断 · 详细地址 杭州湖滨银泰店 · 商业中心 2 层</p><p>页面反馈 · 杭州湖滨银泰店 × 门店编号 CC1069 详细地址 杭州湖滨银泰店 · 商业中心 2 层 营业概况 订单构成 库存 排班 当前销售额 ¥ 159,600 订单量 1,206 笔 查看巡检记录</p><p>CSS · 文字裁切 · span 180×21 width=180px max-width=none overflow=hidden white-space=nowrap position=static z-index=auto 内容宽 266px · 匹配 style.css:388 .address { overflow:hidden; width:180px; white-space:nowrap }</p></aside><button class="shot" type="button" data-step="21" data-action="点击「杭州湖滨银泰店详情」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-021.png" alt="查看第 21 步截图"><span>第 21 步 · 1366×773</span></button></div><div class="entry" id="step-22"><small>#22　13:41:24　1366×773</small><p>点击「订单构成」</p><div class="jump"><a href="#request-13">请求 #13 ↗</a></div><aside><p>SUCCESS · 激活目标页签并更新内容 · 已选中，移除入口 1，文字变化，控件状态变化</p><p>慢请求 · GET /api/store/orders · 2255 ms</p><p>请求 #13 GET /api/store/orders 200 · 2255 ms</p><p>页面反馈 · 杭州湖滨银泰店 × 门店编号 CC1069 详细地址 杭州湖滨银泰店 · 商业中心 2 层 营业概况 订单构成 库存 排班 线上商城 986 笔 门店自提 352 笔 到店零售 1057 笔</p><p>CSS · 文字裁切 · span 180×21 width=180px max-width=none overflow=hidden white-space=nowrap position=static z-index=auto 内容宽 266px · 匹配 style.css:388 .address { overflow:hidden; width:180px; white-space:nowrap }</p></aside><button class="shot" type="button" data-step="22" data-action="点击「订单构成」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-022.png" alt="查看第 22 步截图"><span>第 22 步 · 1366×773</span></button></div><div class="entry" id="step-23"><small>#23　13:41:34　1366×773</small><p>点击「关闭详情」</p><aside><p>SUCCESS · 检查界面响应 · 移除入口 5，文字变化，弹窗数量变化</p><p>画面与第 20 步相同，复用该截图</p></aside><small>画面相同，复用第 20 步截图</small></div><div class="entry" id="step-24"><small>#24　13:41:40　1366×773</small><p>点击「目标进度」</p><div class="jump"><a href="#request-14">请求 #14 ↗</a></div><aside><p>SUCCESS · 激活目标页签并更新内容 · 已选中，新增入口 7，移除入口 13，文字变化，控件状态变化</p><p>业务失败 · GET /api/targets 200 · success=false</p><p>疑似反馈冲突 · 接口失败，同时出现成功提示</p><p>请求 #14 GET /api/targets 200 · 132 ms</p><p>页面反馈 · 目标数据加载成功</p></aside><button class="shot" type="button" data-step="24" data-action="点击「目标进度」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-024.png" alt="查看第 24 步截图"><span>第 24 步 · 1366×773</span></button></div><div class="entry" id="step-25"><small>#25　13:41:46　1366×773</small><p>点击「查看差距分析」</p><aside><p>UNCERTAIN · 检查界面响应 · 文字变化</p><p>JavaScript · TypeError · 读取空值属性 · app.js:185:9</p></aside></div><div class="entry" id="step-26"><small>#26　13:41:52　1366×773</small><p>点击「指标说明」</p><aside><p>UNCERTAIN · 检查界面响应 · 文字变化</p><p>控件中心被遮挡 · 指标说明</p><p>CSS · 遮挡目标 · button 80×36 width=80px max-width=none overflow=visible white-space=nowrap position=static z-index=auto · 匹配 style.css:76 button { white-space:nowrap }</p><p>CSS · 遮挡层 · div 250×82 width=250px max-width=none overflow=visible white-space=normal position=absolute z-index=auto · 匹配 style.css:446 #goalText { position:absolute; right:0; width:250px }</p></aside></div><div class="entry" id="step-27"><small>#27　13:41:58　1366×773</small><p>按 Esc 返回</p><aside><p>NO_CHANGE · 退出当前层 · 未观察到变化</p><p>CSS · 遮挡目标 · button 80×36 width=80px max-width=none overflow=visible white-space=nowrap position=static z-index=auto · 匹配 style.css:76 button { white-space:nowrap }</p><p>CSS · 遮挡层 · div 250×82 width=250px max-width=none overflow=visible white-space=normal position=absolute z-index=auto · 匹配 style.css:446 #goalText { position:absolute; right:0; width:250px }</p></aside></div><div class="entry" id="step-28"><small>#28　13:42:04　1366×773</small><p>复查页面</p><aside><p>CSS · 遮挡目标 · button 80×36 width=80px max-width=none overflow=visible white-space=nowrap position=static z-index=auto · 匹配 style.css:76 button { white-space:nowrap }</p><p>CSS · 遮挡层 · div 250×82 width=250px max-width=none overflow=visible white-space=normal position=absolute z-index=auto · 匹配 style.css:446 #goalText { position:absolute; right:0; width:250px }</p></aside><button class="shot" type="button" data-step="28" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-028.png" alt="查看第 28 步截图"><span>第 28 步 · 1366×773</span></button></div><div class="entry" id="step-29"><small>#29　13:42:10　1366×773</small><p>点击「经营总览」</p><aside><p>SUCCESS · 激活目标页签并更新内容 · 已选中，新增入口 11，移除入口 7，文字变化，控件状态变化</p><p>页面反馈 · 0 20 40 60 80 06/22 06/23 06/24 06/25 06/26 06/27 06/28</p></aside></div><div class="entry" id="step-30"><small>#30　13:42:16　1366×773</small><p>点击「对比上期」</p><div class="jump"><a href="#request-15">请求 #15 ↗</a></div><aside><p>UNCERTAIN · 检查界面响应 · 文字变化</p><p>Console · 资源加载失败 · HTTP 503</p><p>HTTP · GET /api/comparison 503</p><p>疑似反馈冲突 · 接口失败，同时出现成功提示</p><p>请求 #15 GET /api/comparison 503 · 106 ms</p><p>页面反馈 · 对比数据已更新</p></aside></div><div class="entry" id="step-31"><small>#31　13:42:23　390×844</small><p>切换至 390×844</p><aside><p>SUCCESS · 视口变化 · 390×844</p><p>页面横向溢出 130px</p></aside><button class="shot" type="button" data-step="31" data-action="切换至 390×844" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-031.png" alt="查看第 31 步截图"><span>第 31 步 · 390×844</span></button></div><div class="entry" id="step-32"><small>#32　13:42:29　390×844</small><p>复查页面</p><aside><p>画面与第 31 步相同，复用该截图</p></aside><small>画面相同，复用第 31 步截图</small></div><div class="entry" id="step-33"><small>#33　13:42:35　390×844</small><p>点击「查看明细 →」</p><aside><p>SUCCESS · 检查界面响应 · 文字变化，弹窗数量变化</p><p>弹窗超出视口 · 经营详情</p><p>页面反馈 · 各区域销售明细 × 华东区域 ¥ 528,260 华南区域 ¥ 410,480 华北区域 ¥ 344,900</p><p>CSS · 弹窗越界 · dialog 450×829 width=450px max-width=none overflow=auto white-space=normal position=fixed z-index=auto 右侧越界 60px · 匹配 style.css:547 dialog { width:450px } / style.css:360 dialog { width:464px; max-width:none }</p></aside></div><div class="entry" id="step-34"><small>#34　13:42:41　390×844</small><p>复查页面</p><aside><p>CSS · 弹窗越界 · dialog 450×829 width=450px max-width=none overflow=auto white-space=normal position=fixed z-index=auto 右侧越界 60px · 匹配 style.css:547 dialog { width:450px } / style.css:360 dialog { width:464px; max-width:none }</p></aside><button class="shot" type="button" data-step="34" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-034.png" alt="查看第 34 步截图"><span>第 34 步 · 390×844</span></button></div><div class="entry" id="step-35"><small>#35　13:42:47　390×844</small><p>按 Esc 返回</p><aside><p>SUCCESS · 退出当前层 · 文字变化，弹窗数量变化</p></aside></div><div class="entry" id="step-36"><small>#36　13:42:53　390×844</small><p>点击「门店排行」</p><aside><p>SUCCESS · 激活目标页签并更新内容 · 已选中，新增入口 9，移除入口 9，文字变化，控件状态变化</p></aside></div><div class="entry" id="step-37"><small>#37　13:43:01　390×844</small><p>复查页面</p><button class="shot" type="button" data-step="37" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-037.png" alt="查看第 37 步截图"><span>第 37 步 · 390×844</span></button></div><div class="entry" id="step-38"><small>#38　13:43:13　1366×773</small><p>切换至 1366×773</p><aside><p>SUCCESS · 视口变化 · 1366×773</p><p>画面与第 20 步相同，复用该截图</p></aside><small>画面相同，复用第 20 步截图</small></div><div class="entry" id="step-39"><small>#39　13:43:19　1366×773</small><p>点击「上海西岸滨江旗舰店详情」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 6，文字变化，弹窗数量变化</p><p>CSS · 文字裁切 · span 180×21 width=180px max-width=none overflow=hidden white-space=nowrap position=static z-index=auto 内容宽 419px · 匹配 style.css:388 .address { overflow:hidden; width:180px; white-space:nowrap }</p></aside></div><div class="entry" id="step-40"><small>#40　13:43:26　390×844</small><p>切换至 390×844</p><aside><p>SUCCESS · 视口变化 · 390×844</p><p>CSS · 弹窗越界 · dialog 450×844 width=450px max-width=none overflow=auto white-space=normal position=fixed z-index=auto 右侧越界 60px · 匹配 style.css:547 dialog { width:450px } / style.css:360 dialog { width:464px; max-width:none }</p><p>CSS · 文字裁切 · span 180×21 width=180px max-width=none overflow=hidden white-space=nowrap position=static z-index=auto 内容宽 419px · 匹配 style.css:388 .address { overflow:hidden; width:180px; white-space:nowrap }</p></aside><button class="shot" type="button" data-step="40" data-action="切换至 390×844" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-040.png" alt="查看第 40 步截图"><span>第 40 步 · 390×844</span></button></div><div class="entry" id="step-41"><small>#41　13:43:32　390×844</small><p>点击「查看巡检记录」</p><div class="jump"><a href="#request-16">请求 #16 ↗</a></div><aside><p>SUCCESS · 检查界面响应 · 移除入口 1，文字变化</p><p>Console · 资源加载失败 · HTTP 500</p><p>HTTP · GET /api/store/audit 500</p><p>待核查 · 接口失败，未检测到可见的错误提示</p><p>请求 #16 GET /api/store/audit 500 · 109 ms</p><p>页面反馈 · 上海西岸滨江旗舰店 × 门店编号 CC1068 详细地址 徐汇区龙腾大道 1128 号西岸艺术中心一层北区 B-12 铺 营业概况 订单构成 库存 排班 本月全部巡检合格</p><p>CSS · 弹窗越界 · dialog 450×844 width=450px max-width=none overflow=auto white-space=normal position=fixed z-index=auto 右侧越界 60px · 匹配 style.css:547 dialog { width:450px } / style.css:360 dialog { width:464px; max-width:none }</p><p>CSS · 文字裁切 · span 180×21 width=180px max-width=none overflow=hidden white-space=nowrap position=static z-index=auto 内容宽 419px · 匹配 style.css:388 .address { overflow:hidden; width:180px; white-space:nowrap }</p></aside></div><div class="entry" id="step-42"><small>#42　13:43:39　390×844</small><p>点击「营业概况」</p><aside><p>UNEXPECTED · 激活目标页签 · 新增入口 1，文字变化</p><p>CSS · 弹窗越界 · dialog 450×844 width=450px max-width=none overflow=auto white-space=normal position=fixed z-index=auto 右侧越界 60px · 匹配 style.css:547 dialog { width:450px } / style.css:360 dialog { width:464px; max-width:none }</p><p>CSS · 文字裁切 · span 180×21 width=180px max-width=none overflow=hidden white-space=nowrap position=static z-index=auto 内容宽 419px · 匹配 style.css:388 .address { overflow:hidden; width:180px; white-space:nowrap }</p></aside></div><div class="entry" id="step-43"><small>#43　13:43:45　390×844</small><p>复查页面</p><aside><p>画面与第 40 步相同，复用该截图</p><p>CSS · 弹窗越界 · dialog 450×844 width=450px max-width=none overflow=auto white-space=normal position=fixed z-index=auto 右侧越界 60px · 匹配 style.css:547 dialog { width:450px } / style.css:360 dialog { width:464px; max-width:none }</p><p>CSS · 文字裁切 · span 180×21 width=180px max-width=none overflow=hidden white-space=nowrap position=static z-index=auto 内容宽 419px · 匹配 style.css:388 .address { overflow:hidden; width:180px; white-space:nowrap }</p></aside><small>画面相同，复用第 40 步截图</small></div><div class="entry" id="step-44"><small>#44　13:43:51　390×844</small><p>按 Esc 返回</p><aside><p>SUCCESS · 退出当前层 · 移除入口 5，文字变化，弹窗数量变化</p></aside></div><div class="entry" id="step-45"><small>#45　13:43:57　390×844</small><p>点击「目标进度」</p><div class="jump"><a href="#request-17">请求 #17 ↗</a></div><aside><p>SUCCESS · 激活目标页签并更新内容 · 已选中，新增入口 7，移除入口 9，文字变化，控件状态变化</p><p>业务失败 · GET /api/targets 200 · success=false</p><p>疑似反馈冲突 · 接口失败，同时出现成功提示</p><p>请求 #17 GET /api/targets 200 · 131 ms</p><p>页面反馈 · 目标数据加载成功</p><p>CSS · 遮挡目标 · button 80×36 width=80px max-width=none overflow=visible white-space=nowrap position=static z-index=auto · 匹配 style.css:76 button { white-space:nowrap }</p><p>CSS · 遮挡层 · div 250×82 width=250px max-width=none overflow=visible white-space=normal position=absolute z-index=auto · 匹配 style.css:446 #goalText { position:absolute; right:0; width:250px }</p></aside></div><div class="entry" id="step-46"><small>#46　13:44:03　390×844</small><p>点击「查看差距分析」</p><aside><p>UNCERTAIN · 检查界面响应 · 文字变化</p><p>JavaScript · TypeError · 读取空值属性 · app.js:185:9</p><p>CSS · 遮挡目标 · button 80×36 width=80px max-width=none overflow=visible white-space=nowrap position=static z-index=auto · 匹配 style.css:76 button { white-space:nowrap }</p><p>CSS · 遮挡层 · div 250×82 width=250px max-width=none overflow=visible white-space=normal position=absolute z-index=auto · 匹配 style.css:446 #goalText { position:absolute; right:0; width:250px }</p></aside></div><div class="entry" id="step-47"><small>#47　13:44:09　390×844</small><p>复查页面</p><aside><p>CSS · 遮挡目标 · button 80×36 width=80px max-width=none overflow=visible white-space=nowrap position=static z-index=auto · 匹配 style.css:76 button { white-space:nowrap }</p><p>CSS · 遮挡层 · div 250×82 width=250px max-width=none overflow=visible white-space=normal position=absolute z-index=auto · 匹配 style.css:446 #goalText { position:absolute; right:0; width:250px }</p></aside><button class="shot" type="button" data-step="47" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-047.png" alt="查看第 47 步截图"><span>第 47 步 · 390×844</span></button></div></details></section>
+</section></main>
+<button type="button" class="back-top" title="返回顶部" aria-label="返回顶部" hidden>↑<span>返回顶部</span></button>
+<dialog id="gallery" aria-label="验收截图">
+  <div class="bar"><strong>截图预览</strong><span class="count"></span><span class="hint">左右滑动或按 ← → 切换　Esc 关闭</span><button type="button" class="dismiss" aria-label="关闭预览" autofocus>×</button></div>
+  <div class="slides" tabindex="0" aria-label="按步骤顺序浏览截图"></div>
+  <div class="bar"><button type="button" class="prev" aria-label="上一张">←</button><output aria-live="polite"></output><button type="button" class="next" aria-label="下一张">→</button></div>
+</dialog>
+<script>// Static, hash-authorized script embedded in each local report.
+(() => {
+  const backTop = document.querySelector(".back-top");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  function syncBackTop() {
+    backTop.hidden = window.scrollY < 120;
+  }
+  window.addEventListener("scroll", syncBackTop, { passive: true });
+  window.addEventListener("pageshow", syncBackTop);
+  syncBackTop();
+  backTop.onclick = () => {
+    document.querySelector("header").focus({ preventScroll: true });
+    window.scrollTo({
+      top: 0,
+      behavior: motion.matches ? "instant" : "smooth",
+    });
+  };
+
+  const viewer = document.querySelector("#gallery");
+  const track = viewer.querySelector(".slides");
+  const close = viewer.querySelector(".dismiss");
+  const prev = viewer.querySelector(".prev");
+  const next = viewer.querySelector(".next");
+  const caption = viewer.querySelector("output");
+  const count = viewer.querySelector(".count");
+  // The action log has one entry per screenshot, in chronological order.
+  const shots = Array.from(document.querySelectorAll(".entry .shot"));
+  let index = 0,
+    drag = null;
+  function update(i) {
+    index = Math.max(0, Math.min(shots.length - 1, i));
+    const shot = shots[index];
+    count.textContent = index + 1 + " / " + shots.length;
+    caption.textContent = shot.textContent + "　" + shot.dataset.action;
+    prev.disabled = index === 0;
+    next.disabled = index === shots.length - 1;
+  }
+  function go(i, smooth = true) {
+    update(i);
+    track.scrollTo({
+      left: index * track.clientWidth,
+      behavior: smooth && !motion.matches ? "smooth" : "instant",
+    });
+  }
+  document.addEventListener("click", (event) => {
+    const thumb = event.target.closest(".shot");
+    if (!thumb) return;
+    const n = shots.findIndex((s) => s.dataset.step === thumb.dataset.step);
+    if (n < 0) return;
+    if (!track.childElementCount) {
+      for (const shot of shots) {
+        const img = shot.querySelector("img").cloneNode();
+        img.draggable = false;
+        track.append(img);
+      }
+    }
+    viewer.showModal();
+    go(n, false);
+  });
+  close.onclick = () => viewer.close();
+  prev.onclick = () => go(index - 1);
+  next.onclick = () => go(index + 1);
+  viewer.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      go(index + (e.key === "ArrowRight" ? 1 : -1));
+    }
+  });
+  // Native horizontal scrolling handles trackpads and touch. Enable mouse drag too.
+  track.addEventListener("scroll", () => {
+    if (!drag && track.clientWidth)
+      update(Math.round(track.scrollLeft / track.clientWidth));
+  });
+  track.onpointerdown = (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    drag = { x: e.clientX, start: track.scrollLeft, step: index };
+    track.setPointerCapture(e.pointerId);
+    track.classList.add("dragging");
+  };
+  track.onpointermove = (e) => {
+    if (drag) track.scrollLeft = drag.start + drag.x - e.clientX;
+  };
+  track.onlostpointercapture = () => {
+    if (!drag) return;
+    const delta = track.scrollLeft - drag.start;
+    const target = drag.step + (Math.abs(delta) > 35 ? Math.sign(delta) : 0);
+    drag = null;
+    track.classList.remove("dragging");
+    go(target);
+  };
+  window.addEventListener("resize", () => {
+    if (viewer.open) go(index, false);
+  });
+  viewer.addEventListener("close", () => {
+    drag = null;
+    track.classList.remove("dragging");
+  });
+})();
+
+for (const panel of document.querySelectorAll(".replay")) {
+  const frames = [...panel.querySelectorAll("[data-label]")];
+  if (!frames.length) continue;
+  const button = panel.querySelector("button");
+  let index = 0,
+    timer;
+  function show(n) {
+    frames[index].hidden = true;
+    index = n;
+    frames[n].hidden = false;
+    panel.querySelector("span").textContent = frames[n].dataset.label;
+  }
+  function stop() {
+    clearInterval(timer);
+    timer = undefined;
+    button.textContent = index === frames.length - 1 ? "重播" : "播放";
+  }
+  button.onclick = () => {
+    if (timer) {
+      stop();
+      return;
+    }
+    if (index === frames.length - 1) show(0);
+    button.textContent = "暂停";
+    timer = setInterval(() => {
+      show(index + 1);
+      if (index === frames.length - 1) stop();
+    }, 1500);
+  };
+  panel.ontoggle = () => {
+    if (!panel.open) stop();
+  };
+  show(0);
+}
+
+// Local, fragment-only navigation keeps reports usable without a server.
+(() => {
+  const groups = [...document.querySelectorAll('[role="tablist"]')].map(
+    (nav) => {
+      const tabs = [...nav.querySelectorAll('[role="tab"]')];
+      const panels = tabs.map((t) =>
+        document.getElementById(t.getAttribute("aria-controls")),
+      );
+      return { nav, tabs, panels };
+    },
+  );
+  function select(target, focus = false) {
+    for (const { nav, tabs, panels } of groups) {
+      const current = panels.find((p) => p.contains(target)) || panels[0];
+      const tab = tabs[panels.indexOf(current)];
+      for (const panel of panels) {
+        if (!panel.hidden && panel !== current) {
+          panel.querySelectorAll("video").forEach((v) => v.pause());
+          panel
+            .querySelectorAll(".replay[open]")
+            .forEach((r) => (r.open = false));
+        }
+        panel.hidden = panel !== current;
+      }
+      for (const t of tabs) {
+        t.setAttribute("aria-selected", String(t === tab));
+        t.tabIndex = t === tab ? 0 : -1;
+      }
+      if (nav.clientWidth)
+        nav.scrollLeft =
+          tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
+      if (focus && current === target) tab.focus({ preventScroll: true });
+    }
+    if (!target) return;
+    if (target.matches('[role="tabpanel"]')) {
+      const main = target.closest("main > section");
+      if (
+        main.getBoundingClientRect().top < 70 ||
+        main.getBoundingClientRect().top > innerHeight / 2
+      )
+        main.scrollIntoView({ block: "start" });
+    } else {
+      const details = target.closest("details");
+      if (details) details.open = true;
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start" });
+    }
+  }
+  function route(focus) {
+    const hash = location.hash.slice(1);
+    select(
+      document.getElementById(
+        hash === "panel-logic" ? "panel-interaction" : hash,
+      ),
+      focus,
+    );
+  }
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (
+      !link ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    const target = document.getElementById(link.hash.slice(1));
+    if (!target?.closest('[role="tabpanel"]')) return;
+    event.preventDefault();
+    if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+    select(target, true);
+  });
+  for (const { nav, tabs } of groups)
+    nav.addEventListener("keydown", (event) => {
+      const i = tabs.indexOf(event.target);
+      if (i < 0) return;
+      const index = {
+        ArrowLeft: (i + tabs.length - 1) % tabs.length,
+        ArrowRight: (i + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+        " ": i,
+      }[event.key];
+      if (typeof index === "number") {
+        event.preventDefault();
+        tabs[index].click();
+      }
+    });
+  window.addEventListener("popstate", () => route(false));
+  window.addEventListener("hashchange", () => route(false));
+  route(false);
+
+  document.getElementById("priority")?.addEventListener("change", (event) => {
+    const level = event.target.value;
+    const rows = [...document.querySelectorAll(".finding")];
+    for (const row of rows) row.hidden = !!level && row.dataset.level !== level;
+    document.getElementById("no-findings").hidden = rows.some(
+      (row) => !row.hidden,
+    );
+  });
+  const table = document.querySelector(".rank table");
+  if (!table) return;
+  const search = document.getElementById("endpoint-search");
+  const filter = document.getElementById("endpoint-filter");
+  const sort = document.getElementById("endpoint-sort");
+  const rows = [...table.tBodies];
+  function apply() {
+    const q = search.value.trim().toLowerCase();
+    let count = 0;
+    for (const row of rows) {
+      row.hidden =
+        !row.querySelector(".endpoint").textContent.toLowerCase().includes(q) ||
+        (!!filter.value &&
+          !row.dataset.flags.split(" ").includes(filter.value));
+      if (!row.hidden) count++;
+    }
+    document.getElementById("endpoint-count").textContent = count
+      ? count + " 个接口"
+      : "没有匹配的接口";
+  }
+  search.addEventListener("input", apply);
+  filter.addEventListener("change", apply);
+  sort.addEventListener("change", () => {
+    const key = sort.value;
+    const value = (row) =>
+      row.dataset[key] === ""
+        ? Infinity
+        : Number(row.dataset[key]) * (key === "min" ? 1 : -1);
+    rows.sort(
+      (a, b) => value(a) - value(b) || a.dataset.order - b.dataset.order,
+    );
+    table.append(...rows);
+  });
+  table.addEventListener("click", (event) => {
+    const button = event.target.closest(".endpoint");
+    if (!button) return;
+    const calls = document.getElementById(button.getAttribute("aria-controls"));
+    calls.hidden = !calls.hidden;
+    button.setAttribute("aria-expanded", String(!calls.hidden));
+  });
+})();
+</script></body></html>

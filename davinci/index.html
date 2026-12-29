@@ -1,0 +1,1709 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'sha256-NsglgfeKWKHnZz6bXvfdPTY/R/rv8uOaRbMtO8dngL0='">
+<title>UI Explorer · Davinci 仪表盘 · 脱敏版</title><style>* {
+  box-sizing: border-box;
+}
+body {
+  color: #172944;
+  background: #f3f6fb;
+  font:
+    15px/1.65 system-ui,
+    sans-serif;
+  margin: 0 auto;
+  max-width: 1180px;
+  padding: 24px 24px 80px;
+  overflow-wrap: anywhere;
+}
+header,
+article,
+details,
+.notes {
+  border-radius: 16px;
+  background: white;
+  padding: 24px;
+  margin-bottom: 14px;
+  border: 1px solid #e0e7ef;
+}
+header {
+  color: #fff;
+  background: linear-gradient(113deg, #102644, #1a4364);
+  padding: 26px 30px;
+}
+header strong {
+  letter-spacing: 0.13em;
+  color: #84ecdb;
+  font-size: 13px;
+}
+header span {
+  color: #aff5df;
+  background: #ffffff12;
+  border-radius: 20px;
+  padding: 2px 12px;
+  font-size: 12px;
+}
+.top,
+nav,
+h2 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.top small:last-child {
+  margin-left: auto;
+}
+h1 {
+  margin: 14px 0 0;
+  font-size: 27px;
+}
+header p {
+  color: #c3d8ee;
+  font-size: 14px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  padding-top: 15px;
+  margin-top: 20px;
+  border-top: 1px solid #ffffff2c;
+  font-size: 13px;
+  color: #d4e6fe;
+}
+.stats b {
+  display: block;
+  color: white;
+  font-size: 25px;
+}
+.stats div:first-child b {
+  color: #84ecdb;
+}
+a {
+  color: #1959b2;
+  text-decoration: none;
+  font-size: 14px;
+}
+a:hover {
+  text-decoration: underline;
+}
+h2 {
+  font-size: 20px;
+  margin: 26px 0 12px;
+}
+.back-top {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 2;
+  border: 1px solid #ffffff60;
+  border-radius: 24px;
+  padding: 0 16px;
+  height: 46px;
+  color: white;
+  background: #1959b2;
+  box-shadow: 0 4px 14px #10264438;
+  font: 600 22px/1 system-ui;
+  cursor: pointer;
+}
+.back-top span {
+  vertical-align: 2px;
+  margin-left: 6px;
+  font-size: 14px;
+}
+.back-top:hover {
+  background: #103f86;
+}
+@media (max-width: 640px) {
+  .back-top {
+    padding: 0;
+    width: 46px;
+  }
+  .back-top span {
+    display: none;
+  }
+}
+h3 {
+  margin: 8px 0 16px;
+  font-size: 21px;
+}
+h4 {
+  margin: 16px 0 8px;
+}
+small {
+  color: #536881;
+  font-size: 13px;
+}
+.tag {
+  font-size: 12px;
+  padding: 1px 10px;
+  background: #eff3fa;
+  color: #405879;
+  border-radius: 6px;
+  font-weight: 700;
+}
+.P1 {
+  background: #ffe9e6;
+  color: #b13028;
+}
+.P2 {
+  background: #fff2d6;
+  color: #985108;
+}
+.comparison {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.comparison div {
+  background: #f1f8f6;
+  padding: 14px 16px;
+  border-radius: 10px;
+}
+.comparison b {
+  display: block;
+  color: #17735f;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+.comparison div:first-child {
+  background: #fff5f3;
+}
+.comparison div:first-child b {
+  color: #b74231;
+}
+ol {
+  display: grid;
+  list-style: none;
+  padding: 0;
+  gap: 6px;
+  margin: 0 0 14px;
+  counter-reset: path;
+}
+li {
+  background: #eef4ff;
+  border-radius: 8px;
+  color: #244977;
+  padding: 6px 10px;
+  font-size: 14px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  counter-increment: path;
+}
+li:before {
+  content: counter(path);
+  flex-shrink: 0;
+  color: #fff;
+  background: #326cca;
+  border-radius: 50%;
+  display: inline-block;
+  text-align: center;
+  width: 20px;
+  line-height: 20px;
+  font-size: 12px;
+  margin-right: 7px;
+}
+aside {
+  margin: 12px 0;
+  color: #7c4b14;
+  background: #fffaee;
+  border-left: 3px solid #ecb24c;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+p {
+  margin: 4px 0;
+}
+details {
+  padding: 15px 20px;
+}
+summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.video {
+  border-radius: 10px;
+  background: #f6f9ff;
+  color: #1457ad;
+  padding: 12px;
+  margin-top: 12px;
+}
+video {
+  display: block;
+  width: 100%;
+  max-height: 540px;
+  background: #12213b;
+  border-radius: 10px;
+  margin: 12px 0;
+}
+.photos {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.shot {
+  display: inline-block;
+  width: min(220px, 100%);
+  font-size: 12px;
+}
+img {
+  display: block;
+  object-fit: contain;
+  background: #f1f5fa;
+  width: 100%;
+  height: 128px;
+  border: 1px solid #d5dfeb;
+  border-radius: 8px;
+  margin-bottom: 5px;
+}
+.entry {
+  border-top: 1px solid #dce6f3;
+  padding: 14px 0;
+  margin-top: 12px;
+}
+.notes p {
+  margin: 0 0 12px;
+}
+@media (max-width: 640px) {
+  body {
+    padding: 12px;
+  }
+  header,
+  article,
+  details,
+  .notes {
+    padding: 16px;
+  }
+  .stats {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .comparison {
+    grid-template-columns: 1fr;
+  }
+  h3 {
+    font-size: 18px;
+  }
+  .shot {
+    width: calc(50% - 6px);
+  }
+}
+
+.trace {
+  border: 0;
+  padding: 0;
+  color: #536884;
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+.trace summary {
+  font-weight: 500;
+}
+
+button.shot {
+  cursor: zoom-in;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  font-family: inherit;
+  color: #1959b2;
+}
+.shot:hover img,
+.shot:focus-visible img {
+  border-color: #326cca;
+}
+html:has(#gallery[open]) .back-top {
+  visibility: hidden;
+}
+html:has(#gallery[open]) {
+  overflow: hidden;
+}
+#gallery {
+  --arrow-size: clamp(44px, 5vw, 58px);
+  --arrow-inset: clamp(6px, 1.5vw, 28px);
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  background: transparent;
+  color: #fff;
+  overflow: hidden;
+}
+#gallery::backdrop {
+  background: rgb(9 18 34 / 96%);
+}
+#gallery[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#gallery .bar {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 10px clamp(12px, 3vw, 40px);
+  min-height: 60px;
+}
+#gallery .count {
+  color: #8decdc;
+  font-variant-numeric: tabular-nums;
+}
+#gallery .hint {
+  margin-left: auto;
+  color: #bccadc;
+  font-size: 13px;
+}
+#gallery button {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid #ffffff40;
+  background: #ffffff12;
+  color: white;
+  cursor: pointer;
+  font: 24px/1 system-ui;
+}
+#gallery button:hover:enabled {
+  background: #ffffff30;
+}
+#gallery button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+#gallery button:focus-visible {
+  outline: 2px solid #8decdc;
+}
+#gallery :is(.prev, .next) {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--arrow-size);
+  height: var(--arrow-size);
+  padding: 0;
+  font-size: 0;
+  background: #8decdc;
+  border: 2px solid #d4fff8;
+  box-shadow: 0 4px 16px #0005;
+  color: #0c2535;
+  outline-offset: 4px;
+}
+#gallery .prev {
+  left: var(--arrow-inset);
+}
+#gallery .next {
+  right: var(--arrow-inset);
+}
+#gallery :is(.prev, .next)::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24%;
+  aspect-ratio: 1;
+  border: solid currentColor;
+  border-width: 0 4px 4px 0;
+  transform: translate(-35%, -50%) rotate(135deg);
+}
+#gallery .next::before {
+  transform: translate(-65%, -50%) rotate(-45deg);
+}
+#gallery :is(.prev, .next):hover:enabled {
+  background: white;
+}
+#gallery .slides {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  user-select: none;
+  cursor: grab;
+}
+#gallery .slides.dragging {
+  scroll-snap-type: none;
+  cursor: grabbing;
+}
+#gallery .slides img {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0 calc(var(--arrow-size) + var(--arrow-inset) + 6px);
+  margin: 0;
+  border: 0;
+  background: transparent;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+#gallery output {
+  flex: 1;
+  text-align: center;
+  font-size: 14px;
+  max-height: 4.9em;
+  overflow: auto;
+}
+@media (max-width: 640px) {
+  #gallery .hint {
+    display: none;
+  }
+  #gallery .dismiss {
+    margin-left: auto;
+  }
+  #gallery .bar {
+    gap: 8px;
+  }
+  #gallery output {
+    font-size: 12px;
+  }
+}
+
+.regions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 18px;
+  padding: 16px;
+  margin: 14px 0;
+  background: #f6f8fb;
+  border-radius: 12px;
+}
+.regions svg {
+  border-radius: 6px;
+  overflow: hidden;
+}
+.replay {
+  margin: 12px 0;
+}
+.replay svg {
+  display: block;
+  max-height: 60vh;
+  width: 100%;
+}
+.replay button {
+  background: #1457ad;
+  color: white;
+  border: 0;
+  padding: 7px 16px;
+  border-radius: 6px;
+  margin: 12px 10px 12px 0;
+  cursor: pointer;
+}
+
+.measure {
+  padding: 8px 0;
+  font-size: 13px;
+}
+.track {
+  margin-top: 6px;
+  background: #eef3fa;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.track i {
+  display: block;
+  background: #147e78;
+  min-width: 2px;
+  height: 7px;
+  border-radius: 5px;
+}
+
+[hidden] {
+  display: none !important;
+}
+:root {
+  --border: #dfe7f1;
+  --accent: #096d68;
+  --muted: #536881;
+  --nav-height: 70px;
+}
+:focus-visible {
+  outline: 3px solid #2087a4;
+  outline-offset: 2px;
+}
+header strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+header .top,
+.notes .top {
+  justify-content: space-between;
+}
+header .top span:before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #84ecdb;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: 2px;
+}
+header {
+  background: linear-gradient(118deg, #112742, #173e5a 73%, #0b545f);
+}
+.stats b,
+.ring b,
+.bin b,
+.severity b {
+  font-variant-numeric: tabular-nums;
+}
+nav[role="tablist"] {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #fff;
+  gap: 2px;
+  padding: 5px;
+  box-shadow: 0 3px 10px #10264408;
+  scrollbar-width: thin;
+  scrollbar-color: #adc6d1 transparent;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 0 auto;
+  white-space: nowrap;
+  padding: 10px 13px;
+  color: #435978;
+  font-size: 15px;
+  font-weight: 580;
+  border-radius: 8px;
+}
+nav a:hover {
+  background: #f1f5fa;
+  text-decoration: none;
+}
+nav a[aria-selected="true"] {
+  background: #e1f3f0;
+  color: #075c58;
+  font-weight: 700;
+}
+nav span {
+  font-size: 12px;
+  min-width: 20px;
+  text-align: center;
+  border-radius: 6px;
+  background: #edf1f6;
+  color: #344d69;
+}
+nav a[aria-selected="true"] span {
+  background: var(--accent);
+  color: white;
+}
+[role="tabpanel"],
+.entry,
+article {
+  scroll-margin-top: var(--nav-height);
+}
+[role="tabpanel"]:focus:not(:focus-visible),
+.entry:focus,
+article:focus {
+  outline: none;
+}
+.entry:target,
+article:target {
+  box-shadow: 0 0 0 2px #12948d;
+  border-radius: 10px;
+}
+.entry:target {
+  padding: 12px;
+}
+.conclusion {
+  margin: 0 0 18px;
+  color: #405777;
+}
+.notes h3 {
+  font-size: 17px;
+  margin: 0;
+}
+.muted {
+  color: var(--muted);
+  font-size: 14px;
+}
+.summary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 16px;
+}
+.summary-grid .notes {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+.summary-grid .top,
+.summary-grid h3 {
+  margin-bottom: 6px;
+}
+.summary-grid .top h3 {
+  margin: 0;
+}
+.severity {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-height: 146px;
+}
+.severity > div + div {
+  flex: 1;
+}
+.severity > div + div > div {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 8px 0;
+  font-size: 14px;
+  color: #405574;
+}
+.severity b {
+  margin-left: auto;
+  color: #172944;
+}
+.severity i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.ring {
+  width: 138px;
+  height: 138px;
+  padding: 15px;
+  border-radius: 50%;
+  flex: none;
+}
+.ring div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fff;
+  height: 100%;
+  color: var(--muted);
+  font-size: 13px;
+}
+.ring b {
+  font-size: 29px;
+  line-height: 1.2;
+  margin: 0;
+}
+.bin {
+  display: grid;
+  grid-template-columns: 115px minmax(0, 1fr) 38px;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  color: #465d74;
+}
+.bin .track {
+  margin: 0;
+}
+.bin .track i {
+  min-width: 0;
+  height: 9px;
+}
+.bin b {
+  text-align: right;
+  color: #172944;
+}
+.finding,
+.signal {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid #e6ecf3;
+  margin-top: 6px;
+  font-size: 14px;
+}
+.finding {
+  color: #203956;
+}
+.finding:hover {
+  color: #096d68;
+  text-decoration: none;
+}
+.finding strong {
+  font-weight: 560;
+}
+.finding small {
+  white-space: nowrap;
+}
+.finding small,
+.signal div {
+  margin-left: auto;
+}
+.signal div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.signal a {
+  font-size: 13px;
+  background: #e9f1fd;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.shortcuts a {
+  display: flex;
+  justify-content: space-between;
+  background: white;
+  color: #335375;
+  padding: 14px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.shortcuts a:hover {
+  border-color: #137f80;
+  color: var(--accent);
+  text-decoration: none;
+}
+.tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+input,
+select {
+  font: inherit;
+  font-size: 14px;
+  background: #fff;
+  color: #233f60;
+  padding: 8px 12px;
+  max-width: 100%;
+  border: 1px solid #cbd7e4;
+  border-radius: 8px;
+}
+.tools input {
+  flex: 1;
+  min-width: 170px;
+}
+.tools small {
+  min-width: 84px;
+  text-align: right;
+}
+@media (max-width: 900px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .severity {
+    justify-content: space-evenly;
+  }
+  .severity > div + div {
+    max-width: 300px;
+  }
+  nav a {
+    font-size: 14px;
+    padding: 10px;
+  }
+}
+@media (max-width: 640px) {
+  body {
+    padding-bottom: 80px;
+  }
+  .stats b {
+    font-size: 22px;
+  }
+  .severity {
+    gap: 13px;
+    min-height: 120px;
+  }
+  .severity > div + div > div {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .ring {
+    width: 104px;
+    height: 104px;
+    padding: 11px;
+  }
+  .shortcuts {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .finding,
+  .signal {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .finding strong {
+    flex: 1;
+  }
+  .finding small,
+  .signal div {
+    width: 100%;
+  }
+  .finding small {
+    padding-left: 46px;
+  }
+  .tools input {
+    flex-basis: 100%;
+  }
+  .tools small {
+    text-align: left;
+  }
+  .tools select {
+    padding: 7px;
+    flex: 1;
+  }
+  .bin {
+    grid-template-columns: 100px minmax(0, 1fr) 28px;
+    font-size: 12px;
+  }
+}
+
+.jump {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0 16px;
+}
+.jump a {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--accent);
+  background: white;
+}
+.jump a:hover {
+  border-color: #137f80;
+  text-decoration: none;
+}
+.measure:target {
+  background: #e1f3f0;
+  border-radius: 6px;
+  padding: 10px;
+}
+.subnav {
+  position: relative;
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  white-space: nowrap;
+  margin: 10px 0 18px;
+  border-bottom: 1px solid #d4deea;
+  scrollbar-width: thin;
+}
+.subnav a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 550;
+  padding: 13px 3px 11px;
+  border-bottom: 3px solid transparent;
+}
+.subnav a:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+.subnav a[aria-selected="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  text-decoration: none;
+}
+.subnav span {
+  font-size: 12px;
+  padding: 0 6px;
+  background: #e3ebf5;
+  border-radius: 5px;
+}
+.net-pane :is(.measure, #durations, #slow) {
+  scroll-margin-top: var(--nav-height);
+}
+.net-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.net-stats a {
+  display: block;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 14px;
+  padding: 16px 22px;
+}
+.net-stats a:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+.net-stats span {
+  float: right;
+  color: var(--accent);
+}
+.net-stats b {
+  display: block;
+  font-size: 27px;
+  color: #172944;
+  margin-top: 4px;
+}
+.net-stats .warn {
+  color: #af411f;
+}
+.milestone {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  border-top: 1px solid #ebf0f5;
+  padding: 9px 0;
+  font-size: 14px;
+}
+.milestone b {
+  color: #172944;
+}
+.breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.breakdown span {
+  white-space: nowrap;
+}
+.breakdown b {
+  color: #172944;
+  margin-left: 3px;
+}
+@media (max-width: 640px) {
+  .breakdown {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .breakdown span {
+    display: flex;
+    justify-content: space-between;
+  }
+}
+.scope {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.net-pane {
+  font-variant-numeric: tabular-nums;
+}
+.net-pane .signal div {
+  display: block;
+}
+.net-pane .signal div:first-child {
+  margin-left: 0;
+}
+.net-pane .signal p {
+  margin: 6px 0;
+}
+.net-pane .measure {
+  border-top: 1px solid #ebf0f5;
+  line-height: 2;
+  padding: 12px 0;
+}
+#endpoint-count {
+  margin-left: 0;
+  margin-right: auto;
+  padding: 2px 9px;
+  border-radius: 12px;
+  background: #edf3f8;
+  color: var(--muted);
+}
+#ranking .tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 144px 168px;
+  gap: 12px;
+  margin: 16px 0 10px;
+}
+#ranking .tools :is(input, select) {
+  width: 100%;
+  height: 40px;
+  min-width: 0;
+  padding-block: 0;
+  line-height: normal;
+  background-repeat: no-repeat;
+}
+#endpoint-search {
+  max-width: 420px;
+  padding-left: 38px;
+  background-image:
+    radial-gradient(
+      circle,
+      transparent 4.5px,
+      var(--muted) 5px 6px,
+      transparent 6.5px
+    ),
+    linear-gradient(
+      45deg,
+      transparent 38%,
+      var(--muted) 40% 60%,
+      transparent 62%
+    );
+  background-size:
+    14px 14px,
+    6px 6px;
+  background-position:
+    12px calc(50% - 1px),
+    23px calc(50% + 6px);
+}
+#ranking .tools select {
+  appearance: none;
+  cursor: pointer;
+  padding-inline: 12px 34px;
+  background-image:
+    linear-gradient(
+      45deg,
+      transparent 37%,
+      var(--muted) 40% 60%,
+      transparent 63%
+    ),
+    linear-gradient(
+      -45deg,
+      transparent 37%,
+      var(--muted) 40% 60%,
+      transparent 63%
+    );
+  background-size: 6px 6px;
+  background-position:
+    right 17px center,
+    right 12px center;
+}
+#ranking .tools :is(input, select):hover {
+  border-color: #839db3;
+}
+#ranking .tools :is(input, select):focus {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  box-shadow: 0 0 0 3px #096d681a;
+}
+@media (forced-colors: active) {
+  #ranking .tools select {
+    appearance: auto;
+    background-image: none;
+    padding-right: 4px;
+  }
+}
+.rank {
+  margin: 14px 0;
+}
+.rank table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.rank :is(th, td) {
+  text-align: right;
+  padding: 14px 10px;
+  border-bottom: 1px solid #e4ebf3;
+}
+.rank th {
+  font-weight: 600;
+  background: #f3f7fb;
+  color: #45627d;
+  white-space: nowrap;
+  font-size: 13px;
+  width: 92px;
+}
+.rank th:first-child {
+  width: 56px;
+}
+.rank th:nth-child(3) {
+  width: 65px;
+}
+.rank :is(th, td):nth-child(2) {
+  text-align: left;
+  width: auto;
+}
+.rank :is(th, td):last-child:not([colspan]) {
+  width: 118px;
+  text-align: left;
+  padding-left: 24px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.rank td:nth-child(5) {
+  font-weight: 700;
+  color: var(--accent);
+  background: #f6fbfb;
+}
+.rank tbody tr:first-child:hover td {
+  background: #f4f8fc;
+}
+.rank .warn {
+  display: inline-block;
+  font-size: 12px;
+  color: #993a13;
+  background: #fff0e7;
+  border-radius: 6px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+.endpoint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  cursor: pointer;
+  border: none;
+  background: none;
+  text-align: left;
+  font: inherit;
+  padding: 0;
+  color: #163f68;
+}
+.endpoint:hover {
+  color: var(--accent);
+}
+.method {
+  flex: none;
+  white-space: nowrap;
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  background: #e9f1fb;
+  color: #275285;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+.endpoint .path {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.endpoint:before {
+  content: "▸";
+  color: #52789d;
+}
+.endpoint[aria-expanded="true"]:before {
+  content: "▾";
+}
+.rank td[colspan] {
+  padding: 0;
+  text-align: left;
+  background: #f4f8fc;
+}
+.calls {
+  padding: 16px;
+  font-size: 13px;
+  line-height: 2;
+}
+.calls p {
+  margin: 8px 0 0;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+@media (max-width: 900px) {
+  .subnav {
+    gap: 16px;
+  }
+  .rank :is(table, tbody, tr, td) {
+    display: block;
+  }
+  .rank thead {
+    display: none;
+  }
+  .rank tbody {
+    border-top: 1px solid var(--border);
+    padding: 12px 0;
+  }
+  .rank tr:first-child {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 10px;
+    align-items: center;
+  }
+  .rank tr:first-child td {
+    border: none;
+    padding: 0;
+    text-align: left;
+  }
+  .rank tr:first-child td:first-child {
+    grid-row: 1;
+    grid-column: 1;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .rank tr:first-child td:first-child:before {
+    content: "#";
+  }
+  .rank tr:first-child td:last-child {
+    width: auto;
+    grid-row: 1;
+    grid-column: 2/-1;
+    text-align: right;
+  }
+  .rank tr:first-child td:nth-child(2) {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .rank tr:first-child td[data-label] {
+    background: none;
+  }
+  .rank td[data-label]:before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .rank td[data-label]:not(:nth-child(3)):before {
+    content: attr(data-label) " ms";
+  }
+  .endpoint .path {
+    font-size: 13px;
+    word-break: break-word;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .calls {
+    padding: 10px;
+  }
+}
+@media (max-width: 640px) {
+  .net-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .net-stats a {
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  .net-stats b {
+    font-size: 23px;
+  }
+}
+@media (max-width: 720px) {
+  #ranking .tools {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 10px;
+  }
+  #endpoint-search {
+    grid-column: 1/-1;
+    max-width: none;
+  }
+  #ranking .tools select {
+    font-size: 13px;
+    padding-inline: 10px 28px;
+    background-position:
+      right 15px center,
+      right 10px center;
+  }
+}
+@media (max-width: 330px) {
+  #ranking .tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.layout-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.layout-sizes span {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: #edf5fb;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.layout-sizes b {
+  color: #12685e;
+}
+.layout-delta {
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+.layout-delta:last-child {
+  margin-bottom: 0;
+}
+</style></head><body id="start">
+<header tabindex="-1"><div class="top"><strong><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M16.5 7.5 13.8 14 7.5 16.5 10 10z" fill="currentColor"/></svg> UI EXPLORER</strong><span>已结束</span></div>
+<h1>页面验收报告</h1><p>Davinci 仪表盘 · 脱敏版　·　2026/12/29 10:15:19　·　公开示例</p>
+<div class="stats"><div><b>4</b>已确认问题</div><div><b>53</b>观察步骤</div><div><b>0</b>截图</div><div><b>8</b>接口请求</div><div><b>0</b>失败请求</div><div><b>0</b>慢请求</div></div></header>
+<nav role="tablist" aria-label="报告分类"><a role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" href="#panel-overview">测试概览</a><a role="tab" id="tab-layout" aria-controls="panel-layout" aria-selected="false" href="#panel-layout">布局展示<span aria-label="3 个已确认问题">3</span></a><a role="tab" id="tab-interaction" aria-controls="panel-interaction" aria-selected="false" href="#panel-interaction">功能与交互<span aria-label="1 个已确认问题">1</span></a><a role="tab" id="tab-network" aria-controls="panel-network" aria-selected="false" href="#panel-network">网络与性能</a><a role="tab" id="tab-exploration" aria-controls="panel-exploration" aria-selected="false" href="#panel-exploration">探索轨迹</a></nav><main><section role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0"><h2>测试概览</h2><p class="conclusion">已确认 4 个问题，最高优先级为 P2。采集 8 次请求，失败 0 次，慢请求 0 次，保护拦截 0 次。</p>
+    <div class="summary-grid"><div class="notes"><h3>问题优先级</h3><div class="severity">
+      <div class="ring" style="background:conic-gradient(#cf5143 0% 0%,#e6a13d 0% 50%,#4684c8 50% 100%)"><div><b>4</b> 已确认</div></div>
+      <div><div><i style="background:#cf5143"></i>P1　高优先级<b>0</b></div><div><i style="background:#e6a13d"></i>P2　中优先级<b>2</b></div><div><i style="background:#4684c8"></i>P3　低优先级<b>2</b></div></div>
+    </div></div><div class="notes"><div class="top"><h3>接口耗时分布</h3><a href="#panel-network">查看排名 →</a></div>
+      <p class="muted">没有可统计耗时的成功样本。</p></div></div>
+    <div class="notes"><div class="top"><h3>优先关注</h3><select id="priority" aria-label="筛选优先级"><option value="">全部优先级</option><option>P1</option><option>P2</option><option>P3</option></select></div>
+    <a class="finding" href="#issue-1" data-level="P2"><span class="tag P2">P2</span><strong>组件浮动工具条遮住筛选项和顶部编辑按钮</strong><small>布局展示　↗</small></a><a class="finding" href="#issue-2" data-level="P2"><span class="tag P2">P2</span><strong>右下角 Agent 连接提示持续遮挡趋势图日期</strong><small>布局展示　↗</small></a><a class="finding" href="#issue-3" data-level="P3"><span class="tag P3">P3</span><strong>查询失败直接显示英文技术信息，超时时长误报为 0ms</strong><small>功能与交互　↗</small></a><a class="finding" href="#issue-4" data-level="P3"><span class="tag P3">P3</span><strong>失败卡片的错误说明与标题、重试按钮未对齐</strong><small>布局展示　↗</small></a><p id="no-findings" class="muted" hidden>没有匹配的已确认问题。</p>
+    </div>
+    <div class="shortcuts"><a href="#panel-network">请求异常　0 <span>→</span></a><a href="#panel-runtime">运行时信号　0 <span>→</span></a><a href="#panel-exploration">探索记录　53 步 <span>→</span></a></div>
+    <details><summary>测试备注与限制 · 2</summary><p>本报告来自 Davinci 仪表盘实测，保留 53 步操作和 4 项问题。公开版已省略原始截图、业务数据、内网地址及后台流量，仅展示模拟的 getData 请求。</p><p>第 9 步模拟超时，第 12 步重试模拟 HTTP 500，第 15 步用成功的 Mock 响应验证恢复。第 47 至 53 步复查滚动遮挡。</p></details></section><section role="tabpanel" id="panel-layout" aria-labelledby="tab-layout" tabindex="0"><h2>布局展示</h2><p class="conclusion">对照截图与 CSS，复查遮挡、裁切、对齐、间距、尺寸、留白及字体配色差异。</p><article id="issue-1">
+  <div class="top"><small>问题 01</small><span class="tag P2">P2</span><small>1720×832</small></div>
+  <h3>组件浮动工具条遮住筛选项和顶部编辑按钮</h3>
+  
+  <div class="comparison"><div><b>实际表现</b>滚动 100 px 后格式刷和多选中心被浮条覆盖。偏移 60 px 时遮住三个筛选项。回顶后重新滚动可复现。</div><div><b>预期表现</b>浮条应避开固定筛选栏和编辑栏。</div></div>
+  <h4>复现路径</h4><ol><li>编辑视图选中首张卡片，悬停图表。</li><li>内容区下滚 100 px，回滚 40 px，再回顶。</li></ol>
+  
+  
+  <small>本次未开启录像</small>
+  <p>缺少截图 · #41 未采样，#42 未采样，#43 未采样，#47 未采样，#48 未采样，#49 未采样，#50 未采样，#51 未采样，#53 未采样</p>
+  
+  
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-41">#41　复查页面 ↗</a></p><p><a href="#step-42">#42　在「仪表盘内容区」内滚动 -35 px ↗</a></p><p><a href="#step-43">#43　复查页面 ↗</a></p><p><a href="#step-47">#47　复查页面 ↗</a></p><p><a href="#step-48">#48　在「仪表盘内容区」内滚动 100 px ↗</a></p><p><a href="#step-49">#49　复查页面 ↗</a></p><p><a href="#step-50">#50　在「仪表盘内容区」内滚动 -40 px ↗</a></p><p><a href="#step-51">#51　复查页面 ↗</a></p><p><a href="#step-53">#53　复查页面 ↗</a></p></details>
+  </article><article id="issue-2">
+  <div class="top"><small>问题 02</small><span class="tag P2">P2</span><small>1720×832</small></div>
+  <h3>右下角 Agent 连接提示持续遮挡趋势图日期</h3>
+  
+  <div class="comparison"><div><b>实际表现</b>首屏已存在的 Agent 连接失败提示覆盖右侧折线图横轴日期。滚动后可见完整刻度，回顶再次被遮住。未触发 Agent 重试。</div><div><b>预期表现</b>提示应避开坐标轴或可收起，日期应可读。</div></div>
+  <h4>复现路径</h4><ol><li>在当前窗口查看首屏右侧趋势图。</li><li>内容区下滚 135 px，对照日期刻度后回顶。</li></ol>
+  
+  
+  <small>本次未开启录像</small>
+  <p>缺少截图 · #1 未采样，#41 未采样，#53 未采样</p>
+  
+  
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-1">#1　接入已打开的页面 ↗</a></p><p><a href="#step-41">#41　复查页面 ↗</a></p><p><a href="#step-53">#53　复查页面 ↗</a></p></details>
+  </article><article id="issue-4">
+  <div class="top"><small>问题 04</small><span class="tag P3">P3</span><small>1720×832</small></div>
+  <h3>失败卡片的错误说明与标题、重试按钮未对齐</h3>
+  
+  <div class="comparison"><div><b>实际表现</b>左卡标题与按钮中心约在 x=507，说明文字从 x=339 起排。超时文案中心约偏左 78 px，500 文案约偏左 31 px。两次截图均可见。</div><div><b>预期表现</b>错误说明与标题、重试按钮采用一致的对齐方式。</div></div>
+  <h4>复现路径</h4><ol><li>在同一张卡片分别模拟超时和 HTTP 500。</li><li>对照错误文案、加载失败标题和重新加载按钮的中心线。</li></ol>
+  <aside><strong>关联信号</strong><p>界面待核 · 等待至少 1 秒，采样未发现加载提示</p><p>界面待核 · 模拟超时后界面显示 0ms，请核对实际等待时长</p><p>界面观察 · 模拟 超时 3000 ms（含查询参数） · 请求 #8 · 请求等待期间 16 次采样，0 次发现加载标记 · 末次未见加载标记 · 有错误提示 · 重试入口中心可命中</p><p>界面待核 · 页面直接显示技术错误信息</p><p>界面观察 · 模拟 HTTP 500（含查询参数） · 请求 #9 · 未采到等待画面 · 末次未见加载标记 · 有错误提示 · 重试入口中心可命中</p></aside>
+  
+  <small>本次未开启录像</small>
+  <p>缺少截图 · #9 未采样，#12 未采样</p>
+  
+  
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-9">#9　点击「sync」 ↗</a></p><p><a href="#step-12">#12　点击「重新加载」 ↗</a></p></details>
+  </article></section><section role="tabpanel" id="panel-interaction" aria-labelledby="tab-interaction" tabindex="0"><h2>功能与交互</h2><p class="conclusion">按步骤复查操作响应与页面反馈。功能结论需有明确的业务预期和验证证据。仅展开筛选器、收到响应或看到数据变化，都不足以判断筛选生效。</p><details class="signals" open><summary>请求与界面状态 · 8 步</summary>
+      <p class="muted">按操作关联当前视口的采样结果。多个区域可能同时更新，需结合步骤截图复核。未采到等待画面时，无法判断加载提示是否出现。</p>
+      <div class="signal"><span><strong>模拟 Mock JSON（含查询参数） · 请求 #5</strong><br>未采到等待画面 · 末次未见加载标记 · 有错误提示 · 重试入口未发现 · 可见零值 0 处，大数值 3 处，长文本 0 处，异常占位值 0 处</span><div><a href="#step-6">#6</a></div></div><div class="signal"><span><strong>模拟 超时 3000 ms（含查询参数） · 请求 #8</strong><br>请求等待期间 16 次采样，0 次发现加载标记 · 末次未见加载标记 · 有错误提示 · 重试入口中心可命中</span><div><a href="#step-9">#9</a></div></div><div class="signal"><span><strong>模拟 HTTP 500（含查询参数） · 请求 #9</strong><br>未采到等待画面 · 末次未见加载标记 · 有错误提示 · 重试入口中心可命中</span><div><a href="#step-12">#12</a></div></div><div class="signal"><span><strong>模拟 Mock JSON（含查询参数） · 请求 #11</strong><br>未采到等待画面 · 末次未见加载标记 · 有错误提示 · 重试入口未发现 · 可见零值 1 处，大数值 2 处，长文本 0 处，异常占位值 0 处</span><div><a href="#step-15">#15</a></div></div><div class="signal"><span><strong>模拟 Mock JSON（含查询参数） · 请求 #14</strong><br>未采到等待画面 · 末次未见加载标记 · 有错误提示 · 重试入口未发现 · 可见零值 0 处，大数值 3 处，长文本 0 处，异常占位值 0 处</span><div><a href="#step-18">#18</a></div></div><div class="signal"><span><strong>模拟 Mock JSON（含查询参数） · 请求 #16</strong><br>未采到等待画面 · 末次未见加载标记 · 有错误提示 · 重试入口未发现 · 可见零值 0 处，大数值 2 处，长文本 0 处，异常占位值 0 处</span><div><a href="#step-21">#21</a></div></div><div class="signal"><span><strong>模拟 Mock JSON（含查询参数） · 请求 #17</strong><br>未采到等待画面 · 末次未见加载标记 · 有错误提示 · 重试入口未发现 · 可见零值 0 处，大数值 2 处，长文本 1 处，异常占位值 0 处</span><div><a href="#step-24">#24</a></div></div><div class="signal"><span><strong>模拟 Mock JSON（含查询参数） · 请求 #21</strong><br>未采到等待画面 · 末次未见加载标记 · 有错误提示 · 有空状态 · 重试入口未发现 · 可见零值 0 处，大数值 2 处，长文本 0 处，异常占位值 0 处</span><div><a href="#step-29">#29</a></div></div></details><article id="issue-3">
+  <div class="top"><small>问题 03</small><span class="tag P3">P3</span><small>1720×832</small></div>
+  <h3>查询失败直接显示英文技术信息，超时时长误报为 0ms</h3>
+  
+  <div class="comparison"><div><b>实际表现</b>请求 #8 实测 3045 ms，卡片显示 timeout of 0ms exceeded。重试命中 #9 后显示 Request failed with status code 500。两种故障均为模拟。</div><div><b>预期表现</b>超时和服务错误应给出可理解的中文提示与重试指引，不显示错误时长。</div></div>
+  <h4>复现路径</h4><ol><li>左侧卡片正常取数后，模拟 getData 超时 3 秒并刷新。</li><li>改为 HTTP 500 后点重新加载，再用成功 Mock 重试。</li></ol>
+  <aside><strong>关联信号</strong><p>模拟条件 · 模拟 Mock JSON（含查询参数） · POST getData</p><p>界面观察 · 模拟 Mock JSON（含查询参数） · 请求 #5 · 未采到等待画面 · 末次未见加载标记 · 有错误提示 · 重试入口未发现 · 可见零值 0 处，大数值 3 处，长文本 0 处，异常占位值 0 处</p><p>请求 #5 POST getData · 200 · 3 ms（模拟）</p><p>界面待核 · 等待至少 1 秒，采样未发现加载提示</p><p>界面待核 · 模拟超时后界面显示 0ms，请核对实际等待时长</p><p>模拟条件 · 模拟 超时 3000 ms（含查询参数） · POST getData</p><p>界面观察 · 模拟 超时 3000 ms（含查询参数） · 请求 #8 · 请求等待期间 16 次采样，0 次发现加载标记 · 末次未见加载标记 · 有错误提示 · 重试入口中心可命中</p><p>请求 #8 POST getData · ERR_TIMED_OUT · 3045 ms（模拟）</p><p>页面反馈 · 加载失败，卡片显示 timeout of 0ms exceeded 和「重新加载」。</p><p>界面待核 · 页面直接显示技术错误信息</p><p>模拟条件 · 模拟 HTTP 500（含查询参数） · POST getData</p><p>界面观察 · 模拟 HTTP 500（含查询参数） · 请求 #9 · 未采到等待画面 · 末次未见加载标记 · 有错误提示 · 重试入口中心可命中</p><p>请求 #9 POST getData · 500 · 2 ms（模拟）</p><p>页面反馈 · 加载失败，卡片显示 Request failed with status code 500 和「重新加载」。</p><p>界面观察 · 模拟 Mock JSON（含查询参数） · 请求 #11 · 未采到等待画面 · 末次未见加载标记 · 有错误提示 · 重试入口未发现 · 可见零值 1 处，大数值 2 处，长文本 0 处，异常占位值 0 处</p><p>请求 #11 POST getData · 200 · 2 ms（模拟）</p><p>页面反馈 · 重试命中成功的 Mock 响应，卡片恢复显示 0。</p></aside>
+  
+  <small>本次未开启录像</small>
+  <p>缺少截图 · #6 未采样，#9 未采样，#12 未采样，#15 未采样</p>
+  
+  
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-6">#6　点击「sync」 ↗</a></p><p><a href="#step-9">#9　点击「sync」 ↗</a></p><p><a href="#step-12">#12　点击「重新加载」 ↗</a></p><p><a href="#step-15">#15　点击「重新加载」 ↗</a></p></details>
+  </article><details class="signals"><summary>待核查信号 · 3 类</summary>
+      <p><small>相同信号按文本合并，可按步骤复核。信号不计入已确认问题。</small></p>
+      <div class="signal"><span>界面待核 · 等待至少 1 秒，采样未发现加载提示</span><div><a href="#step-9">#9</a></div></div><div class="signal"><span>界面待核 · 模拟超时后界面显示 0ms，请核对实际等待时长</span><div><a href="#step-9">#9</a></div></div><div class="signal"><span>界面待核 · 页面直接显示技术错误信息</span><div><a href="#step-12">#12</a></div></div></details></section><section role="tabpanel" id="panel-network" aria-labelledby="tab-network" tabindex="0"><div class="subnav" role="tablist" aria-label="网络与性能"><a role="tab" href="#net-overview" id="sub-net-overview" aria-controls="net-overview" aria-selected="true">性能概览</a><a role="tab" href="#ranking" id="sub-ranking" aria-controls="ranking" aria-selected="false">接口排名</a><a role="tab" href="#exceptions" id="sub-exceptions" aria-controls="exceptions" aria-selected="false">异常请求</a><a role="tab" href="#repeats" id="sub-repeats" aria-controls="repeats" aria-selected="false">重复请求</a><a role="tab" href="#panel-runtime" id="sub-panel-runtime" aria-controls="panel-runtime" aria-selected="false">运行时异常</a><a role="tab" href="#waterfall" id="sub-waterfall" aria-controls="waterfall" aria-selected="false">请求瀑布图</a></div><div role="tabpanel" class="net-pane" id="net-overview" aria-labelledby="sub-net-overview" tabindex="0"><div class="net-stats"><a href="#ranking">接口请求 <span>↗</span><b class="">8</b></a><a href="#exceptions">失败请求 <span>↗</span><b class="">0</b></a><a href="#ranking">慢请求 <span>↗</span><b class="">0</b></a><a href="#repeats">疑似重复 <span>↗</span><b class="">0</b></a></div>
+    <div class="summary-grid"><div class="notes"><h3>首屏加载</h3><p class="muted">未覆盖首屏加载。</p></div><div class="notes"><div class="top"><h3>接口耗时分布</h3><a href="#panel-network">查看排名 →</a></div>
+      <p class="muted">没有可统计耗时的成功样本。</p></div></div>
+    <div class="notes scope"><strong>登录后开始观察 · Fetch/XHR</strong><div class="breakdown"><span>HTTP 错误 <b>0</b></span><span>网络失败 <b>0</b></span><span>业务失败 <b>0</b></span><span>疑似异常 <b>0</b></span><span>保护拦截 <b>0</b></span><span>接口模拟 <b>8</b></span><span>未完成 <b>0</b></span></div><small>未判定业务结果 0 次。<a href="#exceptions">查看异常请求 →</a></small></div>
+    <div class="notes"><h3>接口模拟诊断</h3><div class="measure"><strong>规则 #4 · 模拟 Mock JSON（含查询参数） · POST getData</strong>　命中 1 次</div><div class="measure"><strong>规则 #8 · 模拟 超时 3000 ms（含查询参数） · POST getData</strong>　命中 1 次</div><div class="measure"><strong>规则 #11 · 模拟 HTTP 500（含查询参数） · POST getData</strong>　命中 1 次</div><div class="measure"><strong>规则 #14 · 模拟 Mock JSON（含查询参数） · POST getData</strong>　命中 1 次</div><div class="measure"><strong>规则 #17 · 模拟 Mock JSON（含查询参数） · POST getData</strong>　命中 1 次</div><div class="measure"><strong>规则 #20 · 模拟 Mock JSON（含查询参数） · POST getData</strong>　命中 1 次</div><div class="measure"><strong>规则 #23 · 模拟 Mock JSON（含查询参数） · POST getData</strong>　命中 1 次</div><div class="measure"><strong>规则 #28 · 模拟 Mock JSON（含查询参数） · POST getData</strong>　命中 1 次</div></div>
+    <p class="muted">以下接口由测试工具模拟，未访问后端，不计入真实失败和接口耗时排名。请结合截图复核页面反馈。</p><div class="notes"><h3>接口模拟命中记录 · 8</h3><div class="measure"><span class="method">POST</span> <span class="path">getData · 模拟 Mock JSON（含查询参数）</span><br><a href="#step-6">#6 点击「sync」</a>　<a href="#request-5">请求 #5</a>　200　3 ms　已完成</div><div class="measure"><span class="method">POST</span> <span class="path">getData · 模拟 超时 3000 ms（含查询参数）</span><br><a href="#step-9">#9 点击「sync」</a>　<a href="#request-8">请求 #8</a>　ERR_TIMED_OUT　3045 ms　网络失败</div><div class="measure"><span class="method">POST</span> <span class="path">getData · 模拟 HTTP 500（含查询参数）</span><br><a href="#step-12">#12 点击「重新加载」</a>　<a href="#request-9">请求 #9</a>　500　2 ms　HTTP 错误</div><div class="measure"><span class="method">POST</span> <span class="path">getData · 模拟 Mock JSON（含查询参数）</span><br><a href="#step-15">#15 点击「重新加载」</a>　<a href="#request-11">请求 #11</a>　200　2 ms　已完成</div><div class="measure"><span class="method">POST</span> <span class="path">getData · 模拟 Mock JSON（含查询参数）</span><br><a href="#step-18">#18 点击「sync」</a>　<a href="#request-14">请求 #14</a>　200　1 ms　已完成</div><div class="measure"><span class="method">POST</span> <span class="path">getData · 模拟 Mock JSON（含查询参数）</span><br><a href="#step-21">#21 点击「sync」</a>　<a href="#request-16">请求 #16</a>　200　2 ms　已完成</div><div class="measure"><span class="method">POST</span> <span class="path">getData · 模拟 Mock JSON（含查询参数）</span><br><a href="#step-24">#24 点击「sync」</a>　<a href="#request-17">请求 #17</a>　200　10 ms　已完成</div><div class="measure"><span class="method">POST</span> <span class="path">getData · 模拟 Mock JSON（含查询参数）</span><br><a href="#step-29">#29 点击「sync」</a>　<a href="#request-21">请求 #21</a>　200　1 ms　已完成</div></div>
+    <details id="durations"><summary>操作耗时 · 53 步</summary><p><small>响应后等待包含交互、采样和稳定等待，不能直接视为渲染耗时。</small></p><div class="measure"><a href="#step-1">#1 接入已打开的页面</a>　观察到稳定 624 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-2">#2 悬停「sync」</a>　观察到稳定 869 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-3">#3 悬停「卡片标题」</a>　观察到稳定 870 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-4">#4 网络条件 · 模拟 Mock JSON（含查询参数） · POST getData</a>　观察到稳定 666 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-5">#5 复查页面</a>　观察到稳定 610 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-6">#6 点击「sync」</a>　含接口模拟　观察到稳定 697 ms　末次请求结束 149 ms　响应后等待 548 ms</div><div class="measure"><a href="#step-7">#7 网络条件 · 正常网络</a>　观察到稳定 615 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-8">#8 网络条件 · 模拟 超时 3000 ms（含查询参数） · POST getData</a>　观察到稳定 633 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-9">#9 点击「sync」</a>　含接口模拟　观察到稳定 3659 ms　末次请求结束 3203 ms　响应后等待 456 ms</div><div class="measure"><a href="#step-10">#10 网络条件 · 正常网络</a>　观察到稳定 601 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-11">#11 网络条件 · 模拟 HTTP 500（含查询参数） · POST getData</a>　观察到稳定 593 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-12">#12 点击「重新加载」</a>　含接口模拟　观察到稳定 953 ms　末次请求结束 175 ms　响应后等待 778 ms</div><div class="measure"><a href="#step-13">#13 网络条件 · 正常网络</a>　观察到稳定 633 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-14">#14 网络条件 · 模拟 Mock JSON（含查询参数） · POST getData</a>　观察到稳定 602 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-15">#15 点击「重新加载」</a>　含接口模拟　观察到稳定 780 ms　末次请求结束 201 ms　响应后等待 579 ms</div><div class="measure"><a href="#step-16">#16 网络条件 · 正常网络</a>　观察到稳定 605 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-17">#17 网络条件 · 模拟 Mock JSON（含查询参数） · POST getData</a>　观察到稳定 623 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-18">#18 点击「sync」</a>　含接口模拟　观察到稳定 703 ms　末次请求结束 184 ms　响应后等待 519 ms</div><div class="measure"><a href="#step-19">#19 网络条件 · 正常网络</a>　观察到稳定 620 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-20">#20 网络条件 · 模拟 Mock JSON（含查询参数） · POST getData</a>　观察到稳定 604 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-21">#21 点击「sync」</a>　含接口模拟　观察到稳定 666 ms　末次请求结束 110 ms　响应后等待 556 ms</div><div class="measure"><a href="#step-22">#22 网络条件 · 正常网络</a>　观察到稳定 574 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-23">#23 网络条件 · 模拟 Mock JSON（含查询参数） · POST getData</a>　观察到稳定 597 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-24">#24 点击「sync」</a>　含接口模拟　观察到稳定 710 ms　末次请求结束 189 ms　响应后等待 521 ms</div><div class="measure"><a href="#step-25">#25 网络条件 · 正常网络</a>　观察到稳定 610 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-26">#26 悬停「长文本测试值」</a>　观察到稳定 851 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-27">#27 复查页面</a>　观察到稳定 586 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-28">#28 网络条件 · 模拟 Mock JSON（含查询参数） · POST getData</a>　观察到稳定 615 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-29">#29 点击「sync」</a>　含接口模拟　观察到稳定 850 ms　末次请求结束 127 ms　响应后等待 723 ms</div><div class="measure"><a href="#step-30">#30 网络条件 · 正常网络</a>　观察到稳定 600 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-31">#31 悬停「more」</a>　观察到稳定 876 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-32">#32 点击「more」</a>　观察到稳定 727 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-33">#33 悬停「移入」</a>　观察到稳定 909 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-34">#34 悬停「图表标题」</a>　观察到稳定 874 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-35">#35 按 Esc 返回</a>　观察到稳定 855 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-36">#36 复查页面</a>　观察到稳定 626 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-37">#37 复查页面</a>　观察到稳定 638 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-38">#38 在「仪表盘内容区」内滚动 620 px</a>　观察到稳定 1007 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-39">#39 复查页面</a>　观察到稳定 618 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-40">#40 在「仪表盘内容区」内滚动 -485 px</a>　观察到稳定 1404 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-41">#41 复查页面</a>　观察到稳定 616 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-42">#42 在「仪表盘内容区」内滚动 -35 px</a>　观察到稳定 689 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-43">#43 复查页面</a>　观察到稳定 605 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-44">#44 在「仪表盘内容区」内滚动 -40 px</a>　观察到稳定 722 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-45">#45 复查页面</a>　观察到稳定 598 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-46">#46 在「仪表盘内容区」内滚动 -60 px</a>　观察到稳定 697 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-47">#47 复查页面</a>　观察到稳定 617 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-48">#48 在「仪表盘内容区」内滚动 100 px</a>　观察到稳定 683 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-49">#49 复查页面</a>　观察到稳定 617 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-50">#50 在「仪表盘内容区」内滚动 -40 px</a>　观察到稳定 660 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-51">#51 复查页面</a>　观察到稳定 582 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-52">#52 在「仪表盘内容区」内滚动 -60 px</a>　观察到稳定 677 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-53">#53 复查页面</a>　观察到稳定 589 ms　末次请求结束 —　响应后等待 —</div></details></div><div role="tabpanel" class="net-pane" id="ranking" aria-labelledby="sub-ranking" tabindex="0"><div class="notes muted">仅命中接口模拟，没有可排名的真实请求。</div></div><div role="tabpanel" class="net-pane" id="exceptions" aria-labelledby="sub-exceptions" tabindex="0"><div class="notes muted">未发现异常、拦截或未完成的请求。</div></div><div role="tabpanel" class="net-pane" id="repeats" aria-labelledby="sub-repeats" tabindex="0"><div class="notes muted">未发现疑似重复请求。</div></div><div role="tabpanel" class="net-pane" id="panel-runtime" aria-labelledby="sub-panel-runtime" tabindex="0"><div class="notes muted">观察期间未捕获控制台错误、未捕获异常或资源加载失败。</div></div><div role="tabpanel" class="net-pane" id="waterfall" aria-labelledby="sub-waterfall" tabindex="0"><div class="notes"><h3>请求瀑布图</h3><small>横条按每一步的请求时间范围单独缩放，起点为该步骤开始时间。</small><h4><a href="#step-6">#6 点击「sync」</a></h4><div class="measure" id="request-5"><span class="method">POST</span> <span class="path">getData · 模拟 Mock JSON（含查询参数）</span><br>+146 ms　<a href="#step-6">#6 点击「sync」</a>　<a href="#request-5">请求 #5</a>　200　3 ms　已完成<div class="track"><i style="margin-left:97.98657718120805%;width:2.0134228187919465%;background:#147e78"></i></div></div><h4><a href="#step-9">#9 点击「sync」</a></h4><div class="measure" id="request-8"><span class="method">POST</span> <span class="path">getData · 模拟 超时 3000 ms（含查询参数）</span><br>+158 ms　<a href="#step-9">#9 点击「sync」</a>　<a href="#request-8">请求 #8</a>　ERR_TIMED_OUT　3045 ms　网络失败<div class="track"><i style="margin-left:4.932875429285045%;width:95.06712457071495%;background:#c84a39"></i></div></div><h4><a href="#step-12">#12 点击「重新加载」</a></h4><div class="measure" id="request-9"><span class="method">POST</span> <span class="path">getData · 模拟 HTTP 500（含查询参数）</span><br>+173 ms　<a href="#step-12">#12 点击「重新加载」</a>　<a href="#request-9">请求 #9</a>　500　2 ms　HTTP 错误<div class="track"><i style="margin-left:98.85714285714286%;width:1.1428571428571428%;background:#c84a39"></i></div></div><h4><a href="#step-15">#15 点击「重新加载」</a></h4><div class="measure" id="request-11"><span class="method">POST</span> <span class="path">getData · 模拟 Mock JSON（含查询参数）</span><br>+199 ms　<a href="#step-15">#15 点击「重新加载」</a>　<a href="#request-11">请求 #11</a>　200　2 ms　已完成<div class="track"><i style="margin-left:99.0049751243781%;width:0.9950248756218906%;background:#147e78"></i></div></div><h4><a href="#step-18">#18 点击「sync」</a></h4><div class="measure" id="request-14"><span class="method">POST</span> <span class="path">getData · 模拟 Mock JSON（含查询参数）</span><br>+183 ms　<a href="#step-18">#18 点击「sync」</a>　<a href="#request-14">请求 #14</a>　200　1 ms　已完成<div class="track"><i style="margin-left:99.45652173913044%;width:0.5434782608695652%;background:#147e78"></i></div></div><h4><a href="#step-21">#21 点击「sync」</a></h4><div class="measure" id="request-16"><span class="method">POST</span> <span class="path">getData · 模拟 Mock JSON（含查询参数）</span><br>+108 ms　<a href="#step-21">#21 点击「sync」</a>　<a href="#request-16">请求 #16</a>　200　2 ms　已完成<div class="track"><i style="margin-left:98.18181818181819%;width:1.8181818181818181%;background:#147e78"></i></div></div><h4><a href="#step-24">#24 点击「sync」</a></h4><div class="measure" id="request-17"><span class="method">POST</span> <span class="path">getData · 模拟 Mock JSON（含查询参数）</span><br>+179 ms　<a href="#step-24">#24 点击「sync」</a>　<a href="#request-17">请求 #17</a>　200　10 ms　已完成<div class="track"><i style="margin-left:94.70899470899471%;width:5.291005291005291%;background:#147e78"></i></div></div><h4><a href="#step-29">#29 点击「sync」</a></h4><div class="measure" id="request-21"><span class="method">POST</span> <span class="path">getData · 模拟 Mock JSON（含查询参数）</span><br>+126 ms　<a href="#step-29">#29 点击「sync」</a>　<a href="#request-21">请求 #21</a>　200　1 ms　已完成<div class="track"><i style="margin-left:99.21259842519684%;width:0.7874015748031497%;background:#147e78"></i></div></div></div></div></section><section role="tabpanel" id="panel-exploration" aria-labelledby="tab-exploration" tabindex="0">
+
+<section id="evidence"><h2>验收记录</h2><div class="notes"><p>本报告来自 Davinci 仪表盘实测，保留 53 步操作和 4 项问题。公开版已省略原始截图、业务数据、内网地址及后台流量，仅展示模拟的 getData 请求。</p><p>第 9 步模拟超时，第 12 步重试模拟 HTTP 500，第 15 步用成功的 Mock 响应验证恢复。第 47 至 53 步复查滚动遮挡。</p><small>只覆盖已探索的视口与页面。概览按信号去重，操作记录保留重复请求与异常。CSS 列出浏览器匹配的规则，接口与反馈按时间关联，均需复核。</small></div>
+<details><summary>原始信号 · 3 条</summary><aside>第 9 步 · 点击「sync」<p>界面待核 · 等待至少 1 秒，采样未发现加载提示</p><p>界面待核 · 模拟超时后界面显示 0ms，请核对实际等待时长</p></aside><aside>第 12 步 · 点击「重新加载」<p>界面待核 · 页面直接显示技术错误信息</p></aside></details>
+<details><summary>完整操作记录 · 53 步</summary><div class="entry" id="step-1"><small>#1　10:15:19　1720×832</small><p>接入已打开的页面</p></div><div class="entry" id="step-2"><small>#2　10:15:43　1720×832</small><p>悬停「sync」</p></div><div class="entry" id="step-3"><small>#3　10:15:54　1720×832</small><p>悬停「卡片标题」</p></div><div class="entry" id="step-4"><small>#4　10:16:10　1720×832</small><p>网络条件 · 模拟 Mock JSON（含查询参数） · POST getData</p><aside><p>模拟条件 · 模拟 Mock JSON（含查询参数） · POST getData</p></aside></div><div class="entry" id="step-5"><small>#5　10:16:31　1720×832</small><p>复查页面</p><aside><p>模拟条件 · 模拟 Mock JSON（含查询参数） · POST getData</p></aside></div><div class="entry" id="step-6"><small>#6　10:16:44　1720×832</small><p>点击「sync」</p><div class="jump"><a href="#request-5">请求 #5 ↗</a></div><aside><p>模拟条件 · 模拟 Mock JSON（含查询参数） · POST getData</p><p>界面观察 · 模拟 Mock JSON（含查询参数） · 请求 #5 · 未采到等待画面 · 末次未见加载标记 · 有错误提示 · 重试入口未发现 · 可见零值 0 处，大数值 3 处，长文本 0 处，异常占位值 0 处</p><p>请求 #5 POST getData · 200 · 3 ms（模拟）</p></aside></div><div class="entry" id="step-7"><small>#7　10:16:49　1720×832</small><p>网络条件 · 正常网络</p></div><div class="entry" id="step-8"><small>#8　10:16:56　1720×832</small><p>网络条件 · 模拟 超时 3000 ms（含查询参数） · POST getData</p><aside><p>模拟条件 · 模拟 超时 3000 ms（含查询参数） · POST getData</p></aside></div><div class="entry" id="step-9"><small>#9　10:17:06　1720×832</small><p>点击「sync」</p><div class="jump"><a href="#request-8">请求 #8 ↗</a></div><aside><p>界面待核 · 等待至少 1 秒，采样未发现加载提示</p><p>界面待核 · 模拟超时后界面显示 0ms，请核对实际等待时长</p><p>模拟条件 · 模拟 超时 3000 ms（含查询参数） · POST getData</p><p>界面观察 · 模拟 超时 3000 ms（含查询参数） · 请求 #8 · 请求等待期间 16 次采样，0 次发现加载标记 · 末次未见加载标记 · 有错误提示 · 重试入口中心可命中</p><p>请求 #8 POST getData · ERR_TIMED_OUT · 3045 ms（模拟）</p><p>页面反馈 · 加载失败，卡片显示 timeout of 0ms exceeded 和「重新加载」。</p></aside></div><div class="entry" id="step-10"><small>#10　10:17:12　1720×832</small><p>网络条件 · 正常网络</p></div><div class="entry" id="step-11"><small>#11　10:17:20　1720×832</small><p>网络条件 · 模拟 HTTP 500（含查询参数） · POST getData</p><aside><p>模拟条件 · 模拟 HTTP 500（含查询参数） · POST getData</p></aside></div><div class="entry" id="step-12"><small>#12　10:17:29　1720×832</small><p>点击「重新加载」</p><div class="jump"><a href="#request-9">请求 #9 ↗</a></div><aside><p>界面待核 · 页面直接显示技术错误信息</p><p>模拟条件 · 模拟 HTTP 500（含查询参数） · POST getData</p><p>界面观察 · 模拟 HTTP 500（含查询参数） · 请求 #9 · 未采到等待画面 · 末次未见加载标记 · 有错误提示 · 重试入口中心可命中</p><p>请求 #9 POST getData · 500 · 2 ms（模拟）</p><p>页面反馈 · 加载失败，卡片显示 Request failed with status code 500 和「重新加载」。</p></aside></div><div class="entry" id="step-13"><small>#13　10:17:33　1720×832</small><p>网络条件 · 正常网络</p></div><div class="entry" id="step-14"><small>#14　10:17:43　1720×832</small><p>网络条件 · 模拟 Mock JSON（含查询参数） · POST getData</p><aside><p>模拟条件 · 模拟 Mock JSON（含查询参数） · POST getData</p></aside></div><div class="entry" id="step-15"><small>#15　10:17:50　1720×832</small><p>点击「重新加载」</p><div class="jump"><a href="#request-11">请求 #11 ↗</a></div><aside><p>模拟条件 · 模拟 Mock JSON（含查询参数） · POST getData</p><p>界面观察 · 模拟 Mock JSON（含查询参数） · 请求 #11 · 未采到等待画面 · 末次未见加载标记 · 有错误提示 · 重试入口未发现 · 可见零值 1 处，大数值 2 处，长文本 0 处，异常占位值 0 处</p><p>请求 #11 POST getData · 200 · 2 ms（模拟）</p><p>页面反馈 · 重试命中成功的 Mock 响应，卡片恢复显示 0。</p></aside></div><div class="entry" id="step-16"><small>#16　10:17:54　1720×832</small><p>网络条件 · 正常网络</p></div><div class="entry" id="step-17"><small>#17　10:18:09　1720×832</small><p>网络条件 · 模拟 Mock JSON（含查询参数） · POST getData</p><aside><p>模拟条件 · 模拟 Mock JSON（含查询参数） · POST getData</p></aside></div><div class="entry" id="step-18"><small>#18　10:18:16　1720×832</small><p>点击「sync」</p><div class="jump"><a href="#request-14">请求 #14 ↗</a></div><aside><p>模拟条件 · 模拟 Mock JSON（含查询参数） · POST getData</p><p>界面观察 · 模拟 Mock JSON（含查询参数） · 请求 #14 · 未采到等待画面 · 末次未见加载标记 · 有错误提示 · 重试入口未发现 · 可见零值 0 处，大数值 3 处，长文本 0 处，异常占位值 0 处</p><p>请求 #14 POST getData · 200 · 1 ms（模拟）</p></aside></div><div class="entry" id="step-19"><small>#19　10:18:20　1720×832</small><p>网络条件 · 正常网络</p></div><div class="entry" id="step-20"><small>#20　10:18:28　1720×832</small><p>网络条件 · 模拟 Mock JSON（含查询参数） · POST getData</p><aside><p>模拟条件 · 模拟 Mock JSON（含查询参数） · POST getData</p></aside></div><div class="entry" id="step-21"><small>#21　10:18:34　1720×832</small><p>点击「sync」</p><div class="jump"><a href="#request-16">请求 #16 ↗</a></div><aside><p>模拟条件 · 模拟 Mock JSON（含查询参数） · POST getData</p><p>界面观察 · 模拟 Mock JSON（含查询参数） · 请求 #16 · 未采到等待画面 · 末次未见加载标记 · 有错误提示 · 重试入口未发现 · 可见零值 0 处，大数值 2 处，长文本 0 处，异常占位值 0 处</p><p>请求 #16 POST getData · 200 · 2 ms（模拟）</p></aside></div><div class="entry" id="step-22"><small>#22　10:18:38　1720×832</small><p>网络条件 · 正常网络</p></div><div class="entry" id="step-23"><small>#23　10:18:47　1720×832</small><p>网络条件 · 模拟 Mock JSON（含查询参数） · POST getData</p><aside><p>模拟条件 · 模拟 Mock JSON（含查询参数） · POST getData</p></aside></div><div class="entry" id="step-24"><small>#24　10:18:54　1720×832</small><p>点击「sync」</p><div class="jump"><a href="#request-17">请求 #17 ↗</a></div><aside><p>模拟条件 · 模拟 Mock JSON（含查询参数） · POST getData</p><p>界面观察 · 模拟 Mock JSON（含查询参数） · 请求 #17 · 未采到等待画面 · 末次未见加载标记 · 有错误提示 · 重试入口未发现 · 可见零值 0 处，大数值 2 处，长文本 1 处，异常占位值 0 处</p><p>请求 #17 POST getData · 200 · 10 ms（模拟）</p></aside></div><div class="entry" id="step-25"><small>#25　10:18:58　1720×832</small><p>网络条件 · 正常网络</p></div><div class="entry" id="step-26"><small>#26　10:19:10　1720×832</small><p>悬停「长文本测试值」</p></div><div class="entry" id="step-27"><small>#27　10:19:17　1720×832</small><p>复查页面</p></div><div class="entry" id="step-28"><small>#28　10:19:24　1720×832</small><p>网络条件 · 模拟 Mock JSON（含查询参数） · POST getData</p><aside><p>模拟条件 · 模拟 Mock JSON（含查询参数） · POST getData</p></aside></div><div class="entry" id="step-29"><small>#29　10:19:31　1720×832</small><p>点击「sync」</p><div class="jump"><a href="#request-21">请求 #21 ↗</a></div><aside><p>模拟条件 · 模拟 Mock JSON（含查询参数） · POST getData</p><p>界面观察 · 模拟 Mock JSON（含查询参数） · 请求 #21 · 未采到等待画面 · 末次未见加载标记 · 有错误提示 · 有空状态 · 重试入口未发现 · 可见零值 0 处，大数值 2 处，长文本 0 处，异常占位值 0 处</p><p>请求 #21 POST getData · 200 · 1 ms（模拟）</p></aside></div><div class="entry" id="step-30"><small>#30　10:19:36　1720×832</small><p>网络条件 · 正常网络</p></div><div class="entry" id="step-31"><small>#31　10:19:51　1720×832</small><p>悬停「more」</p></div><div class="entry" id="step-32"><small>#32　10:20:04　1720×832</small><p>点击「more」</p></div><div class="entry" id="step-33"><small>#33　10:20:18　1720×832</small><p>悬停「移入」</p></div><div class="entry" id="step-34"><small>#34　10:20:28　1720×832</small><p>悬停「图表标题」</p></div><div class="entry" id="step-35"><small>#35　10:20:37　1720×832</small><p>按 Esc 返回</p></div><div class="entry" id="step-36"><small>#36　10:20:44　1720×832</small><p>复查页面</p></div><div class="entry" id="step-37"><small>#37　10:20:51　1720×832</small><p>复查页面</p></div><div class="entry" id="step-38"><small>#38　10:21:16　1720×832</small><p>在「仪表盘内容区」内滚动 620 px</p></div><div class="entry" id="step-39"><small>#39　10:21:24　1720×832</small><p>复查页面</p></div><div class="entry" id="step-40"><small>#40　10:21:37　1720×832</small><p>在「仪表盘内容区」内滚动 -485 px</p></div><div class="entry" id="step-41"><small>#41　10:21:45　1720×832</small><p>复查页面</p></div><div class="entry" id="step-42"><small>#42　10:21:51　1720×832</small><p>在「仪表盘内容区」内滚动 -35 px</p></div><div class="entry" id="step-43"><small>#43　10:21:55　1720×832</small><p>复查页面</p></div><div class="entry" id="step-44"><small>#44　10:22:02　1720×832</small><p>在「仪表盘内容区」内滚动 -40 px</p></div><div class="entry" id="step-45"><small>#45　10:22:05　1720×832</small><p>复查页面</p></div><div class="entry" id="step-46"><small>#46　10:22:13　1720×832</small><p>在「仪表盘内容区」内滚动 -60 px</p></div><div class="entry" id="step-47"><small>#47　10:22:16　1720×832</small><p>复查页面</p><aside><p>页面反馈 · 回到顶部，按钮与筛选项可见。</p></aside></div><div class="entry" id="step-48"><small>#48　10:22:23　1720×832</small><p>在「仪表盘内容区」内滚动 100 px</p></div><div class="entry" id="step-49"><small>#49　10:22:26　1720×832</small><p>复查页面</p><aside><p>页面反馈 · 滚动到 100 px，浮动工具条遮挡格式刷和多选按钮中心。</p></aside></div><div class="entry" id="step-50"><small>#50　10:22:33　1720×832</small><p>在「仪表盘内容区」内滚动 -40 px</p></div><div class="entry" id="step-51"><small>#51　10:22:36　1720×832</small><p>复查页面</p><aside><p>页面反馈 · 回滚至 60 px，工具条遮住三个筛选项。</p></aside></div><div class="entry" id="step-52"><small>#52　10:22:43　1720×832</small><p>在「仪表盘内容区」内滚动 -60 px</p></div><div class="entry" id="step-53"><small>#53　10:22:47　1720×832</small><p>复查页面</p><aside><p>页面反馈 · 回到顶部，工具条遮挡消失。</p></aside></div></details></section>
+</section></main>
+<button type="button" class="back-top" title="返回顶部" aria-label="返回顶部" hidden>↑<span>返回顶部</span></button>
+<dialog id="gallery" aria-label="验收截图">
+  <div class="bar"><strong>截图预览</strong><span class="count"></span><span class="hint">左右滑动或按 ← → 切换　Esc 关闭</span><button type="button" class="dismiss" aria-label="关闭预览" autofocus>×</button></div>
+  <div class="slides" tabindex="0" aria-label="按步骤顺序浏览截图"></div>
+  <div class="bar"><button type="button" class="prev" aria-label="上一张">←</button><output aria-live="polite"></output><button type="button" class="next" aria-label="下一张">→</button></div>
+</dialog>
+<script>// Static, hash-authorized script embedded in each local report.
+(() => {
+  const backTop = document.querySelector(".back-top");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  function syncBackTop() {
+    backTop.hidden = window.scrollY < 120;
+  }
+  window.addEventListener("scroll", syncBackTop, { passive: true });
+  window.addEventListener("pageshow", syncBackTop);
+  syncBackTop();
+  backTop.onclick = () => {
+    document.querySelector("header").focus({ preventScroll: true });
+    window.scrollTo({
+      top: 0,
+      behavior: motion.matches ? "instant" : "smooth",
+    });
+  };
+
+  const viewer = document.querySelector("#gallery");
+  const track = viewer.querySelector(".slides");
+  const close = viewer.querySelector(".dismiss");
+  const prev = viewer.querySelector(".prev");
+  const next = viewer.querySelector(".next");
+  const caption = viewer.querySelector("output");
+  const count = viewer.querySelector(".count");
+  // The action log has one entry per screenshot, in chronological order.
+  const shots = Array.from(document.querySelectorAll(".entry .shot"));
+  let index = 0,
+    drag = null;
+  function update(i) {
+    index = Math.max(0, Math.min(shots.length - 1, i));
+    const shot = shots[index];
+    count.textContent = index + 1 + " / " + shots.length;
+    caption.textContent = shot.textContent + "　" + shot.dataset.action;
+    prev.disabled = index === 0;
+    next.disabled = index === shots.length - 1;
+  }
+  function go(i, smooth = true) {
+    update(i);
+    track.scrollTo({
+      left: index * track.clientWidth,
+      behavior: smooth && !motion.matches ? "smooth" : "instant",
+    });
+  }
+  document.addEventListener("click", (event) => {
+    const thumb = event.target.closest(".shot");
+    if (!thumb) return;
+    const n = shots.findIndex((s) => s.dataset.step === thumb.dataset.step);
+    if (n < 0) return;
+    if (!track.childElementCount) {
+      for (const shot of shots) {
+        const img = shot.querySelector("img").cloneNode();
+        img.draggable = false;
+        track.append(img);
+      }
+    }
+    viewer.showModal();
+    go(n, false);
+  });
+  close.onclick = () => viewer.close();
+  prev.onclick = () => go(index - 1);
+  next.onclick = () => go(index + 1);
+  viewer.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      go(index + (e.key === "ArrowRight" ? 1 : -1));
+    }
+  });
+  // Native horizontal scrolling handles trackpads and touch. Enable mouse drag too.
+  track.addEventListener("scroll", () => {
+    if (!drag && track.clientWidth)
+      update(Math.round(track.scrollLeft / track.clientWidth));
+  });
+  track.onpointerdown = (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    drag = { x: e.clientX, start: track.scrollLeft, step: index };
+    track.setPointerCapture(e.pointerId);
+    track.classList.add("dragging");
+  };
+  track.onpointermove = (e) => {
+    if (drag) track.scrollLeft = drag.start + drag.x - e.clientX;
+  };
+  track.onlostpointercapture = () => {
+    if (!drag) return;
+    const delta = track.scrollLeft - drag.start;
+    const target = drag.step + (Math.abs(delta) > 35 ? Math.sign(delta) : 0);
+    drag = null;
+    track.classList.remove("dragging");
+    go(target);
+  };
+  window.addEventListener("resize", () => {
+    if (viewer.open) go(index, false);
+  });
+  viewer.addEventListener("close", () => {
+    drag = null;
+    track.classList.remove("dragging");
+  });
+})();
+
+for (const panel of document.querySelectorAll(".replay")) {
+  const frames = [...panel.querySelectorAll("[data-label]")];
+  if (!frames.length) continue;
+  const button = panel.querySelector("button");
+  let index = 0,
+    timer;
+  function show(n) {
+    frames[index].hidden = true;
+    index = n;
+    frames[n].hidden = false;
+    panel.querySelector("span").textContent = frames[n].dataset.label;
+  }
+  function stop() {
+    clearInterval(timer);
+    timer = undefined;
+    button.textContent = index === frames.length - 1 ? "重播" : "播放";
+  }
+  button.onclick = () => {
+    if (timer) {
+      stop();
+      return;
+    }
+    if (index === frames.length - 1) show(0);
+    button.textContent = "暂停";
+    timer = setInterval(() => {
+      show(index + 1);
+      if (index === frames.length - 1) stop();
+    }, 1500);
+  };
+  panel.ontoggle = () => {
+    if (!panel.open) stop();
+  };
+  show(0);
+}
+
+// Local, fragment-only navigation keeps reports usable without a server.
+(() => {
+  const groups = [...document.querySelectorAll('[role="tablist"]')].map(
+    (nav) => {
+      const tabs = [...nav.querySelectorAll('[role="tab"]')];
+      const panels = tabs.map((t) =>
+        document.getElementById(t.getAttribute("aria-controls")),
+      );
+      return { nav, tabs, panels };
+    },
+  );
+  function select(target, focus = false) {
+    for (const { nav, tabs, panels } of groups) {
+      const current = panels.find((p) => p.contains(target)) || panels[0];
+      const tab = tabs[panels.indexOf(current)];
+      for (const panel of panels) {
+        if (!panel.hidden && panel !== current) {
+          panel.querySelectorAll("video").forEach((v) => v.pause());
+          panel
+            .querySelectorAll(".replay[open]")
+            .forEach((r) => (r.open = false));
+        }
+        panel.hidden = panel !== current;
+      }
+      for (const t of tabs) {
+        t.setAttribute("aria-selected", String(t === tab));
+        t.tabIndex = t === tab ? 0 : -1;
+      }
+      if (nav.clientWidth)
+        nav.scrollLeft =
+          tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
+      if (focus && current === target) tab.focus({ preventScroll: true });
+    }
+    if (!target) return;
+    if (target.matches('[role="tabpanel"]')) {
+      const main = target.closest("main > section");
+      if (
+        main.getBoundingClientRect().top < 70 ||
+        main.getBoundingClientRect().top > innerHeight / 2
+      )
+        main.scrollIntoView({ block: "start" });
+    } else {
+      const details = target.closest("details");
+      if (details) details.open = true;
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start" });
+    }
+  }
+  function route(focus) {
+    const hash = location.hash.slice(1);
+    select(
+      document.getElementById(
+        hash === "panel-logic" ? "panel-interaction" : hash,
+      ),
+      focus,
+    );
+  }
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (
+      !link ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    const target = document.getElementById(link.hash.slice(1));
+    if (!target?.closest('[role="tabpanel"]')) return;
+    event.preventDefault();
+    if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+    select(target, true);
+  });
+  for (const { nav, tabs } of groups)
+    nav.addEventListener("keydown", (event) => {
+      const i = tabs.indexOf(event.target);
+      if (i < 0) return;
+      const index = {
+        ArrowLeft: (i + tabs.length - 1) % tabs.length,
+        ArrowRight: (i + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+        " ": i,
+      }[event.key];
+      if (typeof index === "number") {
+        event.preventDefault();
+        tabs[index].click();
+      }
+    });
+  window.addEventListener("popstate", () => route(false));
+  window.addEventListener("hashchange", () => route(false));
+  route(false);
+
+  document.getElementById("priority")?.addEventListener("change", (event) => {
+    const level = event.target.value;
+    const rows = [...document.querySelectorAll(".finding")];
+    for (const row of rows) row.hidden = !!level && row.dataset.level !== level;
+    document.getElementById("no-findings").hidden = rows.some(
+      (row) => !row.hidden,
+    );
+  });
+  const table = document.querySelector(".rank table");
+  if (!table) return;
+  const search = document.getElementById("endpoint-search");
+  const filter = document.getElementById("endpoint-filter");
+  const sort = document.getElementById("endpoint-sort");
+  const rows = [...table.tBodies];
+  function apply() {
+    const q = search.value.trim().toLowerCase();
+    let count = 0;
+    for (const row of rows) {
+      row.hidden =
+        !row.querySelector(".endpoint").textContent.toLowerCase().includes(q) ||
+        (!!filter.value &&
+          !row.dataset.flags.split(" ").includes(filter.value));
+      if (!row.hidden) count++;
+    }
+    document.getElementById("endpoint-count").textContent = count
+      ? count + " 个接口"
+      : "没有匹配的接口";
+  }
+  search.addEventListener("input", apply);
+  filter.addEventListener("change", apply);
+  sort.addEventListener("change", () => {
+    const key = sort.value;
+    const value = (row) =>
+      row.dataset[key] === ""
+        ? Infinity
+        : Number(row.dataset[key]) * (key === "min" ? 1 : -1);
+    rows.sort(
+      (a, b) => value(a) - value(b) || a.dataset.order - b.dataset.order,
+    );
+    table.append(...rows);
+  });
+  table.addEventListener("click", (event) => {
+    const button = event.target.closest(".endpoint");
+    if (!button) return;
+    const calls = document.getElementById(button.getAttribute("aria-controls"));
+    calls.hidden = !calls.hidden;
+    button.setAttribute("aria-expanded", String(!calls.hidden));
+  });
+})();
+</script></body></html>

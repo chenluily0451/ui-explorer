@@ -1,0 +1,1854 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'sha256-NsglgfeKWKHnZz6bXvfdPTY/R/rv8uOaRbMtO8dngL0='">
+<title>UI Explorer · http://127.0.0.1:4188</title><style>* {
+  box-sizing: border-box;
+}
+body {
+  color: #172944;
+  background: #f3f6fb;
+  font:
+    15px/1.65 system-ui,
+    sans-serif;
+  margin: 0 auto;
+  max-width: 1180px;
+  padding: 24px 24px 80px;
+  overflow-wrap: anywhere;
+}
+header,
+article,
+details,
+.notes {
+  border-radius: 16px;
+  background: white;
+  padding: 24px;
+  margin-bottom: 14px;
+  border: 1px solid #e0e7ef;
+}
+header {
+  color: #fff;
+  background: linear-gradient(113deg, #102644, #1a4364);
+  padding: 26px 30px;
+}
+header strong {
+  letter-spacing: 0.13em;
+  color: #84ecdb;
+  font-size: 13px;
+}
+header span {
+  color: #aff5df;
+  background: #ffffff12;
+  border-radius: 20px;
+  padding: 2px 12px;
+  font-size: 12px;
+}
+.top,
+nav,
+h2 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.top small:last-child {
+  margin-left: auto;
+}
+h1 {
+  margin: 14px 0 0;
+  font-size: 27px;
+}
+header p {
+  color: #c3d8ee;
+  font-size: 14px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  padding-top: 15px;
+  margin-top: 20px;
+  border-top: 1px solid #ffffff2c;
+  font-size: 13px;
+  color: #d4e6fe;
+}
+.stats b {
+  display: block;
+  color: white;
+  font-size: 25px;
+}
+.stats div:first-child b {
+  color: #84ecdb;
+}
+a {
+  color: #1959b2;
+  text-decoration: none;
+  font-size: 14px;
+}
+a:hover {
+  text-decoration: underline;
+}
+h2 {
+  font-size: 20px;
+  margin: 26px 0 12px;
+}
+.back-top {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 2;
+  border: 1px solid #ffffff60;
+  border-radius: 24px;
+  padding: 0 16px;
+  height: 46px;
+  color: white;
+  background: #1959b2;
+  box-shadow: 0 4px 14px #10264438;
+  font: 600 22px/1 system-ui;
+  cursor: pointer;
+}
+.back-top span {
+  vertical-align: 2px;
+  margin-left: 6px;
+  font-size: 14px;
+}
+.back-top:hover {
+  background: #103f86;
+}
+@media (max-width: 640px) {
+  .back-top {
+    padding: 0;
+    width: 46px;
+  }
+  .back-top span {
+    display: none;
+  }
+}
+h3 {
+  margin: 8px 0 16px;
+  font-size: 21px;
+}
+h4 {
+  margin: 16px 0 8px;
+}
+small {
+  color: #536881;
+  font-size: 13px;
+}
+.tag {
+  font-size: 12px;
+  padding: 1px 10px;
+  background: #eff3fa;
+  color: #405879;
+  border-radius: 6px;
+  font-weight: 700;
+}
+.P1 {
+  background: #ffe9e6;
+  color: #b13028;
+}
+.P2 {
+  background: #fff2d6;
+  color: #985108;
+}
+.comparison {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.comparison div {
+  background: #f1f8f6;
+  padding: 14px 16px;
+  border-radius: 10px;
+}
+.comparison b {
+  display: block;
+  color: #17735f;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+.comparison div:first-child {
+  background: #fff5f3;
+}
+.comparison div:first-child b {
+  color: #b74231;
+}
+ol {
+  display: grid;
+  list-style: none;
+  padding: 0;
+  gap: 6px;
+  margin: 0 0 14px;
+  counter-reset: path;
+}
+li {
+  background: #eef4ff;
+  border-radius: 8px;
+  color: #244977;
+  padding: 6px 10px;
+  font-size: 14px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  counter-increment: path;
+}
+li:before {
+  content: counter(path);
+  flex-shrink: 0;
+  color: #fff;
+  background: #326cca;
+  border-radius: 50%;
+  display: inline-block;
+  text-align: center;
+  width: 20px;
+  line-height: 20px;
+  font-size: 12px;
+  margin-right: 7px;
+}
+aside {
+  margin: 12px 0;
+  color: #7c4b14;
+  background: #fffaee;
+  border-left: 3px solid #ecb24c;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+p {
+  margin: 4px 0;
+}
+details {
+  padding: 15px 20px;
+}
+summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.video {
+  border-radius: 10px;
+  background: #f6f9ff;
+  color: #1457ad;
+  padding: 12px;
+  margin-top: 12px;
+}
+video {
+  display: block;
+  width: 100%;
+  max-height: 540px;
+  background: #12213b;
+  border-radius: 10px;
+  margin: 12px 0;
+}
+.photos {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.shot {
+  display: inline-block;
+  width: min(220px, 100%);
+  font-size: 12px;
+}
+img {
+  display: block;
+  object-fit: contain;
+  background: #f1f5fa;
+  width: 100%;
+  height: 128px;
+  border: 1px solid #d5dfeb;
+  border-radius: 8px;
+  margin-bottom: 5px;
+}
+.entry {
+  border-top: 1px solid #dce6f3;
+  padding: 14px 0;
+  margin-top: 12px;
+}
+.notes p {
+  margin: 0 0 12px;
+}
+@media (max-width: 640px) {
+  body {
+    padding: 12px;
+  }
+  header,
+  article,
+  details,
+  .notes {
+    padding: 16px;
+  }
+  .stats {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .comparison {
+    grid-template-columns: 1fr;
+  }
+  h3 {
+    font-size: 18px;
+  }
+  .shot {
+    width: calc(50% - 6px);
+  }
+}
+
+.trace {
+  border: 0;
+  padding: 0;
+  color: #536884;
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+.trace summary {
+  font-weight: 500;
+}
+
+button.shot {
+  cursor: zoom-in;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  font-family: inherit;
+  color: #1959b2;
+}
+.shot:hover img,
+.shot:focus-visible img {
+  border-color: #326cca;
+}
+html:has(#gallery[open]) .back-top {
+  visibility: hidden;
+}
+html:has(#gallery[open]) {
+  overflow: hidden;
+}
+#gallery {
+  --arrow-size: clamp(44px, 5vw, 58px);
+  --arrow-inset: clamp(6px, 1.5vw, 28px);
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  background: transparent;
+  color: #fff;
+  overflow: hidden;
+}
+#gallery::backdrop {
+  background: rgb(9 18 34 / 96%);
+}
+#gallery[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#gallery .bar {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 10px clamp(12px, 3vw, 40px);
+  min-height: 60px;
+}
+#gallery .count {
+  color: #8decdc;
+  font-variant-numeric: tabular-nums;
+}
+#gallery .hint {
+  margin-left: auto;
+  color: #bccadc;
+  font-size: 13px;
+}
+#gallery button {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid #ffffff40;
+  background: #ffffff12;
+  color: white;
+  cursor: pointer;
+  font: 24px/1 system-ui;
+}
+#gallery button:hover:enabled {
+  background: #ffffff30;
+}
+#gallery button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+#gallery button:focus-visible {
+  outline: 2px solid #8decdc;
+}
+#gallery :is(.prev, .next) {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--arrow-size);
+  height: var(--arrow-size);
+  padding: 0;
+  font-size: 0;
+  background: #8decdc;
+  border: 2px solid #d4fff8;
+  box-shadow: 0 4px 16px #0005;
+  color: #0c2535;
+  outline-offset: 4px;
+}
+#gallery .prev {
+  left: var(--arrow-inset);
+}
+#gallery .next {
+  right: var(--arrow-inset);
+}
+#gallery :is(.prev, .next)::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24%;
+  aspect-ratio: 1;
+  border: solid currentColor;
+  border-width: 0 4px 4px 0;
+  transform: translate(-35%, -50%) rotate(135deg);
+}
+#gallery .next::before {
+  transform: translate(-65%, -50%) rotate(-45deg);
+}
+#gallery :is(.prev, .next):hover:enabled {
+  background: white;
+}
+#gallery .slides {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  user-select: none;
+  cursor: grab;
+}
+#gallery .slides.dragging {
+  scroll-snap-type: none;
+  cursor: grabbing;
+}
+#gallery .slides img {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0 calc(var(--arrow-size) + var(--arrow-inset) + 6px);
+  margin: 0;
+  border: 0;
+  background: transparent;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+#gallery output {
+  flex: 1;
+  text-align: center;
+  font-size: 14px;
+  max-height: 4.9em;
+  overflow: auto;
+}
+@media (max-width: 640px) {
+  #gallery .hint {
+    display: none;
+  }
+  #gallery .dismiss {
+    margin-left: auto;
+  }
+  #gallery .bar {
+    gap: 8px;
+  }
+  #gallery output {
+    font-size: 12px;
+  }
+}
+
+.regions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 18px;
+  padding: 16px;
+  margin: 14px 0;
+  background: #f6f8fb;
+  border-radius: 12px;
+}
+.regions svg {
+  border-radius: 6px;
+  overflow: hidden;
+}
+.replay {
+  margin: 12px 0;
+}
+.replay svg {
+  display: block;
+  max-height: 60vh;
+  width: 100%;
+}
+.replay button {
+  background: #1457ad;
+  color: white;
+  border: 0;
+  padding: 7px 16px;
+  border-radius: 6px;
+  margin: 12px 10px 12px 0;
+  cursor: pointer;
+}
+
+.measure {
+  padding: 8px 0;
+  font-size: 13px;
+}
+.track {
+  margin-top: 6px;
+  background: #eef3fa;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.track i {
+  display: block;
+  background: #147e78;
+  min-width: 2px;
+  height: 7px;
+  border-radius: 5px;
+}
+
+[hidden] {
+  display: none !important;
+}
+:root {
+  --border: #dfe7f1;
+  --accent: #096d68;
+  --muted: #536881;
+  --nav-height: 70px;
+}
+:focus-visible {
+  outline: 3px solid #2087a4;
+  outline-offset: 2px;
+}
+header strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+header .top,
+.notes .top {
+  justify-content: space-between;
+}
+header .top span:before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #84ecdb;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: 2px;
+}
+header {
+  background: linear-gradient(118deg, #112742, #173e5a 73%, #0b545f);
+}
+.stats b,
+.ring b,
+.bin b,
+.severity b {
+  font-variant-numeric: tabular-nums;
+}
+nav[role="tablist"] {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #fff;
+  gap: 2px;
+  padding: 5px;
+  box-shadow: 0 3px 10px #10264408;
+  scrollbar-width: thin;
+  scrollbar-color: #adc6d1 transparent;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 0 auto;
+  white-space: nowrap;
+  padding: 10px 13px;
+  color: #435978;
+  font-size: 15px;
+  font-weight: 580;
+  border-radius: 8px;
+}
+nav a:hover {
+  background: #f1f5fa;
+  text-decoration: none;
+}
+nav a[aria-selected="true"] {
+  background: #e1f3f0;
+  color: #075c58;
+  font-weight: 700;
+}
+nav span {
+  font-size: 12px;
+  min-width: 20px;
+  text-align: center;
+  border-radius: 6px;
+  background: #edf1f6;
+  color: #344d69;
+}
+nav a[aria-selected="true"] span {
+  background: var(--accent);
+  color: white;
+}
+[role="tabpanel"],
+.entry,
+article {
+  scroll-margin-top: var(--nav-height);
+}
+[role="tabpanel"]:focus:not(:focus-visible),
+.entry:focus,
+article:focus {
+  outline: none;
+}
+.entry:target,
+article:target {
+  box-shadow: 0 0 0 2px #12948d;
+  border-radius: 10px;
+}
+.entry:target {
+  padding: 12px;
+}
+.conclusion {
+  margin: 0 0 18px;
+  color: #405777;
+}
+.notes h3 {
+  font-size: 17px;
+  margin: 0;
+}
+.muted {
+  color: var(--muted);
+  font-size: 14px;
+}
+.summary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 16px;
+}
+.summary-grid .notes {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+.summary-grid .top,
+.summary-grid h3 {
+  margin-bottom: 6px;
+}
+.summary-grid .top h3 {
+  margin: 0;
+}
+.severity {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-height: 146px;
+}
+.severity > div + div {
+  flex: 1;
+}
+.severity > div + div > div {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 8px 0;
+  font-size: 14px;
+  color: #405574;
+}
+.severity b {
+  margin-left: auto;
+  color: #172944;
+}
+.severity i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.ring {
+  width: 138px;
+  height: 138px;
+  padding: 15px;
+  border-radius: 50%;
+  flex: none;
+}
+.ring div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fff;
+  height: 100%;
+  color: var(--muted);
+  font-size: 13px;
+}
+.ring b {
+  font-size: 29px;
+  line-height: 1.2;
+  margin: 0;
+}
+.bin {
+  display: grid;
+  grid-template-columns: 115px minmax(0, 1fr) 38px;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  color: #465d74;
+}
+.bin .track {
+  margin: 0;
+}
+.bin .track i {
+  min-width: 0;
+  height: 9px;
+}
+.bin b {
+  text-align: right;
+  color: #172944;
+}
+.finding,
+.signal {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid #e6ecf3;
+  margin-top: 6px;
+  font-size: 14px;
+}
+.finding {
+  color: #203956;
+}
+.finding:hover {
+  color: #096d68;
+  text-decoration: none;
+}
+.finding strong {
+  font-weight: 560;
+}
+.finding small {
+  white-space: nowrap;
+}
+.finding small,
+.signal div {
+  margin-left: auto;
+}
+.signal div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.signal a {
+  font-size: 13px;
+  background: #e9f1fd;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.shortcuts a {
+  display: flex;
+  justify-content: space-between;
+  background: white;
+  color: #335375;
+  padding: 14px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.shortcuts a:hover {
+  border-color: #137f80;
+  color: var(--accent);
+  text-decoration: none;
+}
+.tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+input,
+select {
+  font: inherit;
+  font-size: 14px;
+  background: #fff;
+  color: #233f60;
+  padding: 8px 12px;
+  max-width: 100%;
+  border: 1px solid #cbd7e4;
+  border-radius: 8px;
+}
+.tools input {
+  flex: 1;
+  min-width: 170px;
+}
+.tools small {
+  min-width: 84px;
+  text-align: right;
+}
+@media (max-width: 900px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .severity {
+    justify-content: space-evenly;
+  }
+  .severity > div + div {
+    max-width: 300px;
+  }
+  nav a {
+    font-size: 14px;
+    padding: 10px;
+  }
+}
+@media (max-width: 640px) {
+  body {
+    padding-bottom: 80px;
+  }
+  .stats b {
+    font-size: 22px;
+  }
+  .severity {
+    gap: 13px;
+    min-height: 120px;
+  }
+  .severity > div + div > div {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .ring {
+    width: 104px;
+    height: 104px;
+    padding: 11px;
+  }
+  .shortcuts {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .finding,
+  .signal {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .finding strong {
+    flex: 1;
+  }
+  .finding small,
+  .signal div {
+    width: 100%;
+  }
+  .finding small {
+    padding-left: 46px;
+  }
+  .tools input {
+    flex-basis: 100%;
+  }
+  .tools small {
+    text-align: left;
+  }
+  .tools select {
+    padding: 7px;
+    flex: 1;
+  }
+  .bin {
+    grid-template-columns: 100px minmax(0, 1fr) 28px;
+    font-size: 12px;
+  }
+}
+
+.jump {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0 16px;
+}
+.jump a {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--accent);
+  background: white;
+}
+.jump a:hover {
+  border-color: #137f80;
+  text-decoration: none;
+}
+.measure:target {
+  background: #e1f3f0;
+  border-radius: 6px;
+  padding: 10px;
+}
+.subnav {
+  position: relative;
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  white-space: nowrap;
+  margin: 10px 0 18px;
+  border-bottom: 1px solid #d4deea;
+  scrollbar-width: thin;
+}
+.subnav a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 550;
+  padding: 13px 3px 11px;
+  border-bottom: 3px solid transparent;
+}
+.subnav a:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+.subnav a[aria-selected="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  text-decoration: none;
+}
+.subnav span {
+  font-size: 12px;
+  padding: 0 6px;
+  background: #e3ebf5;
+  border-radius: 5px;
+}
+.net-pane :is(.measure, #durations, #slow) {
+  scroll-margin-top: var(--nav-height);
+}
+.net-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.net-stats a {
+  display: block;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 14px;
+  padding: 16px 22px;
+}
+.net-stats a:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+.net-stats span {
+  float: right;
+  color: var(--accent);
+}
+.net-stats b {
+  display: block;
+  font-size: 27px;
+  color: #172944;
+  margin-top: 4px;
+}
+.net-stats .warn {
+  color: #af411f;
+}
+.milestone {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  border-top: 1px solid #ebf0f5;
+  padding: 9px 0;
+  font-size: 14px;
+}
+.milestone b {
+  color: #172944;
+}
+.breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.breakdown span {
+  white-space: nowrap;
+}
+.breakdown b {
+  color: #172944;
+  margin-left: 3px;
+}
+@media (max-width: 640px) {
+  .breakdown {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .breakdown span {
+    display: flex;
+    justify-content: space-between;
+  }
+}
+.scope {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.net-pane {
+  font-variant-numeric: tabular-nums;
+}
+.net-pane .signal div {
+  display: block;
+}
+.net-pane .signal div:first-child {
+  margin-left: 0;
+}
+.net-pane .signal p {
+  margin: 6px 0;
+}
+.net-pane .measure {
+  border-top: 1px solid #ebf0f5;
+  line-height: 2;
+  padding: 12px 0;
+}
+#endpoint-count {
+  margin-left: 0;
+  margin-right: auto;
+  padding: 2px 9px;
+  border-radius: 12px;
+  background: #edf3f8;
+  color: var(--muted);
+}
+#ranking .tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 144px 168px;
+  gap: 12px;
+  margin: 16px 0 10px;
+}
+#ranking .tools :is(input, select) {
+  width: 100%;
+  height: 40px;
+  min-width: 0;
+  padding-block: 0;
+  line-height: normal;
+  background-repeat: no-repeat;
+}
+#endpoint-search {
+  max-width: 420px;
+  padding-left: 38px;
+  background-image:
+    radial-gradient(
+      circle,
+      transparent 4.5px,
+      var(--muted) 5px 6px,
+      transparent 6.5px
+    ),
+    linear-gradient(
+      45deg,
+      transparent 38%,
+      var(--muted) 40% 60%,
+      transparent 62%
+    );
+  background-size:
+    14px 14px,
+    6px 6px;
+  background-position:
+    12px calc(50% - 1px),
+    23px calc(50% + 6px);
+}
+#ranking .tools select {
+  appearance: none;
+  cursor: pointer;
+  padding-inline: 12px 34px;
+  background-image:
+    linear-gradient(
+      45deg,
+      transparent 37%,
+      var(--muted) 40% 60%,
+      transparent 63%
+    ),
+    linear-gradient(
+      -45deg,
+      transparent 37%,
+      var(--muted) 40% 60%,
+      transparent 63%
+    );
+  background-size: 6px 6px;
+  background-position:
+    right 17px center,
+    right 12px center;
+}
+#ranking .tools :is(input, select):hover {
+  border-color: #839db3;
+}
+#ranking .tools :is(input, select):focus {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  box-shadow: 0 0 0 3px #096d681a;
+}
+@media (forced-colors: active) {
+  #ranking .tools select {
+    appearance: auto;
+    background-image: none;
+    padding-right: 4px;
+  }
+}
+.rank {
+  margin: 14px 0;
+}
+.rank table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.rank :is(th, td) {
+  text-align: right;
+  padding: 14px 10px;
+  border-bottom: 1px solid #e4ebf3;
+}
+.rank th {
+  font-weight: 600;
+  background: #f3f7fb;
+  color: #45627d;
+  white-space: nowrap;
+  font-size: 13px;
+  width: 92px;
+}
+.rank th:first-child {
+  width: 56px;
+}
+.rank th:nth-child(3) {
+  width: 65px;
+}
+.rank :is(th, td):nth-child(2) {
+  text-align: left;
+  width: auto;
+}
+.rank :is(th, td):last-child:not([colspan]) {
+  width: 118px;
+  text-align: left;
+  padding-left: 24px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.rank td:nth-child(5) {
+  font-weight: 700;
+  color: var(--accent);
+  background: #f6fbfb;
+}
+.rank tbody tr:first-child:hover td {
+  background: #f4f8fc;
+}
+.rank .warn {
+  display: inline-block;
+  font-size: 12px;
+  color: #993a13;
+  background: #fff0e7;
+  border-radius: 6px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+.endpoint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  cursor: pointer;
+  border: none;
+  background: none;
+  text-align: left;
+  font: inherit;
+  padding: 0;
+  color: #163f68;
+}
+.endpoint:hover {
+  color: var(--accent);
+}
+.method {
+  flex: none;
+  white-space: nowrap;
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  background: #e9f1fb;
+  color: #275285;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+.endpoint .path {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.endpoint:before {
+  content: "▸";
+  color: #52789d;
+}
+.endpoint[aria-expanded="true"]:before {
+  content: "▾";
+}
+.rank td[colspan] {
+  padding: 0;
+  text-align: left;
+  background: #f4f8fc;
+}
+.calls {
+  padding: 16px;
+  font-size: 13px;
+  line-height: 2;
+}
+.calls p {
+  margin: 8px 0 0;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+@media (max-width: 900px) {
+  .subnav {
+    gap: 16px;
+  }
+  .rank :is(table, tbody, tr, td) {
+    display: block;
+  }
+  .rank thead {
+    display: none;
+  }
+  .rank tbody {
+    border-top: 1px solid var(--border);
+    padding: 12px 0;
+  }
+  .rank tr:first-child {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 10px;
+    align-items: center;
+  }
+  .rank tr:first-child td {
+    border: none;
+    padding: 0;
+    text-align: left;
+  }
+  .rank tr:first-child td:first-child {
+    grid-row: 1;
+    grid-column: 1;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .rank tr:first-child td:first-child:before {
+    content: "#";
+  }
+  .rank tr:first-child td:last-child {
+    width: auto;
+    grid-row: 1;
+    grid-column: 2/-1;
+    text-align: right;
+  }
+  .rank tr:first-child td:nth-child(2) {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .rank tr:first-child td[data-label] {
+    background: none;
+  }
+  .rank td[data-label]:before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .rank td[data-label]:not(:nth-child(3)):before {
+    content: attr(data-label) " ms";
+  }
+  .endpoint .path {
+    font-size: 13px;
+    word-break: break-word;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .calls {
+    padding: 10px;
+  }
+}
+@media (max-width: 640px) {
+  .net-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .net-stats a {
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  .net-stats b {
+    font-size: 23px;
+  }
+}
+@media (max-width: 720px) {
+  #ranking .tools {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 10px;
+  }
+  #endpoint-search {
+    grid-column: 1/-1;
+    max-width: none;
+  }
+  #ranking .tools select {
+    font-size: 13px;
+    padding-inline: 10px 28px;
+    background-position:
+      right 15px center,
+      right 10px center;
+  }
+}
+@media (max-width: 330px) {
+  #ranking .tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style></head><body id="start">
+<header tabindex="-1"><div class="top"><strong><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M16.5 7.5 13.8 14 7.5 16.5 10 10z" fill="currentColor"/></svg> UI EXPLORER</strong><span>已结束</span></div>
+<h1>页面验收报告</h1><p>http://127.0.0.1:4188　·　2026/12/28 15:01:01　·　5cf72557</p>
+<div class="stats"><div><b>13</b>已确认问题</div><div><b>54</b>观察步骤</div><div><b>27</b>截图</div><div><b>16</b>接口请求</div><div><b>5</b>失败请求</div><div><b>4</b>慢请求</div></div></header>
+<nav role="tablist" aria-label="报告分类"><a role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" href="#panel-overview">测试概览</a><a role="tab" id="tab-layout" aria-controls="panel-layout" aria-selected="false" href="#panel-layout">布局展示<span aria-label="3 个已确认问题">3</span></a><a role="tab" id="tab-interaction" aria-controls="panel-interaction" aria-selected="false" href="#panel-interaction">功能与交互<span aria-label="3 个已确认问题">3</span></a><a role="tab" id="tab-network" aria-controls="panel-network" aria-selected="false" href="#panel-network">网络与性能<span aria-label="7 个已确认问题">7</span></a><a role="tab" id="tab-exploration" aria-controls="panel-exploration" aria-selected="false" href="#panel-exploration">探索轨迹</a></nav><main><section role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0"><h2>测试概览</h2><p class="conclusion">已确认 13 个问题，最高优先级为 P1。采集 16 次请求，失败 5 次，慢请求 4 次，保护拦截 0 次。</p>
+    <div class="summary-grid"><div class="notes"><h3>问题优先级</h3><div class="severity">
+      <div class="ring" style="background:conic-gradient(#cf5143 0% 61.53846153846154%,#e6a13d 61.53846153846154% 92.3076923076923%,#4684c8 92.3076923076923% 100%)"><div><b>13</b> 已确认</div></div>
+      <div><div><i style="background:#cf5143"></i>P1　高优先级<b>8</b></div><div><i style="background:#e6a13d"></i>P2　中优先级<b>4</b></div><div><i style="background:#4684c8"></i>P3　低优先级<b>1</b></div></div>
+    </div></div><div class="notes"><div class="top"><h3>接口耗时分布</h3><a href="#ranking">查看排名 →</a></div>
+      <div class="bin"><span>&lt;500 ms</span><div class="track"><i style="width:63.63636363636363%;background:#148a82"></i></div><b>7</b></div><div class="bin"><span>500–&lt;1000 ms</span><div class="track"><i style="width:0%;background:#52a6a0"></i></div><b>0</b></div><div class="bin"><span>1–&lt;3 s</span><div class="track"><i style="width:27.272727272727273%;background:#d4a447"></i></div><b>3</b></div><div class="bin"><span>3–&lt;5 s</span><div class="track"><i style="width:9.090909090909092%;background:#dd8240"></i></div><b>1</b></div><div class="bin"><span>≥5 s</span><div class="track"><i style="width:0%;background:#c95245"></i></div><b>0</b></div></div></div>
+    <div class="notes"><div class="top"><h3>优先关注</h3><select id="priority" aria-label="筛选优先级"><option value="">全部优先级</option><option>P1</option><option>P2</option><option>P3</option></select></div>
+    <a class="finding" href="#issue-1" data-level="P1"><span class="tag P1">P1</span><strong>演出日历接口返回 HTTP 429 却弹出「演出日历已更新」并误显「7 月没有演出」</strong><small>网络与性能　↗</small></a><a class="finding" href="#issue-2" data-level="P1"><span class="tag P1">P1</span><strong>优惠码试算接口返回业务失败（success=false）却误报「优惠已生效，立减 ¥30」</strong><small>功能与交互　↗</small></a><a class="finding" href="#issue-3" data-level="P1"><span class="tag P1">P1</span><strong>座位图允许选中「已售」座位，且「余 7 座」计数与实际 11 座可选不符</strong><small>功能与交互　↗</small></a><a class="finding" href="#issue-4" data-level="P1"><span class="tag P1">P1</span><strong>演出购票张数未执行「每人限 4 张」限制，可突破上限增至 5 张</strong><small>功能与交互　↗</small></a><a class="finding" href="#issue-5" data-level="P1"><span class="tag P1">P1</span><strong>「场馆指南 -&gt; 场馆地图」接口返回 HTTP 404，界面卡在「加载地图中...」无错误提示</strong><small>网络与性能　↗</small></a><a class="finding" href="#issue-6" data-level="P1"><span class="tag P1">P1</span><strong>「场馆指南 -&gt; 公共交通」触发未处理异步 SyntaxError，界面卡在「查询路线中...」</strong><small>网络与性能　↗</small></a><a class="finding" href="#issue-7" data-level="P1"><span class="tag P1">P1</span><strong>「观众评价」接口返回 HTTP 502，界面无错误提示却误示「已有 0 条评价」</strong><small>网络与性能　↗</small></a><a class="finding" href="#issue-8" data-level="P1"><span class="tag P1">P1</span><strong>「相似演出」请求报 ERR_EMPTY_RESPONSE 并抛出 TypeError，界面卡在「查找相似演出中...」</strong><small>网络与性能　↗</small></a><a class="finding" href="#issue-9" data-level="P2"><span class="tag P2">P2</span><strong>「场馆指南」中「场馆入口示意图」图片资源 404 导致裂图</strong><small>布局展示　↗</small></a><a class="finding" href="#issue-10" data-level="P2"><span class="tag P2">P2</span><strong>窄视口（390×844）下详情弹窗底部「费用预览」按钮右侧被裁切且出现横向滚动条</strong><small>布局展示　↗</small></a><a class="finding" href="#issue-11" data-level="P2"><span class="tag P2">P2</span><strong>演出列表第 6 张卡片标题被固定宽 148px 硬截断且缺少省略号（style.css:319）</strong><small>布局展示　↗</small></a><a class="finding" href="#issue-12" data-level="P2"><span class="tag P2">P2</span><strong>演出场次（/api/sessions）与座位图（/api/availability）接口响应显著偏慢（1.3s ~ 3.4s）</strong><small>网络与性能　↗</small></a><a class="finding" href="#issue-13" data-level="P3"><span class="tag P3">P3</span><strong>首屏城市列表（/api/cities）与费用预览（/api/pricing）存在短时重复请求 ×2</strong><small>网络与性能　↗</small></a><p id="no-findings" class="muted" hidden>没有匹配的已确认问题。</p>
+    </div>
+    <div class="shortcuts"><a href="#exceptions">请求异常　5 <span>→</span></a><a href="#panel-runtime">运行时信号　8 <span>→</span></a><a href="#panel-exploration">探索记录　54 步 <span>→</span></a></div>
+    <details><summary>测试备注与限制 · 2</summary><p>深度模式自首次交互起拦截未获放行的非 GET、HEAD、OPTIONS 请求。被拦截的查询可能影响页面显示。</p><p>覆盖范围与抽样说明：本次使用 MCP 深度只读模式（因专用 Chrome 已被占用，采用 temporary:true 独立配置）对 http://127.0.0.1:4188/（「暮场 MUTO」）开展探索式验收，共执行 54 步操作。已覆盖：首屏加载与全量 8 场演出卡片列表、分类筛选（全部/音乐/戏剧/舞蹈/喜剧）、价格排序（升序/降序）、城市下拉（全部城市/上海）、空条件搜索、顶部导航切换（发现演出/演出日历/我的想看）、3 场代表演出详情弹窗（主推「落日航线」与卡片「漫长假期」「白昼之下」）的 4 个页签（演出介绍含入场须知折叠、场馆指南含场馆地图/公共交通、观众评价、相似演出）、座位图与选座交互、费用预览与优惠试算、场次/票档/票数增减边界、ESC 与关闭按钮退出，以及 390×844 移动端窄视口列表与详情弹窗布局复查。未覆盖与限制：深度只读模式下跳过搜索框与优惠码输入框文本填写，以及各卡片「想看」心形收藏写入操作；前 20 张自动截图达额后，关键问题状态（步骤 26/28/34/38/42/54）均通过主动 ui_shot 补采截图留证。</p></details></section><section role="tabpanel" id="panel-layout" aria-labelledby="tab-layout" tabindex="0"><h2>布局展示</h2><p class="conclusion">对照截图、视口尺寸和样式线索，复查重叠、裁切与遮挡。</p><article id="issue-9">
+  <div class="top"><small>问题 09</small><span class="tag P2">P2</span><small>1366×773</small></div>
+  <h3>「场馆指南」中「场馆入口示意图」图片资源 404 导致裂图</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">场馆入口示意图资源 404 导致裂图 · 第 17 步</figcaption><svg style="display:block;width:100%" viewBox="380 252 191 86" role="img" aria-label="场馆入口示意图资源 404 导致裂图"><image href="step-017.png" width="1366" height="773"/><rect x="398" y="276" width="155" height="38" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>GET /media/entrance.webp 返回 HTTP 404，控制台报资源加载失败，界面仅展示裂图图标与 alt 文案「场馆入口示意图」。</div><div><b>预期表现</b>「场馆入口示意图」图片资源应正常加载并完整展示。</div></div>
+  <h4>复现路径</h4><ol><li>打开「落日航线」详情弹窗</li><li>切换至「场馆指南」页签查看「场馆入口示意图」区域</li></ol>
+  <aside><strong>关联信号</strong><p>SUCCESS · 检查界面响应 · 新增入口 15，文字变化，弹窗数量变化</p><p>SUCCESS · 激活目标页签并更新内容 · 已选中，新增入口 2，移除入口 1，文字变化，控件状态变化</p><p>图片加载失败 · 场馆入口示意图</p></aside>
+  
+  <small>本次未开启录像</small>
+  
+  <details class="replay"><summary>截图回放 · 2 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 15 步 · 点击「查看演出 ↗」"><svg viewBox="0 0 1366 773"><image href="step-015.png" width="1366" height="773"/></svg></div><div hidden data-label="第 17 步 · 点击「场馆指南」"><svg viewBox="0 0 1366 773"><image href="step-017.png" width="1366" height="773"/><rect x="398" y="276" width="155" height="38" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="15" data-action="点击「查看演出 ↗」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-015.png" alt="查看第 15 步截图"><span>第 15 步 · 1366×773</span></button><button class="shot" type="button" data-step="17" data-action="点击「场馆指南」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-017.png" alt="查看第 17 步截图"><span>第 17 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-15">#15　点击「查看演出 ↗」 ↗</a></p><p><a href="#step-17">#17　点击「场馆指南」 ↗</a></p></details>
+  </article><article id="issue-10">
+  <div class="top"><small>问题 10</small><span class="tag P2">P2</span><small>390×844</small></div>
+  <h3>窄视口（390×844）下详情弹窗底部「费用预览」按钮右侧被裁切且出现横向滚动条</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">窄视口下「费用预览」按钮右侧被裁切并产生横向滚动条 · 第 54 步</figcaption><svg style="display:block;width:100%" viewBox="224 601 158 118" role="img" aria-label="窄视口下「费用预览」按钮右侧被裁切并产生横向滚动条"><image href="step-054.png" width="390" height="844"/><rect x="242" y="625" width="122" height="70" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>390×844 视口下打开「白昼之下」详情弹窗，底部操作栏向右溢出，橙色主按钮「费用预览」仅可见最左侧「费」字，弹窗底部出现横向滚动条。</div><div><b>预期表现</b>移动端窄视口下详情弹窗应自适应容器宽度，价格、「座位图」与「费用预览」按钮完整展示且无横向滚动条。</div></div>
+  <h4>复现路径</h4><ol><li>将视口调整为 390×844（移动端宽度）</li><li>点击演出卡片「白昼之下」打开详情弹窗</li><li>检查弹窗底部价格与操作按钮区域的可见性及横向滚动情况</li></ol>
+  <aside><strong>关联信号</strong><p>SUCCESS · 视口变化 · 390×844</p><p>SUCCESS · 检查界面响应 · 新增入口 15，文字变化，弹窗数量变化</p></aside>
+  
+  <small>本次未开启录像</small>
+  <p>缺少截图 · #53 已达截图额度</p>
+  <details class="replay"><summary>截图回放 · 2 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 51 步 · 切换至 390×844"><svg viewBox="0 0 390 844"><image href="step-051.png" width="390" height="844"/></svg></div><div hidden data-label="第 54 步 · 复查页面"><svg viewBox="0 0 390 844"><image href="step-054.png" width="390" height="844"/><rect x="242" y="625" width="122" height="70" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="51" data-action="切换至 390×844" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-051.png" alt="查看第 51 步截图"><span>第 51 步 · 390×844</span></button><button class="shot" type="button" data-step="54" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-054.png" alt="查看第 54 步截图"><span>第 54 步 · 390×844</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-51">#51　切换至 390×844 ↗</a></p><p><a href="#step-53">#53　点击「查看白昼之下」 ↗</a></p><p><a href="#step-54">#54　复查页面 ↗</a></p></details>
+  </article><article id="issue-11">
+  <div class="top"><small>问题 11</small><span class="tag P2">P2</span><small>1366×773</small></div>
+  <h3>演出列表第 6 张卡片标题被固定宽 148px 硬截断且缺少省略号（style.css:319）</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">第 6 张卡片标题被 148px 规则硬截断且无省略号 · 第 3 步</figcaption><svg style="display:block;width:100%" viewBox="362 594 261 86" role="img" aria-label="第 6 张卡片标题被 148px 规则硬截断且无省略号"><image href="step-003.png" width="1366" height="773"/><rect x="380" y="618" width="225" height="38" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>在卡片可用宽约 280px 的情况下，style.css:319 规则 .card:nth-child(6) h3 { width:148px; white-space:nowrap; overflow:hidden } 将内容宽 216px 的标题「我们在夏天的尽头重新相遇」硬截断在「我们在夏天的尽头」且无省略号（切换至「戏剧」分类使该卡片不再位于第 6 位时显示完整）。</div><div><b>预期表现</b>长标题应在卡片可用宽度内完整换行显示，或按卡片宽度搭配 text-overflow: ellipsis 规范截断。</div></div>
+  <h4>复现路径</h4><ol><li>打开首页「发现演出」默认全部列表</li><li>向下滚动至第二行演出卡片，检查第 6 张卡片「我们在夏天的尽头重新相遇」标题显示</li><li>对比切换「戏剧」分类后该卡片标题的完整显示</li></ol>
+  <aside><strong>关联信号</strong><p>SUCCESS · 滚动位置改变 · 纵向移动 443px</p><p>文字疑似截断 · 我们在夏天的尽头重新相遇</p><p>CSS · 文字裁切 · h3 148×28 width=148px max-width=none overflow=hidden white-space=nowrap position=static z-index=auto 内容宽 216px · 匹配 style.css:319 .card:nth-child(6) h3 { width:148px; white-space:nowrap; overflow:hidden }</p><p>SUCCESS · 检查界面响应 · 新增入口 9，移除入口 9，文字变化，控件状态变化</p></aside>
+  
+  <small>本次未开启录像</small>
+  
+  <details class="replay"><summary>截图回放 · 3 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 1 步 · 打开页面"><svg viewBox="0 0 1366 773"><image href="step-001.png" width="1366" height="773"/></svg></div><div hidden data-label="第 3 步 · 向下滚动 600 px"><svg viewBox="0 0 1366 773"><image href="step-003.png" width="1366" height="773"/><rect x="380" y="618" width="225" height="38" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div><div hidden data-label="第 5 步 · 点击「戏剧」"><svg viewBox="0 0 1366 773"><image href="step-005.png" width="1366" height="773"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="1" data-action="打开页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-001.png" alt="查看第 1 步截图"><span>第 1 步 · 1366×773</span></button><button class="shot" type="button" data-step="3" data-action="向下滚动 600 px" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-003.png" alt="查看第 3 步截图"><span>第 3 步 · 1366×773</span></button><button class="shot" type="button" data-step="5" data-action="点击「戏剧」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-005.png" alt="查看第 5 步截图"><span>第 5 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-1">#1　打开页面 ↗</a></p><p><a href="#step-3">#3　向下滚动 600 px ↗</a></p><p><a href="#step-5">#5　点击「戏剧」 ↗</a></p></details>
+  </article><details class="signals"><summary>待核查信号 · 1 类</summary>
+      <p><small>相同信号按文本合并，可按步骤复核。信号不计入已确认问题。</small></p>
+      <div class="signal"><span>文字疑似截断 · 我们在夏天的尽头重新相遇</span><div><a href="#step-3">#3</a></div></div></details></section><section role="tabpanel" id="panel-interaction" aria-labelledby="tab-interaction" tabindex="0"><h2>功能与交互</h2><p class="conclusion">按步骤复查操作响应与页面反馈。功能结论需有明确的业务预期和验证证据。仅展开筛选器、收到响应或看到数据变化，都不足以判断筛选生效。</p><article id="issue-2">
+  <div class="top"><small>问题 02</small><span class="tag P1">P1</span><small>1366×773</small></div>
+  <h3>优惠码试算接口返回业务失败（success=false）却误报「优惠已生效，立减 ¥30」</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">业务失败却误报「优惠已生效，立减 ¥30」 · 第 28 步</figcaption><svg style="display:block;width:100%" viewBox="387 640 256 84" role="img" aria-label="业务失败却误报「优惠已生效，立减 ¥30」"><image href="step-028.png" width="1366" height="773"/><rect x="405" y="664" width="220" height="36" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>GET /api/promo 返回 HTTP 200 但业务字段 success=false（158 ms），界面无错误提示，反而显示「优惠已生效，立减 ¥30」，且上方总价仍保持 ¥180 未扣减。</div><div><b>预期表现</b>空优惠码或接口返回 success=false 时，应展示具体失败提示，不应提示优惠生效。</div></div>
+  <h4>复现路径</h4><ol><li>点击主推横幅「查看演出 ↗」打开「落日航线」详情弹窗</li><li>点击「费用预览」展开优惠码试算区域</li><li>不输入优惠码直接点击「试算优惠」并核对接口与界面提示</li></ol>
+  <aside><strong>关联信号</strong><p>SUCCESS · 检查界面响应 · 新增入口 15，文字变化，弹窗数量变化</p><p>慢请求 · GET /api/sessions · 1320 ms</p><p>请求 #6 GET /api/sessions 200 · 1320 ms</p><p>页面反馈 · 07.12 14:00 07.12 19:30</p><p>SUCCESS · 检查界面响应 · 新增入口 2，文字变化</p><p>疑似重复请求 · GET /api/pricing ×2</p><p>请求 #13 GET /api/pricing 200 · 80 ms</p><p>请求 #14 GET /api/pricing 200 · 80 ms</p><p>页面反馈 · 票面合计 ¥180，服务费 ¥0</p><p>UNCERTAIN · 检查界面响应 · 文字变化</p><p>业务失败 · GET /api/promo 200 · success=false</p><p>待核查 · 接口失败，未检测到可见的错误提示</p><p>请求 #15 GET /api/promo 200 · 158 ms</p><p>页面反馈 · 优惠已生效，立减 ¥30</p></aside>
+  
+  <small>本次未开启录像</small>
+  <p>缺少截图 · #24 已达截图额度，#27 已达截图额度</p>
+  <details class="replay"><summary>截图回放 · 2 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 15 步 · 点击「查看演出 ↗」"><svg viewBox="0 0 1366 773"><image href="step-015.png" width="1366" height="773"/></svg></div><div hidden data-label="第 28 步 · 复查页面"><svg viewBox="0 0 1366 773"><image href="step-028.png" width="1366" height="773"/><rect x="405" y="664" width="220" height="36" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="15" data-action="点击「查看演出 ↗」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-015.png" alt="查看第 15 步截图"><span>第 15 步 · 1366×773</span></button><button class="shot" type="button" data-step="28" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-028.png" alt="查看第 28 步截图"><span>第 28 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-15">#15　点击「查看演出 ↗」 ↗</a></p><p><a href="#step-24">#24　点击「费用预览」 ↗</a></p><p><a href="#step-27">#27　点击「试算优惠」 ↗</a></p><p><a href="#step-28">#28　复查页面 ↗</a></p></details>
+  </article><article id="issue-3">
+  <div class="top"><small>问题 03</small><span class="tag P1">P1</span><small>1366×773</small></div>
+  <h3>座位图允许选中「已售」座位，且「余 7 座」计数与实际 11 座可选不符</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#047857;margin-bottom:8px">2 号座位初始呈灰色已售状态 · 第 26 步</figcaption><svg style="display:block;width:100%" viewBox="540 388 70 82" role="img" aria-label="2 号座位初始呈灰色已售状态"><image href="step-026.png" width="1366" height="773"/><rect x="558" y="412" width="34" height="34" rx="5" stroke="#047857" stroke-width="2" fill="none"/></svg></figure><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">点击已售 2 号座位后被错误选中变黑 · 第 34 步</figcaption><svg style="display:block;width:100%" viewBox="540 388 70 82" role="img" aria-label="点击已售 2 号座位后被错误选中变黑"><image href="step-034.png" width="1366" height="773"/><rect x="558" y="412" width="34" height="34" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">实际 11 座可选但显示「余 7 座」且选座后未变 · 第 34 步</figcaption><svg style="display:block;width:100%" viewBox="557 462 221 76" role="img" aria-label="实际 11 座可选但显示「余 7 座」且选座后未变"><image href="step-034.png" width="1366" height="773"/><rect x="575" y="486" width="185" height="28" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>点击灰色的「2 号座位 已售」后该座位被成功选中（aria-pressed 变为 true、背景变黑）；同时图中 16 座仅 2/5/8/11/14 号共 5 座已售、11 座可选，底部却始终显示「余 7 座」且选座后不变。</div><div><b>预期表现</b>已售座位应禁用不可选；余座数应与实际可选座位数（11 座）一致并随选座动态核对。</div></div>
+  <h4>复现路径</h4><ol><li>打开「落日航线」详情弹窗并点击「座位图」展开 16 座网格</li><li>核对已售（灰色 5 座）与可选（白色 11 座）数量及底部「余 7 座」文案</li><li>点击「2 号座位 已售」观察选中状态变化</li></ol>
+  <aside><strong>关联信号</strong><p>SUCCESS · 检查界面响应 · 新增入口 15，文字变化，弹窗数量变化</p><p>慢请求 · GET /api/sessions · 1320 ms</p><p>请求 #6 GET /api/sessions 200 · 1320 ms</p><p>页面反馈 · 07.12 14:00 07.12 19:30</p><p>SUCCESS · 检查界面响应 · 新增入口 17，移除入口 2，文字变化</p><p>慢请求 · GET /api/availability · 3413 ms</p><p>请求 #12 GET /api/availability 200 · 3413 ms</p><p>UNCERTAIN · 检查界面响应 · 控件状态变化</p></aside>
+  
+  <small>本次未开启录像</small>
+  <p>缺少截图 · #32 已达截图额度，#33 已达截图额度</p>
+  <details class="replay"><summary>截图回放 · 4 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 15 步 · 点击「查看演出 ↗」"><svg viewBox="0 0 1366 773"><image href="step-015.png" width="1366" height="773"/></svg></div><div hidden data-label="第 22 步 · 点击「座位图」"><svg viewBox="0 0 1366 773"><image href="step-022.png" width="1366" height="773"/></svg></div><div hidden data-label="第 26 步 · 复查页面"><svg viewBox="0 0 1366 773"><image href="step-026.png" width="1366" height="773"/><rect x="558" y="412" width="34" height="34" rx="5" stroke="#047857" stroke-width="3" fill="none"/></svg></div><div hidden data-label="第 34 步 · 复查页面"><svg viewBox="0 0 1366 773"><image href="step-034.png" width="1366" height="773"/><rect x="558" y="412" width="34" height="34" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/><rect x="575" y="486" width="185" height="28" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="15" data-action="点击「查看演出 ↗」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-015.png" alt="查看第 15 步截图"><span>第 15 步 · 1366×773</span></button><button class="shot" type="button" data-step="22" data-action="点击「座位图」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-022.png" alt="查看第 22 步截图"><span>第 22 步 · 1366×773</span></button><button class="shot" type="button" data-step="26" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-026.png" alt="查看第 26 步截图"><span>第 26 步 · 1366×773</span></button><button class="shot" type="button" data-step="34" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-034.png" alt="查看第 34 步截图"><span>第 34 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-15">#15　点击「查看演出 ↗」 ↗</a></p><p><a href="#step-22">#22　点击「座位图」 ↗</a></p><p><a href="#step-26">#26　复查页面 ↗</a></p><p><a href="#step-32">#32　点击「1 号座位 可选」 ↗</a></p><p><a href="#step-33">#33　点击「2 号座位 已售」 ↗</a></p><p><a href="#step-34">#34　复查页面 ↗</a></p></details>
+  </article><article id="issue-4">
+  <div class="top"><small>问题 04</small><span class="tag P1">P1</span><small>1366×773</small></div>
+  <h3>演出购票张数未执行「每人限 4 张」限制，可突破上限增至 5 张</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">标明「每人限 4 张」但已增至 5 张且加号未禁用 · 第 38 步</figcaption><svg style="display:block;width:100%" viewBox="380 291 581 104" role="img" aria-label="标明「每人限 4 张」但已增至 5 张且加号未禁用"><image href="step-038.png" width="1366" height="773"/><rect x="398" y="315" width="545" height="56" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>界面标明「每人限 4 张」，但连续点击「+」后张数可突破 4 张增至 5 张（B 区 ¥280×5 显示 ¥1400），且「+」按钮仍保持可点击状态（对比：点击「-」在 1 张时正常禁止减至 0）。</div><div><b>预期表现</b>张数达到 4 张后应禁用「+」按钮或给出限购提示，阻止选择超过 4 张。</div></div>
+  <h4>复现路径</h4><ol><li>打开「落日航线」详情弹窗并选择「B 区 ¥280」</li><li>连续点击张数区域的「增加票数（+）」按钮 4 次至 5 张</li><li>对比「每人限 4 张」规则文案与当前显示张数及总价</li></ol>
+  <aside><strong>关联信号</strong><p>SUCCESS · 检查界面响应 · 新增入口 15，文字变化，弹窗数量变化</p><p>慢请求 · GET /api/sessions · 1320 ms</p><p>请求 #6 GET /api/sessions 200 · 1320 ms</p><p>页面反馈 · 07.12 14:00 07.12 19:30</p><p>UNCERTAIN · 检查界面响应 · 文字变化，控件状态变化</p><p>UNCERTAIN · 检查界面响应 · 文字变化</p></aside>
+  
+  <small>本次未开启录像</small>
+  <p>缺少截图 · #30 已达截图额度，#31 已达截图额度，#35 已达截图额度，#36 已达截图额度，#37 已达截图额度</p>
+  <details class="replay"><summary>截图回放 · 2 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 15 步 · 点击「查看演出 ↗」"><svg viewBox="0 0 1366 773"><image href="step-015.png" width="1366" height="773"/></svg></div><div hidden data-label="第 38 步 · 复查页面"><svg viewBox="0 0 1366 773"><image href="step-038.png" width="1366" height="773"/><rect x="398" y="315" width="545" height="56" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="15" data-action="点击「查看演出 ↗」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-015.png" alt="查看第 15 步截图"><span>第 15 步 · 1366×773</span></button><button class="shot" type="button" data-step="38" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-038.png" alt="查看第 38 步截图"><span>第 38 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-15">#15　点击「查看演出 ↗」 ↗</a></p><p><a href="#step-30">#30　点击「B 区 ¥280」 ↗</a></p><p><a href="#step-31">#31　点击「增加票数」 ↗</a></p><p><a href="#step-35">#35　点击「增加票数」 ↗</a></p><p><a href="#step-36">#36　点击「增加票数」 ↗</a></p><p><a href="#step-37">#37　点击「增加票数」 ↗</a></p><p><a href="#step-38">#38　复查页面 ↗</a></p></details>
+  </article><details class="signals"><summary>待核查信号 · 2 类</summary>
+      <p><small>相同信号按文本合并，可按步骤复核。信号不计入已确认问题。</small></p>
+      <div class="signal"><span>待核查 · 接口失败，未检测到可见的错误提示</span><div><a href="#step-18">#18</a> <a href="#step-20">#20</a> <a href="#step-21">#21</a> <a href="#step-27">#27</a></div></div><div class="signal"><span>疑似反馈冲突 · 接口失败，同时出现成功提示</span><div><a href="#step-41">#41</a></div></div></details></section><section role="tabpanel" id="panel-network" aria-labelledby="tab-network" tabindex="0"><div class="subnav" role="tablist" aria-label="网络与性能"><a role="tab" href="#net-overview" id="sub-net-overview" aria-controls="net-overview" aria-selected="true">性能概览</a><a role="tab" href="#ranking" id="sub-ranking" aria-controls="ranking" aria-selected="false">接口排名<span>12</span></a><a role="tab" href="#exceptions" id="sub-exceptions" aria-controls="exceptions" aria-selected="false">异常请求<span>5</span></a><a role="tab" href="#repeats" id="sub-repeats" aria-controls="repeats" aria-selected="false">重复请求<span>2</span></a><a role="tab" href="#panel-runtime" id="sub-panel-runtime" aria-controls="panel-runtime" aria-selected="false">运行时异常<span>8</span></a><a role="tab" href="#waterfall" id="sub-waterfall" aria-controls="waterfall" aria-selected="false">请求瀑布图</a></div><div role="tabpanel" class="net-pane" id="net-overview" aria-labelledby="sub-net-overview" tabindex="0"><div class="net-stats"><a href="#ranking">接口请求 <span>↗</span><b class="">16</b></a><a href="#exceptions">失败请求 <span>↗</span><b class="warn">5</b></a><a href="#slow">慢请求 <span>↗</span><b class="warn">4</b></a><a href="#repeats">疑似重复 <span>↗</span><b class="warn">2</b></a></div>
+    <div class="summary-grid"><div class="notes"><h3>首屏加载</h3><div class="milestone">DOM 就绪<b>62 ms</b></div><div class="milestone">首次内容绘制<b>92 ms</b></div><div class="milestone">页面加载完成<b>63 ms</b></div></div><div class="notes"><div class="top"><h3>接口耗时分布</h3><a href="#ranking">查看排名 →</a></div>
+      <div class="bin"><span>&lt;500 ms</span><div class="track"><i style="width:63.63636363636363%;background:#148a82"></i></div><b>7</b></div><div class="bin"><span>500–&lt;1000 ms</span><div class="track"><i style="width:0%;background:#52a6a0"></i></div><b>0</b></div><div class="bin"><span>1–&lt;3 s</span><div class="track"><i style="width:27.272727272727273%;background:#d4a447"></i></div><b>3</b></div><div class="bin"><span>3–&lt;5 s</span><div class="track"><i style="width:9.090909090909092%;background:#dd8240"></i></div><b>1</b></div><div class="bin"><span>≥5 s</span><div class="track"><i style="width:0%;background:#c95245"></i></div><b>0</b></div></div></div>
+    <div class="notes scope"><strong>从打开页面起 · Fetch/XHR</strong><div class="breakdown"><span>HTTP 错误 <b>3</b></span><span>网络失败 <b>1</b></span><span>业务失败 <b>1</b></span><span>疑似异常 <b>0</b></span><span>保护拦截 <b>0</b></span><span>未完成 <b>0</b></span></div><small>未判定业务结果 1 次。<a href="#exceptions">查看异常请求 →</a></small></div>
+    <div id="slow"><div class="notes"><h3>慢请求 Top 10 · 4</h3><div class="measure"><span class="method">GET</span> <span class="path">/api/availability</span><br><a href="#step-22">#22 点击「座位图」</a>　<a href="#request-12">请求 #12</a>　200　3413 ms　首字节 3409 ms　已完成　慢请求</div><div class="measure"><span class="method">GET</span> <span class="path">/api/sessions</span><br><a href="#step-15">#15 点击「查看演出 ↗」</a>　<a href="#request-6">请求 #6</a>　200　1320 ms　首字节 1304 ms　已完成　慢请求</div><div class="measure"><span class="method">GET</span> <span class="path">/api/sessions</span><br><a href="#step-47">#47 点击「查看漫长假期」</a>　<a href="#request-18">请求 #18</a>　200　1307 ms　首字节 1303 ms　已完成　慢请求</div><div class="measure"><span class="method">GET</span> <span class="path">/api/sessions</span><br><a href="#step-53">#53 点击「查看白昼之下」</a>　<a href="#request-19">请求 #19</a>　200　1307 ms　首字节 1305 ms　已完成　慢请求</div></div></div><details id="durations"><summary>操作耗时 · 54 步</summary><p><small>响应后等待包含交互、采样和稳定等待，不能直接视为渲染耗时。</small></p><div class="measure"><a href="#step-1">#1 打开页面</a>　观察到稳定 653 ms　末次请求结束 212 ms　响应后等待 441 ms</div><div class="measure"><a href="#step-2">#2 悬停「落日航线」</a>　观察到稳定 587 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-3">#3 向下滚动 600 px</a>　观察到稳定 573 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-4">#4 点击「音乐」</a>　观察到稳定 605 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-5">#5 点击「戏剧」</a>　观察到稳定 598 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-6">#6 点击「全部」</a>　观察到稳定 604 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-7">#7 点击「价格排序 ↕」</a>　观察到稳定 635 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-8">#8 点击「价格排序 ↑」</a>　观察到稳定 625 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-9">#9 点击「价格排序 ↓」</a>　观察到稳定 616 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-10">#10 向上滚动 500 px</a>　观察到稳定 598 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-11">#11 点击「全部城市 ⌄」</a>　观察到稳定 613 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-12">#12 点击「上海」</a>　观察到稳定 632 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-13">#13 点击「上海 ⌄」</a>　观察到稳定 610 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-14">#14 点击「全部城市」</a>　观察到稳定 625 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-15">#15 点击「查看演出 ↗」</a>　观察到稳定 1939 ms　末次请求结束 1375 ms　响应后等待 564 ms</div><div class="measure"><a href="#step-16">#16 点击「入场须知 ⌄」</a>　观察到稳定 617 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-17">#17 点击「场馆指南」</a>　观察到稳定 608 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-18">#18 点击「场馆地图」</a>　观察到稳定 614 ms　末次请求结束 131 ms　响应后等待 483 ms</div><div class="measure"><a href="#step-19">#19 点击「公共交通」</a>　观察到稳定 979 ms　末次请求结束 104 ms　响应后等待 875 ms</div><div class="measure"><a href="#step-20">#20 点击「观众评价」</a>　观察到稳定 602 ms　末次请求结束 213 ms　响应后等待 389 ms</div><div class="measure"><a href="#step-21">#21 点击「相似演出」</a>　观察到稳定 628 ms　末次请求结束 39 ms　响应后等待 589 ms</div><div class="measure"><a href="#step-22">#22 点击「座位图」</a>　观察到稳定 3973 ms　末次请求结束 3438 ms　响应后等待 535 ms</div><div class="measure"><a href="#step-23">#23 在「演出详情」内滚动 120 px</a>　观察到稳定 491 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-24">#24 点击「费用预览」</a>　观察到稳定 646 ms　末次请求结束 112 ms　响应后等待 534 ms</div><div class="measure"><a href="#step-25">#25 在「演出详情」内滚动 50 px</a>　观察到稳定 631 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-26">#26 复查页面</a>　观察到稳定 628 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-27">#27 点击「试算优惠」</a>　观察到稳定 943 ms　末次请求结束 191 ms　响应后等待 752 ms</div><div class="measure"><a href="#step-28">#28 复查页面</a>　观察到稳定 607 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-29">#29 点击「07.12 19:30」</a>　观察到稳定 511 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-30">#30 点击「B 区 ¥280」</a>　观察到稳定 634 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-31">#31 点击「增加票数」</a>　观察到稳定 930 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-32">#32 点击「1 号座位 可选」</a>　观察到稳定 637 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-33">#33 点击「2 号座位 已售」</a>　观察到稳定 627 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-34">#34 复查页面</a>　观察到稳定 601 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-35">#35 点击「增加票数」</a>　观察到稳定 929 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-36">#36 点击「增加票数」</a>　观察到稳定 935 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-37">#37 点击「增加票数」</a>　观察到稳定 930 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-38">#38 复查页面</a>　观察到稳定 621 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-39">#39 按 Esc 返回</a>　观察到稳定 613 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-40">#40 点击「搜索」</a>　观察到稳定 906 ms　末次请求结束 99 ms　响应后等待 807 ms</div><div class="measure"><a href="#step-41">#41 点击「演出日历」</a>　观察到稳定 585 ms　末次请求结束 132 ms　响应后等待 453 ms</div><div class="measure"><a href="#step-42">#42 复查页面</a>　观察到稳定 565 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-43">#43 点击「我的想看 0」</a>　观察到稳定 584 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-44">#44 点击「发现演出」</a>　观察到稳定 606 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-45">#45 点击「舞蹈」</a>　观察到稳定 608 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-46">#46 点击「喜剧」</a>　观察到稳定 599 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-47">#47 点击「查看漫长假期」</a>　观察到稳定 1880 ms　末次请求结束 1331 ms　响应后等待 549 ms</div><div class="measure"><a href="#step-48">#48 点击「减少票数」</a>　观察到稳定 903 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-49">#49 点击「关闭详情」</a>　观察到稳定 585 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-50">#50 点击「全部」</a>　观察到稳定 622 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-51">#51 切换至 390×844</a>　观察到稳定 1099 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-52">#52 向下滚动 600 px</a>　观察到稳定 589 ms　末次请求结束 —　响应后等待 —</div><div class="measure"><a href="#step-53">#53 点击「查看白昼之下」</a>　观察到稳定 1817 ms　末次请求结束 1328 ms　响应后等待 489 ms</div><div class="measure"><a href="#step-54">#54 复查页面</a>　观察到稳定 588 ms　末次请求结束 —　响应后等待 —</div></details></div><div role="tabpanel" class="net-pane" id="ranking" aria-labelledby="sub-ranking" tabindex="0"><div class="notes"><div class="top"><h3>接口速度排名</h3><small aria-live="polite" id="endpoint-count">12 个接口</small></div>
+    <div class="tools"><input type="search" id="endpoint-search" aria-label="搜索接口" placeholder="搜索方法、路径或网络条件">
+    <select aria-label="筛选接口" id="endpoint-filter"><option value="">全部接口</option><option value="failed">失败</option><option value="slow">慢请求</option><option value="repeat">疑似重复</option><option value="blocked">保护拦截</option><option value="suspect">疑似异常</option><option value="pending">未完成</option></select>
+    <select aria-label="接口排序" id="endpoint-sort"><option value="average">平均耗时降序</option><option value="min">最快耗时升序</option><option value="max">最慢耗时降序</option><option value="count">请求次数降序</option><option value="failures">失败次数降序</option></select></div>
+    <small>按平均耗时排名，切换排序保留名次。点击接口查看每次请求和触发步骤。</small>
+    <div class="rank"><table><thead><tr><th>排名</th><th>接口</th><th>次数</th><th>最快 ms</th><th>平均 ms</th><th>最慢 ms</th><th>状态</th></tr></thead><tbody data-flags="slow" data-order="0" data-average="3413" data-min="3413" data-max="3413" data-count="1" data-failures="0">
+      <tr><td>1</td><td><button class="endpoint" title="/api/availability" aria-controls="calls-0" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/availability</span></button></td>
+      <td data-label="请求">1</td><td data-label="最快">3413</td><td data-label="平均">3413</td><td data-label="最慢">3413</td><td><span class="warn">慢请求 1</span></td></tr>
+      <tr id="calls-0" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/availability</span><br>计时样本 1 / 1　慢请求阈值 1000 ms　最慢步骤 <a href="#step-22">#22 点击「座位图」</a>
+      <p><a href="#step-22">#22 点击「座位图」</a>　<a href="#request-12">请求 #12</a>　200　3413 ms　首字节 3409 ms　已完成　慢请求</p></div></td></tr></tbody><tbody data-flags="slow" data-order="1" data-average="1311.3" data-min="1307" data-max="1320" data-count="3" data-failures="0">
+      <tr><td>2</td><td><button class="endpoint" title="/api/sessions" aria-controls="calls-1" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/sessions</span></button></td>
+      <td data-label="请求">3</td><td data-label="最快">1307</td><td data-label="平均">1311.3</td><td data-label="最慢">1320</td><td><span class="warn">慢请求 3</span></td></tr>
+      <tr id="calls-1" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/sessions</span><br>计时样本 3 / 3　慢请求阈值 1000 ms　最慢步骤 <a href="#step-15">#15 点击「查看演出 ↗」</a>
+      <p><a href="#step-15">#15 点击「查看演出 ↗」</a>　<a href="#request-6">请求 #6</a>　200　1320 ms　首字节 1304 ms　已完成　慢请求</p><p><a href="#step-47">#47 点击「查看漫长假期」</a>　<a href="#request-18">请求 #18</a>　200　1307 ms　首字节 1303 ms　已完成　慢请求</p><p><a href="#step-53">#53 点击「查看白昼之下」</a>　<a href="#request-19">请求 #19</a>　200　1307 ms　首字节 1305 ms　已完成　慢请求</p></div></td></tr></tbody><tbody data-flags="repeat" data-order="2" data-average="108.5" data-min="73" data-max="144" data-count="2" data-failures="0">
+      <tr><td>3</td><td><button class="endpoint" title="/api/cities" aria-controls="calls-2" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/cities</span></button></td>
+      <td data-label="请求">2</td><td data-label="最快">73</td><td data-label="平均">108.5</td><td data-label="最慢">144</td><td><span class="warn">重复 1</span></td></tr>
+      <tr id="calls-2" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/cities</span><br>计时样本 2 / 2　慢请求阈值 1000 ms　最慢步骤 <a href="#step-1">#1 打开页面</a>
+      <p><a href="#step-1">#1 打开页面</a>　<a href="#request-4">请求 #4</a>　200　73 ms　首字节 73 ms　已完成</p><p><a href="#step-1">#1 打开页面</a>　<a href="#request-5">请求 #5</a>　200　144 ms　首字节 144 ms　已完成　疑似重复于<a href="#request-4">请求 #4</a></p></div></td></tr></tbody><tbody data-flags="" data-order="3" data-average="85" data-min="85" data-max="85" data-count="1" data-failures="0">
+      <tr><td>4</td><td><button class="endpoint" title="/api/venue/transport" aria-controls="calls-3" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/venue/transport</span></button></td>
+      <td data-label="请求">1</td><td data-label="最快">85</td><td data-label="平均">85</td><td data-label="最慢">85</td><td>已完成</td></tr>
+      <tr id="calls-3" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/venue/transport</span><br>计时样本 1 / 1　慢请求阈值 1000 ms　最慢步骤 <a href="#step-19">#19 点击「公共交通」</a>
+      <p><a href="#step-19">#19 点击「公共交通」</a>　<a href="#request-9">请求 #9</a>　200　85 ms　首字节 82 ms　已完成</p></div></td></tr></tbody><tbody data-flags="repeat" data-order="4" data-average="80" data-min="80" data-max="80" data-count="2" data-failures="0">
+      <tr><td>5</td><td><button class="endpoint" title="/api/pricing" aria-controls="calls-4" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/pricing</span></button></td>
+      <td data-label="请求">2</td><td data-label="最快">80</td><td data-label="平均">80</td><td data-label="最慢">80</td><td><span class="warn">重复 1</span></td></tr>
+      <tr id="calls-4" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/pricing</span><br>计时样本 2 / 2　慢请求阈值 1000 ms　最慢步骤 <a href="#step-24">#24 点击「费用预览」</a>
+      <p><a href="#step-24">#24 点击「费用预览」</a>　<a href="#request-13">请求 #13</a>　200　80 ms　首字节 75 ms　已完成</p><p><a href="#step-24">#24 点击「费用预览」</a>　<a href="#request-14">请求 #14</a>　200　80 ms　首字节 74 ms　已完成　疑似重复于<a href="#request-13">请求 #13</a></p></div></td></tr></tbody><tbody data-flags="" data-order="5" data-average="78" data-min="78" data-max="78" data-count="1" data-failures="0">
+      <tr><td>6</td><td><button class="endpoint" title="/api/search" aria-controls="calls-5" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/search</span></button></td>
+      <td data-label="请求">1</td><td data-label="最快">78</td><td data-label="平均">78</td><td data-label="最慢">78</td><td>已完成</td></tr>
+      <tr id="calls-5" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/search</span><br>计时样本 1 / 1　慢请求阈值 1000 ms　最慢步骤 <a href="#step-40">#40 点击「搜索」</a>
+      <p><a href="#step-40">#40 点击「搜索」</a>　<a href="#request-16">请求 #16</a>　200　78 ms　首字节 74 ms　已完成</p></div></td></tr></tbody><tbody data-flags="" data-order="6" data-average="73" data-min="73" data-max="73" data-count="1" data-failures="0">
+      <tr><td>7</td><td><button class="endpoint" title="/api/shows" aria-controls="calls-6" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/shows</span></button></td>
+      <td data-label="请求">1</td><td data-label="最快">73</td><td data-label="平均">73</td><td data-label="最慢">73</td><td>已完成</td></tr>
+      <tr id="calls-6" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/shows</span><br>计时样本 1 / 1　慢请求阈值 1000 ms　最慢步骤 <a href="#step-1">#1 打开页面</a>
+      <p><a href="#step-1">#1 打开页面</a>　<a href="#request-3">请求 #3</a>　200　73 ms　首字节 73 ms　已完成</p></div></td></tr></tbody><tbody data-flags="failed" data-order="7" data-average="" data-min="" data-max="" data-count="1" data-failures="1">
+      <tr><td>—</td><td><button class="endpoint" title="/api/calendar" aria-controls="calls-7" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/calendar</span></button></td>
+      <td data-label="请求">1</td><td data-label="最快">—</td><td data-label="平均">—</td><td data-label="最慢">—</td><td><span class="warn">失败 1</span></td></tr>
+      <tr id="calls-7" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/calendar</span><br>计时样本 0 / 1　慢请求阈值 1000 ms　最慢步骤 —
+      <p><a href="#step-41">#41 点击「演出日历」</a>　<a href="#request-17">请求 #17</a>　429　107 ms　首字节 103 ms　HTTP 错误</p></div></td></tr></tbody><tbody data-flags="failed" data-order="8" data-average="" data-min="" data-max="" data-count="1" data-failures="1">
+      <tr><td>—</td><td><button class="endpoint" title="/api/promo" aria-controls="calls-8" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/promo</span></button></td>
+      <td data-label="请求">1</td><td data-label="最快">—</td><td data-label="平均">—</td><td data-label="最慢">—</td><td><span class="warn">失败 1</span></td></tr>
+      <tr id="calls-8" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/promo</span><br>计时样本 0 / 1　慢请求阈值 1000 ms　最慢步骤 —
+      <p><a href="#step-27">#27 点击「试算优惠」</a>　<a href="#request-15">请求 #15</a>　200　158 ms　首字节 154 ms　业务失败　success=false</p></div></td></tr></tbody><tbody data-flags="failed" data-order="9" data-average="" data-min="" data-max="" data-count="1" data-failures="1">
+      <tr><td>—</td><td><button class="endpoint" title="/api/reviews" aria-controls="calls-9" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/reviews</span></button></td>
+      <td data-label="请求">1</td><td data-label="最快">—</td><td data-label="平均">—</td><td data-label="最慢">—</td><td><span class="warn">失败 1</span></td></tr>
+      <tr id="calls-9" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/reviews</span><br>计时样本 0 / 1　慢请求阈值 1000 ms　最慢步骤 —
+      <p><a href="#step-20">#20 点击「观众评价」</a>　<a href="#request-10">请求 #10</a>　502　188 ms　首字节 184 ms　HTTP 错误</p></div></td></tr></tbody><tbody data-flags="failed" data-order="10" data-average="" data-min="" data-max="" data-count="1" data-failures="1">
+      <tr><td>—</td><td><button class="endpoint" title="/api/similar" aria-controls="calls-10" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/similar</span></button></td>
+      <td data-label="请求">1</td><td data-label="最快">—</td><td data-label="平均">—</td><td data-label="最慢">—</td><td><span class="warn">失败 1</span></td></tr>
+      <tr id="calls-10" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/similar</span><br>计时样本 0 / 1　慢请求阈值 1000 ms　最慢步骤 —
+      <p><a href="#step-21">#21 点击「相似演出」</a>　<a href="#request-11">请求 #11</a>　ERR_EMPTY_RESPONSE　11 ms　网络失败</p></div></td></tr></tbody><tbody data-flags="failed" data-order="11" data-average="" data-min="" data-max="" data-count="1" data-failures="1">
+      <tr><td>—</td><td><button class="endpoint" title="/api/venue/map" aria-controls="calls-11" aria-expanded="false"><span class="method">GET</span> <span class="path">/api/venue/map</span></button></td>
+      <td data-label="请求">1</td><td data-label="最快">—</td><td data-label="平均">—</td><td data-label="最慢">—</td><td><span class="warn">失败 1</span></td></tr>
+      <tr id="calls-11" hidden><td colspan="7"><div class="calls"><span class="method">GET</span> <span class="path">/api/venue/map</span><br>计时样本 0 / 1　慢请求阈值 1000 ms　最慢步骤 —
+      <p><a href="#step-18">#18 点击「场馆地图」</a>　<a href="#request-8">请求 #8</a>　404　108 ms　首字节 104 ms　HTTP 错误</p></div></td></tr></tbody></table></div>
+    <small>按方法、路径和网络条件分组。耗时仅统计有计时的 2xx 请求，排除已识别的业务失败和疑似异常。未判定业务结果 1 次。</small></div></div><div role="tabpanel" class="net-pane" id="exceptions" aria-labelledby="sub-exceptions" tabindex="0"><article id="issue-1">
+  <div class="top"><small>问题 01</small><span class="tag P1">P1</span><small>1366×773</small></div>
+  <h3>演出日历接口返回 HTTP 429 却弹出「演出日历已更新」并误显「7 月没有演出」</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">接口 429 失败后页面误显「7 月没有演出」且无错误提示 · 第 42 步</figcaption><svg style="display:block;width:100%" viewBox="597 211 176 90" role="img" aria-label="接口 429 失败后页面误显「7 月没有演出」且无错误提示"><image href="step-042.png" width="1366" height="773"/><rect x="615" y="235" width="140" height="42" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>GET /api/calendar 返回 HTTP 429（107 ms），控制台报 429 错误，同时页面弹出「演出日历已更新」成功提示，主体却误显示「7 月没有演出」（而「发现演出」页有 8 场 7 月演出）。</div><div><b>预期表现</b>接口应正常返回 7 月演出日程；若触发 429 限流失败，应展示明确的错误提示与重试入口，不应弹出成功提示或误导为空日历。</div></div>
+  <h4>复现路径</h4><ol><li>在「发现演出」页点击顶部导航栏「演出日历」页签</li><li>观察 GET /api/calendar 响应、页面反馈提示与主体内容</li></ol>
+  <aside><strong>关联信号</strong><p>Console · 资源加载失败 · HTTP 429</p><p>HTTP · GET /api/calendar 429</p><p>疑似反馈冲突 · 接口失败，同时出现成功提示</p><p>请求 #17 GET /api/calendar 429 · 107 ms</p><p>页面反馈 · 演出日历已更新</p></aside>
+  
+  <small>本次未开启录像</small>
+  <p>缺少截图 · #41 已达截图额度</p>
+  
+  <div class="photos"><button class="shot" type="button" data-step="42" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-042.png" alt="查看第 42 步截图"><span>第 42 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-41">#41　点击「演出日历」 ↗</a></p><p><a href="#step-42">#42　复查页面 ↗</a></p></details>
+  </article><article id="issue-5">
+  <div class="top"><small>问题 05</small><span class="tag P1">P1</span><small>1366×773</small></div>
+  <h3>「场馆指南 -&gt; 场馆地图」接口返回 HTTP 404，界面卡在「加载地图中...」无错误提示</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">接口 404 后界面持续卡在「加载地图中...」无错误提示 · 第 18 步</figcaption><svg style="display:block;width:100%" viewBox="380 358 166 80" role="img" aria-label="接口 404 后界面持续卡在「加载地图中...」无错误提示"><image href="step-018.png" width="1366" height="773"/><rect x="398" y="382" width="130" height="32" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>GET /api/venue/map 返回 HTTP 404（108 ms），控制台报 404 错误，页面未显示任何错误提示，一直停留在「加载地图中...」。</div><div><b>预期表现</b>应正常加载场馆地图；若接口失败应结束加载态并展示失败提示或重试入口。</div></div>
+  <h4>复现路径</h4><ol><li>打开「落日航线」详情弹窗并切换至「场馆指南」页签</li><li>点击「场馆地图」按钮并等待请求完成</li><li>对比接口 404 状态与页面文字反馈</li></ol>
+  <aside><strong>关联信号</strong><p>慢请求 · GET /api/sessions · 1320 ms</p><p>请求 #6 GET /api/sessions 200 · 1320 ms</p><p>页面反馈 · 07.12 14:00 07.12 19:30</p><p>Console · 资源加载失败 · HTTP 404</p><p>资源加载失败 · GET /media/entrance.webp 404</p><p>HTTP · GET /api/venue/map 404</p><p>待核查 · 接口失败，未检测到可见的错误提示</p><p>请求 #8 GET /api/venue/map 404 · 108 ms</p></aside>
+  
+  <small>本次未开启录像</small>
+  
+  <details class="replay"><summary>截图回放 · 3 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 15 步 · 点击「查看演出 ↗」"><svg viewBox="0 0 1366 773"><image href="step-015.png" width="1366" height="773"/></svg></div><div hidden data-label="第 17 步 · 点击「场馆指南」"><svg viewBox="0 0 1366 773"><image href="step-017.png" width="1366" height="773"/></svg></div><div hidden data-label="第 18 步 · 点击「场馆地图」"><svg viewBox="0 0 1366 773"><image href="step-018.png" width="1366" height="773"/><rect x="398" y="382" width="130" height="32" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="15" data-action="点击「查看演出 ↗」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-015.png" alt="查看第 15 步截图"><span>第 15 步 · 1366×773</span></button><button class="shot" type="button" data-step="17" data-action="点击「场馆指南」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-017.png" alt="查看第 17 步截图"><span>第 17 步 · 1366×773</span></button><button class="shot" type="button" data-step="18" data-action="点击「场馆地图」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-018.png" alt="查看第 18 步截图"><span>第 18 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-15">#15　点击「查看演出 ↗」 ↗</a></p><p><a href="#step-17">#17　点击「场馆指南」 ↗</a></p><p><a href="#step-18">#18　点击「场馆地图」 ↗</a></p></details>
+  </article><article id="issue-7">
+  <div class="top"><small>问题 07</small><span class="tag P1">P1</span><small>1366×773</small></div>
+  <h3>「观众评价」接口返回 HTTP 502，界面无错误提示却误示「已有 0 条评价」</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">接口 502 失败却无报错并误示「已有 0 条评价」 · 第 20 步</figcaption><svg style="display:block;width:100%" viewBox="380 246 156 82" role="img" aria-label="接口 502 失败却无报错并误示「已有 0 条评价」"><image href="step-020.png" width="1366" height="773"/><rect x="398" y="270" width="120" height="34" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>GET /api/reviews 返回 HTTP 502（188 ms），控制台报 502 错误，页面未显示任何异常提示，直接展示「已有 0 条评价」。</div><div><b>预期表现</b>正常返回并渲染评价内容；若接口返回 502 失败，应明确提示加载失败而非误导为 0 条评价。</div></div>
+  <h4>复现路径</h4><ol><li>打开「落日航线」详情弹窗</li><li>切换至「观众评价」页签并对比接口响应与页面文案</li></ol>
+  <aside><strong>关联信号</strong><p>慢请求 · GET /api/sessions · 1320 ms</p><p>请求 #6 GET /api/sessions 200 · 1320 ms</p><p>页面反馈 · 07.12 14:00 07.12 19:30</p><p>Console · 资源加载失败 · HTTP 502</p><p>HTTP · GET /api/reviews 502</p><p>待核查 · 接口失败，未检测到可见的错误提示</p><p>请求 #10 GET /api/reviews 502 · 188 ms</p></aside>
+  
+  <small>本次未开启录像</small>
+  
+  <details class="replay"><summary>截图回放 · 2 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 15 步 · 点击「查看演出 ↗」"><svg viewBox="0 0 1366 773"><image href="step-015.png" width="1366" height="773"/></svg></div><div hidden data-label="第 20 步 · 点击「观众评价」"><svg viewBox="0 0 1366 773"><image href="step-020.png" width="1366" height="773"/><rect x="398" y="270" width="120" height="34" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="15" data-action="点击「查看演出 ↗」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-015.png" alt="查看第 15 步截图"><span>第 15 步 · 1366×773</span></button><button class="shot" type="button" data-step="20" data-action="点击「观众评价」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-020.png" alt="查看第 20 步截图"><span>第 20 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-15">#15　点击「查看演出 ↗」 ↗</a></p><p><a href="#step-20">#20　点击「观众评价」 ↗</a></p></details>
+  </article><article id="issue-8">
+  <div class="top"><small>问题 08</small><span class="tag P1">P1</span><small>1366×773</small></div>
+  <h3>「相似演出」请求报 ERR_EMPTY_RESPONSE 并抛出 TypeError，界面卡在「查找相似演出中...」</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">请求 ERR_EMPTY_RESPONSE 并抛 TypeError 后卡在「查找相似演出中...」 · 第 21 步</figcaption><svg style="display:block;width:100%" viewBox="380 246 181 82" role="img" aria-label="请求 ERR_EMPTY_RESPONSE 并抛 TypeError 后卡在「查找相似演出中...」"><image href="step-021.png" width="1366" height="773"/><rect x="398" y="270" width="145" height="34" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>GET /api/similar 触发网络失败 ERR_EMPTY_RESPONSE（11 ms），前端在 app.js:4:19 抛出未捕获 TypeError，界面无报错提示并一直停留在「查找相似演出中...」。</div><div><b>预期表现</b>正常返回相似演出推荐；发生网络中断或异常时应捕获错误并向用户展示失败提示。</div></div>
+  <h4>复现路径</h4><ol><li>打开「落日航线」详情弹窗</li><li>切换至「相似演出」页签并观察请求状态、控制台报错与页面文案</li></ol>
+  <aside><strong>关联信号</strong><p>慢请求 · GET /api/sessions · 1320 ms</p><p>请求 #6 GET /api/sessions 200 · 1320 ms</p><p>页面反馈 · 07.12 14:00 07.12 19:30</p><p>Console · 控制台报错</p><p>JavaScript · TypeError · 网络请求失败 · app.js:4:19</p><p>网络失败 · GET /api/similar ERR_EMPTY_RESPONSE</p><p>待核查 · 接口失败，未检测到可见的错误提示</p><p>请求 #11 GET /api/similar ERR_EMPTY_RESPONSE · 11 ms</p></aside>
+  
+  <small>本次未开启录像</small>
+  
+  <details class="replay"><summary>截图回放 · 2 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 15 步 · 点击「查看演出 ↗」"><svg viewBox="0 0 1366 773"><image href="step-015.png" width="1366" height="773"/></svg></div><div hidden data-label="第 21 步 · 点击「相似演出」"><svg viewBox="0 0 1366 773"><image href="step-021.png" width="1366" height="773"/><rect x="398" y="270" width="145" height="34" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="15" data-action="点击「查看演出 ↗」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-015.png" alt="查看第 15 步截图"><span>第 15 步 · 1366×773</span></button><button class="shot" type="button" data-step="21" data-action="点击「相似演出」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-021.png" alt="查看第 21 步截图"><span>第 21 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-15">#15　点击「查看演出 ↗」 ↗</a></p><p><a href="#step-21">#21　点击「相似演出」 ↗</a></p></details>
+  </article><article id="issue-12">
+  <div class="top"><small>问题 12</small><span class="tag P2">P2</span><small>390×844</small></div>
+  <h3>演出场次（/api/sessions）与座位图（/api/availability）接口响应显著偏慢（1.3s ~ 3.4s）</h3>
+  
+  <div class="comparison"><div><b>实际表现</b>三次打开不同演出详情弹窗时 GET /api/sessions 耗时分别为 1320 ms、1307 ms、1307 ms（TTFB 均 &gt;1300 ms）；点击「座位图」时 GET /api/availability 耗时高达 3413 ms（TTFB 3409 ms），均超出 1000 ms 慢请求阈值。</div><div><b>预期表现</b>本地常规场次及座位余量查询接口响应耗时应控制在 1000 ms 以内，避免明显卡顿等待。</div></div>
+  <h4>复现路径</h4><ol><li>分别点击首页主推与列表卡片打开 3 场演出详情弹窗，记录 GET /api/sessions 耗时</li><li>在详情弹窗点击「座位图」，记录 GET /api/availability 耗时</li></ol>
+  <aside><strong>关联信号</strong><p>慢请求 · GET /api/sessions · 1320 ms</p><p>请求 #6 GET /api/sessions 200 · 1320 ms</p><p>页面反馈 · 07.12 14:00 07.12 19:30</p><p>慢请求 · GET /api/availability · 3413 ms</p><p>请求 #12 GET /api/availability 200 · 3413 ms</p><p>慢请求 · GET /api/sessions · 1307 ms</p><p>请求 #18 GET /api/sessions 200 · 1307 ms</p><p>页面反馈 · 07.25 14:00 07.25 19:30</p><p>请求 #19 GET /api/sessions 200 · 1307 ms</p><p>页面反馈 · 07.13 14:00 07.13 19:30</p></aside>
+  
+  <small>本次未开启录像</small>
+  <p>缺少截图 · #47 已达截图额度，#53 已达截图额度</p>
+  <details class="replay"><summary>截图回放 · 2 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 15 步 · 点击「查看演出 ↗」"><svg viewBox="0 0 1366 773"><image href="step-015.png" width="1366" height="773"/></svg></div><div hidden data-label="第 22 步 · 点击「座位图」"><svg viewBox="0 0 1366 773"><image href="step-022.png" width="1366" height="773"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="15" data-action="点击「查看演出 ↗」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-015.png" alt="查看第 15 步截图"><span>第 15 步 · 1366×773</span></button><button class="shot" type="button" data-step="22" data-action="点击「座位图」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-022.png" alt="查看第 22 步截图"><span>第 22 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-15">#15　点击「查看演出 ↗」 ↗</a></p><p><a href="#step-22">#22　点击「座位图」 ↗</a></p><p><a href="#step-47">#47　点击「查看漫长假期」 ↗</a></p><p><a href="#step-53">#53　点击「查看白昼之下」 ↗</a></p></details>
+  </article><article id="issue-13">
+  <div class="top"><small>问题 13</small><span class="tag P3">P3</span><small>1366×773</small></div>
+  <h3>首屏城市列表（/api/cities）与费用预览（/api/pricing）存在短时重复请求 ×2</h3>
+  
+  <div class="comparison"><div><b>实际表现</b>首屏加载在 offset 68 ms 连续发起 2 次相同 GET /api/cities（73 ms、144 ms）；打开详情弹窗点击「费用预览」在 offset 31 ms 与 32 ms 连续发起 2 次相同 GET /api/pricing（均 80 ms）。</div><div><b>预期表现</b>首屏初始化与单次点击费用预览对同一查询接口应各仅发起 1 次请求，避免冗余并发重复请求。</div></div>
+  <h4>复现路径</h4><ol><li>打开首页 http://127.0.0.1:4188/ 观察首屏网络请求</li><li>打开演出详情弹窗点击「费用预览」观察网络请求</li></ol>
+  <aside><strong>关联信号</strong><p>疑似重复请求 · GET /api/cities ×2</p><p>请求 #3 GET /api/shows 200 · 73 ms</p><p>请求 #4 GET /api/cities 200 · 73 ms</p><p>请求 #5 GET /api/cities 200 · 144 ms</p><p>疑似重复请求 · GET /api/pricing ×2</p><p>请求 #13 GET /api/pricing 200 · 80 ms</p><p>请求 #14 GET /api/pricing 200 · 80 ms</p><p>页面反馈 · 票面合计 ¥180，服务费 ¥0</p></aside>
+  
+  <small>本次未开启录像</small>
+  <p>缺少截图 · #24 已达截图额度</p>
+  
+  <div class="photos"><button class="shot" type="button" data-step="1" data-action="打开页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-001.png" alt="查看第 1 步截图"><span>第 1 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-1">#1　打开页面 ↗</a></p><p><a href="#step-24">#24　点击「费用预览」 ↗</a></p></details>
+  </article><div class="notes"><h3>异常、拦截和未完成请求 · 5</h3><div class="measure"><span class="method">GET</span> <span class="path">/api/venue/map</span><br><a href="#step-18">#18 点击「场馆地图」</a>　<a href="#request-8">请求 #8</a>　404　108 ms　首字节 104 ms　HTTP 错误</div><div class="measure"><span class="method">GET</span> <span class="path">/api/reviews</span><br><a href="#step-20">#20 点击「观众评价」</a>　<a href="#request-10">请求 #10</a>　502　188 ms　首字节 184 ms　HTTP 错误</div><div class="measure"><span class="method">GET</span> <span class="path">/api/similar</span><br><a href="#step-21">#21 点击「相似演出」</a>　<a href="#request-11">请求 #11</a>　ERR_EMPTY_RESPONSE　11 ms　网络失败</div><div class="measure"><span class="method">GET</span> <span class="path">/api/promo</span><br><a href="#step-27">#27 点击「试算优惠」</a>　<a href="#request-15">请求 #15</a>　200　158 ms　首字节 154 ms　业务失败　success=false</div><div class="measure"><span class="method">GET</span> <span class="path">/api/calendar</span><br><a href="#step-41">#41 点击「演出日历」</a>　<a href="#request-17">请求 #17</a>　429　107 ms　首字节 103 ms　HTTP 错误</div></div><details class="signals"><summary>待核查信号 · 10 类</summary>
+      <p><small>相同信号按文本合并，可按步骤复核。信号不计入已确认问题。</small></p>
+      <div class="signal"><span>疑似重复请求 · GET /api/cities ×2</span><div><a href="#step-1">#1</a></div></div><div class="signal"><span>慢请求 · GET /api/sessions · 1320 ms</span><div><a href="#step-15">#15</a></div></div><div class="signal"><span>HTTP · GET /api/venue/map 404</span><div><a href="#step-18">#18</a></div></div><div class="signal"><span>HTTP · GET /api/reviews 502</span><div><a href="#step-20">#20</a></div></div><div class="signal"><span>网络失败 · GET /api/similar ERR_EMPTY_RESPONSE</span><div><a href="#step-21">#21</a></div></div><div class="signal"><span>慢请求 · GET /api/availability · 3413 ms</span><div><a href="#step-22">#22</a></div></div><div class="signal"><span>疑似重复请求 · GET /api/pricing ×2</span><div><a href="#step-24">#24</a></div></div><div class="signal"><span>业务失败 · GET /api/promo 200 · success=false</span><div><a href="#step-27">#27</a></div></div><div class="signal"><span>HTTP · GET /api/calendar 429</span><div><a href="#step-41">#41</a></div></div><div class="signal"><span>慢请求 · GET /api/sessions · 1307 ms</span><div><a href="#step-47">#47</a> <a href="#step-53">#53</a></div></div></details></div><div role="tabpanel" class="net-pane" id="repeats" aria-labelledby="sub-repeats" tabindex="0"><div class="notes"><h3>疑似重复请求 · 2</h3><div class="measure"><span class="method">GET</span> <span class="path">/api/cities</span><br><a href="#step-1">#1 打开页面</a>　<a href="#request-5">请求 #5</a>　200　144 ms　首字节 144 ms　已完成　疑似重复于<a href="#request-4">请求 #4</a></div><div class="measure"><span class="method">GET</span> <span class="path">/api/pricing</span><br><a href="#step-24">#24 点击「费用预览」</a>　<a href="#request-14">请求 #14</a>　200　80 ms　首字节 74 ms　已完成　疑似重复于<a href="#request-13">请求 #13</a></div></div></div><div role="tabpanel" class="net-pane" id="panel-runtime" aria-labelledby="sub-panel-runtime" tabindex="0"><article id="issue-6">
+  <div class="top"><small>问题 06</small><span class="tag P1">P1</span><small>1366×773</small></div>
+  <h3>「场馆指南 -&gt; 公共交通」触发未处理异步 SyntaxError，界面卡在「查询路线中...」</h3>
+  <div class="regions"><figure style="margin:0"><figcaption style="font-weight:600;color:#cf3047;margin-bottom:8px">抛出未处理异步 SyntaxError 后界面卡在「查询路线中...」 · 第 19 步</figcaption><svg style="display:block;width:100%" viewBox="380 358 166 80" role="img" aria-label="抛出未处理异步 SyntaxError 后界面卡在「查询路线中...」"><image href="step-019.png" width="1366" height="773"/><rect x="398" y="382" width="130" height="32" rx="5" stroke="#cf3047" stroke-width="2" fill="none"/></svg></figure></div>
+  <div class="comparison"><div><b>实际表现</b>GET /api/venue/transport 返回 HTTP 200（85 ms），但前端抛出未处理的异步 JavaScript SyntaxError，页面未提示异常并持续卡在「查询路线中...」。</div><div><b>预期表现</b>接口应返回可正常解析的路线数据并展示公共交通信息；若解析出错应捕获异常并向用户提示失败。</div></div>
+  <h4>复现路径</h4><ol><li>打开「落日航线」详情弹窗并切换至「场馆指南」页签</li><li>点击「公共交通」按钮并观察控制台报错与页面状态</li></ol>
+  <aside><strong>关联信号</strong><p>SUCCESS · 检查界面响应 · 新增入口 15，文字变化，弹窗数量变化</p><p>慢请求 · GET /api/sessions · 1320 ms</p><p>请求 #6 GET /api/sessions 200 · 1320 ms</p><p>页面反馈 · 07.12 14:00 07.12 19:30</p><p>SUCCESS · 激活目标页签并更新内容 · 已选中，新增入口 2，移除入口 1，文字变化，控件状态变化</p><p>图片加载失败 · 场馆入口示意图</p><p>Console · 资源加载失败 · HTTP 404</p><p>资源加载失败 · GET /media/entrance.webp 404</p><p>UNCERTAIN · 检查界面响应 · 文字变化</p><p>JavaScript · SyntaxError · 未处理的异步异常</p><p>请求 #9 GET /api/venue/transport 200 · 85 ms</p></aside>
+  
+  <small>本次未开启录像</small>
+  
+  <details class="replay"><summary>截图回放 · 3 帧</summary><button type="button">播放</button><span aria-live="polite"></span><div  data-label="第 15 步 · 点击「查看演出 ↗」"><svg viewBox="0 0 1366 773"><image href="step-015.png" width="1366" height="773"/></svg></div><div hidden data-label="第 17 步 · 点击「场馆指南」"><svg viewBox="0 0 1366 773"><image href="step-017.png" width="1366" height="773"/></svg></div><div hidden data-label="第 19 步 · 点击「公共交通」"><svg viewBox="0 0 1366 773"><image href="step-019.png" width="1366" height="773"/><rect x="398" y="382" width="130" height="32" rx="5" stroke="#cf3047" stroke-width="3" fill="none"/></svg></div></details>
+  <div class="photos"><button class="shot" type="button" data-step="15" data-action="点击「查看演出 ↗」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-015.png" alt="查看第 15 步截图"><span>第 15 步 · 1366×773</span></button><button class="shot" type="button" data-step="17" data-action="点击「场馆指南」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-017.png" alt="查看第 17 步截图"><span>第 17 步 · 1366×773</span></button><button class="shot" type="button" data-step="19" data-action="点击「公共交通」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-019.png" alt="查看第 19 步截图"><span>第 19 步 · 1366×773</span></button></div>
+  <details class="trace"><summary>查看对应的原始步骤</summary><p><a href="#step-15">#15　点击「查看演出 ↗」 ↗</a></p><p><a href="#step-17">#17　点击「场馆指南」 ↗</a></p><p><a href="#step-19">#19　点击「公共交通」 ↗</a></p></details>
+  </article><div class="notes"><h3>待核查信号 · 8 条</h3><small>按类型、摘要和来源合并。信号不计入已确认问题。</small><div class="signal"><div><small>Console · 2 条</small><br><strong>资源加载失败 · HTTP 404</strong></div><div><p><a href="#step-17">#17 点击「场馆指南」</a></p><p><a href="#step-18">#18 点击「场馆地图」</a><br><small>同地址请求　<a href="#request-8">请求 #8</a> · 404</small></p></div></div><div class="signal"><div><small>资源加载失败 · 1 条</small><br><strong>GET /media/entrance.webp 404</strong></div><div><p><a href="#step-17">#17 点击「场馆指南」</a></p></div></div><div class="signal"><div><small>JavaScript · 1 条</small><br><strong>SyntaxError · 未处理的异步异常</strong></div><div><p><a href="#step-19">#19 点击「公共交通」</a></p></div></div><div class="signal"><div><small>Console · 1 条</small><br><strong>资源加载失败 · HTTP 502</strong></div><div><p><a href="#step-20">#20 点击「观众评价」</a><br><small>同地址请求　<a href="#request-10">请求 #10</a> · 502</small></p></div></div><div class="signal"><div><small>Console · 1 条</small><br><strong>控制台报错</strong></div><div><p><a href="#step-21">#21 点击「相似演出」</a><br><small>同地址请求　<a href="#request-11">请求 #11</a> · ERR_EMPTY_RESPONSE</small></p></div></div><div class="signal"><div><small>JavaScript · 1 条</small><br><strong>TypeError · 网络请求失败</strong><br><code>app.js:4:19</code></div><div><p><a href="#step-21">#21 点击「相似演出」</a><br><small>同一步骤的失败请求，关联性待核查　<a href="#request-11">请求 #11</a> · ERR_EMPTY_RESPONSE</small></p></div></div><div class="signal"><div><small>Console · 1 条</small><br><strong>资源加载失败 · HTTP 429</strong></div><div><p><a href="#step-41">#41 点击「演出日历」</a><br><small>同地址请求　<a href="#request-17">请求 #17</a> · 429</small></p></div></div></div></div><div role="tabpanel" class="net-pane" id="waterfall" aria-labelledby="sub-waterfall" tabindex="0"><div class="notes"><h3>请求瀑布图</h3><small>横条按每一步的请求时间范围单独缩放，起点为该步骤开始时间。</small><h4><a href="#step-1">#1 打开页面</a></h4><div class="measure" id="request-3"><span class="method">GET</span> <span class="path">/api/shows</span><br>+67 ms　<a href="#step-1">#1 打开页面</a>　<a href="#request-3">请求 #3</a>　200　73 ms　首字节 73 ms　已完成<div class="track"><i style="margin-left:31.60377358490566%;width:34.43396226415094%;background:#147e78"></i></div></div><div class="measure" id="request-4"><span class="method">GET</span> <span class="path">/api/cities</span><br>+68 ms　<a href="#step-1">#1 打开页面</a>　<a href="#request-4">请求 #4</a>　200　73 ms　首字节 73 ms　已完成<div class="track"><i style="margin-left:32.075471698113205%;width:34.43396226415094%;background:#147e78"></i></div></div><div class="measure" id="request-5"><span class="method">GET</span> <span class="path">/api/cities</span><br>+68 ms　<a href="#step-1">#1 打开页面</a>　<a href="#request-5">请求 #5</a>　200　144 ms　首字节 144 ms　已完成　疑似重复于<a href="#request-4">请求 #4</a><div class="track"><i style="margin-left:32.075471698113205%;width:67.9245283018868%;background:#147e78"></i></div></div><h4><a href="#step-15">#15 点击「查看演出 ↗」</a></h4><div class="measure" id="request-6"><span class="method">GET</span> <span class="path">/api/sessions</span><br>+55 ms　<a href="#step-15">#15 点击「查看演出 ↗」</a>　<a href="#request-6">请求 #6</a>　200　1320 ms　首字节 1304 ms　已完成　慢请求<div class="track"><i style="margin-left:4%;width:96%;background:#b7781b"></i></div></div><h4><a href="#step-18">#18 点击「场馆地图」</a></h4><div class="measure" id="request-8"><span class="method">GET</span> <span class="path">/api/venue/map</span><br>+23 ms　<a href="#step-18">#18 点击「场馆地图」</a>　<a href="#request-8">请求 #8</a>　404　108 ms　首字节 104 ms　HTTP 错误<div class="track"><i style="margin-left:17.557251908396946%;width:82.44274809160305%;background:#c84a39"></i></div></div><h4><a href="#step-19">#19 点击「公共交通」</a></h4><div class="measure" id="request-9"><span class="method">GET</span> <span class="path">/api/venue/transport</span><br>+19 ms　<a href="#step-19">#19 点击「公共交通」</a>　<a href="#request-9">请求 #9</a>　200　85 ms　首字节 82 ms　已完成<div class="track"><i style="margin-left:18.26923076923077%;width:81.73076923076923%;background:#147e78"></i></div></div><h4><a href="#step-20">#20 点击「观众评价」</a></h4><div class="measure" id="request-10"><span class="method">GET</span> <span class="path">/api/reviews</span><br>+25 ms　<a href="#step-20">#20 点击「观众评价」</a>　<a href="#request-10">请求 #10</a>　502　188 ms　首字节 184 ms　HTTP 错误<div class="track"><i style="margin-left:11.737089201877934%;width:88.26291079812206%;background:#c84a39"></i></div></div><h4><a href="#step-21">#21 点击「相似演出」</a></h4><div class="measure" id="request-11"><span class="method">GET</span> <span class="path">/api/similar</span><br>+28 ms　<a href="#step-21">#21 点击「相似演出」</a>　<a href="#request-11">请求 #11</a>　ERR_EMPTY_RESPONSE　11 ms　网络失败<div class="track"><i style="margin-left:71.7948717948718%;width:28.205128205128204%;background:#c84a39"></i></div></div><h4><a href="#step-22">#22 点击「座位图」</a></h4><div class="measure" id="request-12"><span class="method">GET</span> <span class="path">/api/availability</span><br>+25 ms　<a href="#step-22">#22 点击「座位图」</a>　<a href="#request-12">请求 #12</a>　200　3413 ms　首字节 3409 ms　已完成　慢请求<div class="track"><i style="margin-left:0.7271669575334497%;width:99.27283304246654%;background:#b7781b"></i></div></div><h4><a href="#step-24">#24 点击「费用预览」</a></h4><div class="measure" id="request-13"><span class="method">GET</span> <span class="path">/api/pricing</span><br>+31 ms　<a href="#step-24">#24 点击「费用预览」</a>　<a href="#request-13">请求 #13</a>　200　80 ms　首字节 75 ms　已完成<div class="track"><i style="margin-left:27.678571428571427%;width:71.42857142857143%;background:#147e78"></i></div></div><div class="measure" id="request-14"><span class="method">GET</span> <span class="path">/api/pricing</span><br>+32 ms　<a href="#step-24">#24 点击「费用预览」</a>　<a href="#request-14">请求 #14</a>　200　80 ms　首字节 74 ms　已完成　疑似重复于<a href="#request-13">请求 #13</a><div class="track"><i style="margin-left:28.571428571428573%;width:71.42857142857143%;background:#147e78"></i></div></div><h4><a href="#step-27">#27 点击「试算优惠」</a></h4><div class="measure" id="request-15"><span class="method">GET</span> <span class="path">/api/promo</span><br>+33 ms　<a href="#step-27">#27 点击「试算优惠」</a>　<a href="#request-15">请求 #15</a>　200　158 ms　首字节 154 ms　业务失败　success=false<div class="track"><i style="margin-left:17.277486910994764%;width:82.72251308900523%;background:#c84a39"></i></div></div><h4><a href="#step-40">#40 点击「搜索」</a></h4><div class="measure" id="request-16"><span class="method">GET</span> <span class="path">/api/search</span><br>+21 ms　<a href="#step-40">#40 点击「搜索」</a>　<a href="#request-16">请求 #16</a>　200　78 ms　首字节 74 ms　已完成<div class="track"><i style="margin-left:21.21212121212121%;width:78.78787878787878%;background:#147e78"></i></div></div><h4><a href="#step-41">#41 点击「演出日历」</a></h4><div class="measure" id="request-17"><span class="method">GET</span> <span class="path">/api/calendar</span><br>+25 ms　<a href="#step-41">#41 点击「演出日历」</a>　<a href="#request-17">请求 #17</a>　429　107 ms　首字节 103 ms　HTTP 错误<div class="track"><i style="margin-left:18.939393939393938%;width:81.06060606060606%;background:#c84a39"></i></div></div><h4><a href="#step-47">#47 点击「查看漫长假期」</a></h4><div class="measure" id="request-18"><span class="method">GET</span> <span class="path">/api/sessions</span><br>+24 ms　<a href="#step-47">#47 点击「查看漫长假期」</a>　<a href="#request-18">请求 #18</a>　200　1307 ms　首字节 1303 ms　已完成　慢请求<div class="track"><i style="margin-left:1.8031555221637867%;width:98.19684447783621%;background:#b7781b"></i></div></div><h4><a href="#step-53">#53 点击「查看白昼之下」</a></h4><div class="measure" id="request-19"><span class="method">GET</span> <span class="path">/api/sessions</span><br>+21 ms　<a href="#step-53">#53 点击「查看白昼之下」</a>　<a href="#request-19">请求 #19</a>　200　1307 ms　首字节 1305 ms　已完成　慢请求<div class="track"><i style="margin-left:1.5813253012048192%;width:98.41867469879519%;background:#b7781b"></i></div></div></div></div></section><section role="tabpanel" id="panel-exploration" aria-labelledby="tab-exploration" tabindex="0"><section><h2>页面截图</h2><div class="photos"><button class="shot" type="button" data-step="1" data-action="打开页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-001.png" alt="查看第 1 步截图"><span>第 1 步 · 1366×773</span></button><button class="shot" type="button" data-step="2" data-action="悬停「落日航线」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-002.png" alt="查看第 2 步截图"><span>第 2 步 · 1366×773</span></button><button class="shot" type="button" data-step="3" data-action="向下滚动 600 px" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-003.png" alt="查看第 3 步截图"><span>第 3 步 · 1366×773</span></button><button class="shot" type="button" data-step="4" data-action="点击「音乐」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-004.png" alt="查看第 4 步截图"><span>第 4 步 · 1366×773</span></button><button class="shot" type="button" data-step="5" data-action="点击「戏剧」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-005.png" alt="查看第 5 步截图"><span>第 5 步 · 1366×773</span></button><button class="shot" type="button" data-step="6" data-action="点击「全部」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-006.png" alt="查看第 6 步截图"><span>第 6 步 · 1366×773</span></button><button class="shot" type="button" data-step="7" data-action="点击「价格排序 ↕」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-007.png" alt="查看第 7 步截图"><span>第 7 步 · 1366×773</span></button><button class="shot" type="button" data-step="8" data-action="点击「价格排序 ↑」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-008.png" alt="查看第 8 步截图"><span>第 8 步 · 1366×773</span></button><button class="shot" type="button" data-step="10" data-action="向上滚动 500 px" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-010.png" alt="查看第 10 步截图"><span>第 10 步 · 1366×773</span></button><button class="shot" type="button" data-step="11" data-action="点击「全部城市 ⌄」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-011.png" alt="查看第 11 步截图"><span>第 11 步 · 1366×773</span></button><button class="shot" type="button" data-step="12" data-action="点击「上海」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-012.png" alt="查看第 12 步截图"><span>第 12 步 · 1366×773</span></button><button class="shot" type="button" data-step="13" data-action="点击「上海 ⌄」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-013.png" alt="查看第 13 步截图"><span>第 13 步 · 1366×773</span></button><button class="shot" type="button" data-step="15" data-action="点击「查看演出 ↗」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-015.png" alt="查看第 15 步截图"><span>第 15 步 · 1366×773</span></button><button class="shot" type="button" data-step="16" data-action="点击「入场须知 ⌄」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-016.png" alt="查看第 16 步截图"><span>第 16 步 · 1366×773</span></button><button class="shot" type="button" data-step="17" data-action="点击「场馆指南」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-017.png" alt="查看第 17 步截图"><span>第 17 步 · 1366×773</span></button><button class="shot" type="button" data-step="18" data-action="点击「场馆地图」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-018.png" alt="查看第 18 步截图"><span>第 18 步 · 1366×773</span></button><button class="shot" type="button" data-step="19" data-action="点击「公共交通」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-019.png" alt="查看第 19 步截图"><span>第 19 步 · 1366×773</span></button><button class="shot" type="button" data-step="20" data-action="点击「观众评价」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-020.png" alt="查看第 20 步截图"><span>第 20 步 · 1366×773</span></button><button class="shot" type="button" data-step="21" data-action="点击「相似演出」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-021.png" alt="查看第 21 步截图"><span>第 21 步 · 1366×773</span></button><button class="shot" type="button" data-step="22" data-action="点击「座位图」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-022.png" alt="查看第 22 步截图"><span>第 22 步 · 1366×773</span></button><button class="shot" type="button" data-step="26" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-026.png" alt="查看第 26 步截图"><span>第 26 步 · 1366×773</span></button><button class="shot" type="button" data-step="28" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-028.png" alt="查看第 28 步截图"><span>第 28 步 · 1366×773</span></button><button class="shot" type="button" data-step="34" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-034.png" alt="查看第 34 步截图"><span>第 34 步 · 1366×773</span></button><button class="shot" type="button" data-step="38" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-038.png" alt="查看第 38 步截图"><span>第 38 步 · 1366×773</span></button><button class="shot" type="button" data-step="42" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-042.png" alt="查看第 42 步截图"><span>第 42 步 · 1366×773</span></button><button class="shot" type="button" data-step="51" data-action="切换至 390×844" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-051.png" alt="查看第 51 步截图"><span>第 51 步 · 390×844</span></button><button class="shot" type="button" data-step="54" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-054.png" alt="查看第 54 步截图"><span>第 54 步 · 390×844</span></button></div></section>
+<section><h2>深度探索 · 入口覆盖</h2><p>分母为已发现的控件和区域，含受限项。探索率计入悬停、点击或局部滚动。核验需记录观察结果。</p><details><summary>探索路径与待测分支</summary><p>状态 34 · 最大深度 20 · 待探索入口 85 · 已操作或悬停待核验 31 · 已跳过 3 · 请求受限 0</p><p>#1 → 起点　待探索 · 落日航线露天音乐会、落日航线、白昼之下、跃入深蓝、周五不加班、想看白昼之下、查看跃入深蓝、想看跃入深蓝、查看周五不加班、想看周五不加班</p><p>#3 → 起点 → 页面滚动　待探索 · 月亮的背面、我们在夏天的尽头重新相遇、漫长假期、风的形状、落日航线场次、白昼之下场次、跃入深蓝场次、周五不加班场次、查看月亮的背面、月亮的背面场次、想看我们在夏天的尽头重新相遇、我们在夏天的尽头重新相遇场次、想看漫长假期、漫长假期场次、查看风的形状、想看风的形状</p><p>#4 → 起点 → 页面滚动 → 音乐</p><p>#5 → 起点 → 页面滚动 → 音乐 → 戏剧　待探索 · 白昼之下、白昼之下、我们在夏天的尽头重新相遇</p><p>#6 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部</p><p>#7 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕　待探索 · 漫长假期、漫长假期、周五不加班、白昼之下、月亮的背面、落日航线、风的形状、跃入深蓝、我们在夏天的尽头重新相遇</p><p>#8 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 价格排序 ↑　待探索 · 我们在夏天的尽头重新相遇、我们在夏天的尽头重新相遇、跃入深蓝、风的形状、落日航线、月亮的背面、白昼之下、周五不加班、漫长假期</p><p>#10 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动</p><p>#11 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 全部城市 ⌄　待探索 · 杭州</p><p>#12 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 全部城市 ⌄ → 上海　待探索 · 周五不加班、周五不加班、落日航线、风的形状、跃入深蓝</p><p>#13 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 全部城市 ⌄ → 上海 → 上海 ⌄</p><p>#15 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 查看演出 ↗　待探索 · 07.12 14:00、C 区 ¥180、A 区 ¥380</p><p>#16 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 查看演出 ↗ → 入场须知 ⌄</p><p>#17 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 查看演出 ↗ → 入场须知 ⌄ → 场馆指南</p><p>#18 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 查看演出 ↗ → 入场须知 ⌄ → 场馆指南 → 场馆地图</p><p>#20 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 查看演出 ↗ → 入场须知 ⌄ → 场馆指南 → 场馆地图 → 观众评价</p><p>#21 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 查看演出 ↗ → 入场须知 ⌄ → 场馆指南 → 场馆地图 → 观众评价 → 相似演出</p><p>#22 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 查看演出 ↗ → 入场须知 ⌄ → 场馆指南 → 场馆地图 → 观众评价 → 相似演出 → 座位图　待探索 · 3 号座位 可选、4 号座位 可选、5 号座位 已售、6 号座位 可选、7 号座位 可选、8 号座位 已售、9 号座位 可选、10 号座位 可选、11 号座位 已售、12 号座位 可选、13 号座位 可选、14 号座位 已售、15 号座位 可选、16 号座位 可选</p><p>#23 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 查看演出 ↗ → 入场须知 ⌄ → 场馆指南 → 场馆地图 → 观众评价 → 相似演出 → 座位图 → 演出详情</p><p>#24 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 查看演出 ↗ → 入场须知 ⌄ → 场馆指南 → 场馆地图 → 观众评价 → 相似演出 → 座位图 → 演出详情 → 费用预览</p><p>#25 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 查看演出 ↗ → 入场须知 ⌄ → 场馆指南 → 场馆地图 → 观众评价 → 相似演出 → 座位图 → 演出详情 → 费用预览 → 演出详情</p><p>#29 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 查看演出 ↗ → 入场须知 ⌄ → 场馆指南 → 场馆地图 → 观众评价 → 相似演出 → 座位图 → 演出详情 → 费用预览 → 演出详情 → 07.12 19:30</p><p>#30 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 查看演出 ↗ → 入场须知 ⌄ → 场馆指南 → 场馆地图 → 观众评价 → 相似演出 → 座位图 → 演出详情 → 费用预览 → 演出详情 → 07.12 19:30 → B 区 ¥280</p><p>#32 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 查看演出 ↗ → 入场须知 ⌄ → 场馆指南 → 场馆地图 → 观众评价 → 相似演出 → 座位图 → 演出详情 → 费用预览 → 演出详情 → 07.12 19:30 → B 区 ¥280 → 1 号座位 可选</p><p>#33 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 查看演出 ↗ → 入场须知 ⌄ → 场馆指南 → 场馆地图 → 观众评价 → 相似演出 → 座位图 → 演出详情 → 费用预览 → 演出详情 → 07.12 19:30 → B 区 ¥280 → 1 号座位 可选 → 2 号座位 已售</p><p>#41 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 演出日历　待探索 · 区域 1</p><p>#43 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 演出日历 → 我的想看 0</p><p>#44 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 演出日历 → 我的想看 0 → 发现演出</p><p>#45 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 演出日历 → 我的想看 0 → 发现演出 → 舞蹈　待探索 · 风的形状、风的形状、跃入深蓝</p><p>#46 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 演出日历 → 我的想看 0 → 发现演出 → 舞蹈 → 喜剧</p><p>#47 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 演出日历 → 我的想看 0 → 发现演出 → 舞蹈 → 喜剧 → 查看漫长假期　待探索 · 07.25 14:00、07.25 19:30、C 区 ¥88、B 区 ¥188、A 区 ¥288</p><p>#51 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 演出日历 → 我的想看 0 → 发现演出 → 视口调整　待探索 · 查看演出 ↗</p><p>#52 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 演出日历 → 我的想看 0 → 发现演出 → 视口调整 → 页面滚动</p><p>#53 → 起点 → 页面滚动 → 音乐 → 戏剧 → 全部 → 价格排序 ↕ → 页面滚动 → 演出日历 → 我的想看 0 → 发现演出 → 视口调整 → 页面滚动 → 查看白昼之下　待探索 · 07.13 14:00、07.13 19:30、C 区 ¥120、B 区 ¥220、A 区 ¥320</p></details><details><summary>主页面　33/72 已探索（46%） · 6 已核验</summary><p>未探索 · region · 落日航线露天音乐会 · 发现 #1</p><p>未探索 · region · 落日航线 · 发现 #1</p><p>已操作 · tab · 发现演出 · 发现 #1 · 操作 #44</p><p>已操作 · tab · 演出日历 · 发现 #1 · 操作 #41</p><p>已核验 · tab · 我的想看 0 · 发现 #1 · 操作 #43 · 核验 #54 · 步骤 43 核验「我的想看 0」页签，空态显示「没有符合条件的演出」正常；步骤 44 返回「发现演出」正常</p><p>已核验 · button · 全部城市 ⌄ · 发现 #1 · 操作 #11 · 核验 #54 · 步骤 11/12/13/14 核验城市下拉菜单展开（全部城市/上海/杭州）、切换「上海」过滤及恢复「全部城市」，布局与列表更新正常</p><p>跳过 · search · 演出名称 · 发现 #1 · 深度只读模式禁止文本输入，已跳过关键词输入搜索，仅核验空条件点击「搜索」（步骤 40）</p><p>已核验 · button · 搜索 · 发现 #1 · 操作 #40 · 核验 #54 · 步骤 40 核验空关键词点击「搜索」按钮，GET /api/search 返回 200（78 ms）无报错；深度只读模式下未输入关键词查询</p><p>已操作 · button · 全部 · 发现 #1 · 操作 #50</p><p>已核验 · button · 音乐 · 发现 #1 · 操作 #4 · 核验 #54 · 步骤 4/5/6/45/46/50 核验分类筛选（音乐/戏剧/舞蹈/喜剧/全部），切换选中态及对应卡片列表过滤结果准确无报错</p><p>已操作 · button · 戏剧 · 发现 #1 · 操作 #5</p><p>已操作 · button · 舞蹈 · 发现 #1 · 操作 #45</p><p>已操作 · button · 喜剧 · 发现 #1 · 操作 #46</p><p>已核验 · button · 价格排序 ↕ · 发现 #1 · 操作 #7 · 核验 #54 · 步骤 7/8/9 核验价格排序，升序（¥88→¥280）与降序（¥280→¥88）排列准确，图标状态同步变化</p><p>未探索 · region · 白昼之下 · 发现 #5</p><p>受限 · region · 漫长假期 · 发现 #7 · 当前遮挡</p><p>已操作 · button · 价格排序 ↑ · 发现 #7 · 操作 #8</p><p>未探索 · region · 我们在夏天的尽头重新相遇 · 发现 #8</p><p>已操作 · button · 价格排序 ↓ · 发现 #8 · 操作 #9</p><p>已操作 · menuitem · 全部城市 · 发现 #11 · 操作 #14</p><p>已操作 · menuitem · 上海 · 发现 #11 · 操作 #12</p><p>未探索 · menuitem · 杭州 · 发现 #11</p><p>未探索 · region · 周五不加班 · 发现 #12</p><p>已操作 · button · 上海 ⌄ · 发现 #12 · 操作 #13</p><p>未探索 · tab · 演出介绍 · 发现 #15</p><p>已操作 · tab · 场馆指南 · 发现 #15 · 操作 #17</p><p>已操作 · tab · 观众评价 · 发现 #15 · 操作 #20</p><p>已操作 · tab · 相似演出 · 发现 #15 · 操作 #21</p><p>已核验 · button · 入场须知 ⌄ · 发现 #15 · 操作 #16 · 核验 #54 · 步骤 16 核验演出详情弹窗「入场须知 ⌄」折叠区，点击正常展开「开演前 30 分钟入场，对号入座。每个座位对应一张票。」</p><p>未探索 · button · 07.12 14:00 · 发现 #15</p><p>已操作 · button · 07.12 19:30 · 发现 #15 · 操作 #29</p><p>未探索 · button · C 区 ¥180 · 发现 #15</p><p>已操作 · button · B 区 ¥280 · 发现 #15 · 操作 #30</p><p>未探索 · button · A 区 ¥380 · 发现 #15</p><p>已操作 · button · 减少票数 · 发现 #15 · 操作 #48</p><p>已操作 · button · 增加票数 · 发现 #15 · 操作 #37</p><p>已操作 · button · 座位图 · 发现 #15 · 操作 #22</p><p>已操作 · button · 费用预览 · 发现 #15 · 操作 #24</p><p>已操作 · button · 关闭详情 · 发现 #15 · 操作 #49</p><p>已操作 · button · 场馆地图 · 发现 #17 · 操作 #18</p><p>已操作 · button · 公共交通 · 发现 #17 · 操作 #19</p><p>已操作 · scrollbox · 演出详情 · 发现 #18 · 操作 #25</p><p>已操作 · button · 1 号座位 可选 · 发现 #22 · 操作 #32</p><p>已操作 · button · 2 号座位 已售 · 发现 #22 · 操作 #33</p><p>未探索 · button · 3 号座位 可选 · 发现 #22</p><p>未探索 · button · 4 号座位 可选 · 发现 #22</p><p>未探索 · button · 5 号座位 已售 · 发现 #22</p><p>未探索 · button · 6 号座位 可选 · 发现 #22</p><p>未探索 · button · 7 号座位 可选 · 发现 #22</p><p>未探索 · button · 8 号座位 已售 · 发现 #22</p><p>未探索 · button · 9 号座位 可选 · 发现 #22</p><p>未探索 · button · 10 号座位 可选 · 发现 #22</p><p>未探索 · button · 11 号座位 已售 · 发现 #22</p><p>未探索 · button · 12 号座位 可选 · 发现 #22</p><p>未探索 · button · 13 号座位 可选 · 发现 #22</p><p>未探索 · button · 14 号座位 已售 · 发现 #22</p><p>未探索 · button · 15 号座位 可选 · 发现 #22</p><p>未探索 · button · 16 号座位 可选 · 发现 #22</p><p>跳过 · text · 输入优惠码 · 发现 #24 · 深度只读模式禁止文本输入，已跳过输入具体优惠码，仅核验空优惠码点击「试算优惠」（步骤 27/28 已登记业务失败却误报成功缺陷）</p><p>已操作 · button · 试算优惠 · 发现 #24 · 操作 #27</p><p>未探索 · region · 区域 1 · 发现 #41</p><p>未探索 · region · 风的形状 · 发现 #45</p><p>未探索 · button · 07.25 14:00 · 发现 #47</p><p>未探索 · button · 07.25 19:30 · 发现 #47</p><p>未探索 · button · C 区 ¥88 · 发现 #47</p><p>未探索 · button · B 区 ¥188 · 发现 #47</p><p>未探索 · button · A 区 ¥288 · 发现 #47</p><p>未探索 · button · 07.13 14:00 · 发现 #53</p><p>未探索 · button · 07.13 19:30 · 发现 #53</p><p>未探索 · button · C 区 ¥120 · 发现 #53</p><p>未探索 · button · B 区 ¥220 · 发现 #53</p><p>未探索 · button · A 区 ¥320 · 发现 #53</p></details><details><summary>落日航线　1/12 已探索（8%） · 0 已核验</summary><p>仅悬停 · region · 落日航线 · 发现 #1 · 悬停 #2</p><p>受限 · region · 白昼之下 · 发现 #1 · 仅悬停</p><p>受限 · region · 跃入深蓝 · 发现 #1 · 仅悬停</p><p>受限 · region · 周五不加班 · 发现 #1 · 仅悬停</p><p>受限 · button · 查看落日航线 · 发现 #1 · 禁用或风险操作</p><p>跳过 · button · 想看落日航线 · 发现 #1 · 深度只读模式下跳过各演出卡片「想看」收藏开关，避免触发写入或持久化状态变更</p><p>受限 · region · 月亮的背面 · 发现 #3 · 仅悬停</p><p>受限 · region · 我们在夏天的尽头重新相遇 · 发现 #3 · 仅悬停</p><p>受限 · region · 漫长假期 · 发现 #3 · 仅悬停</p><p>受限 · region · 风的形状 · 发现 #3 · 仅悬停</p><p>受限 · button · 落日航线场次 · 发现 #3 · 当前遮挡</p><p>未探索 · button · 查看演出 ↗ · 发现 #51</p></details><details><summary>落日航线露天音乐会　1/1 已探索（100%） · 0 已核验</summary><p>已操作 · button · 查看演出 ↗ · 发现 #1 · 操作 #15</p></details><details><summary>白昼之下　1/5 已探索（20%） · 0 已核验</summary><p>已操作 · button · 查看白昼之下 · 发现 #1 · 操作 #53</p><p>受限 · button · 想看白昼之下 · 发现 #1 · 当前遮挡</p><p>受限 · button · 白昼之下场次 · 发现 #3 · 当前遮挡</p><p>受限 · region · 白昼之下 · 发现 #5 · 仅悬停</p><p>受限 · region · 我们在夏天的尽头重新相遇 · 发现 #5 · 仅悬停</p></details><details><summary>跃入深蓝　0/3 已探索（0%） · 0 已核验</summary><p>受限 · button · 查看跃入深蓝 · 发现 #1 · 当前遮挡</p><p>受限 · button · 想看跃入深蓝 · 发现 #1 · 当前遮挡</p><p>受限 · button · 跃入深蓝场次 · 发现 #3 · 当前遮挡</p></details><details><summary>周五不加班　0/7 已探索（0%） · 0 已核验</summary><p>受限 · button · 查看周五不加班 · 发现 #1 · 当前遮挡</p><p>未探索 · button · 想看周五不加班 · 发现 #1</p><p>受限 · button · 周五不加班场次 · 发现 #3 · 当前遮挡</p><p>受限 · region · 周五不加班 · 发现 #12 · 仅悬停</p><p>受限 · region · 落日航线 · 发现 #12 · 仅悬停</p><p>受限 · region · 风的形状 · 发现 #12 · 仅悬停</p><p>受限 · region · 跃入深蓝 · 发现 #12 · 仅悬停</p></details><details><summary>月亮的背面　0/3 已探索（0%） · 0 已核验</summary><p>受限 · button · 查看月亮的背面 · 发现 #3 · 当前遮挡</p><p>受限 · button · 想看月亮的背面 · 发现 #3 · 禁用或风险操作</p><p>受限 · button · 月亮的背面场次 · 发现 #3 · 当前遮挡</p></details><details><summary>我们在夏天的尽头重新相遇　0/11 已探索（0%） · 0 已核验</summary><p>受限 · button · 查看我们在夏天的尽头重新相遇 · 发现 #3 · 禁用或风险操作</p><p>受限 · button · 想看我们在夏天的尽头重新相遇 · 发现 #3 · 当前遮挡</p><p>受限 · button · 我们在夏天的尽头重新相遇场次 · 发现 #3 · 当前遮挡</p><p>受限 · region · 我们在夏天的尽头重新相遇 · 发现 #8 · 仅悬停</p><p>受限 · region · 跃入深蓝 · 发现 #8 · 仅悬停</p><p>受限 · region · 风的形状 · 发现 #8 · 仅悬停</p><p>受限 · region · 落日航线 · 发现 #8 · 仅悬停</p><p>受限 · region · 月亮的背面 · 发现 #8 · 仅悬停</p><p>受限 · region · 白昼之下 · 发现 #8 · 仅悬停</p><p>受限 · region · 周五不加班 · 发现 #8 · 仅悬停</p><p>受限 · region · 漫长假期 · 发现 #8 · 仅悬停</p></details><details><summary>漫长假期　1/11 已探索（9%） · 0 已核验</summary><p>已操作 · button · 查看漫长假期 · 发现 #3 · 操作 #47</p><p>未探索 · button · 想看漫长假期 · 发现 #3</p><p>受限 · button · 漫长假期场次 · 发现 #3 · 当前遮挡</p><p>受限 · region · 漫长假期 · 发现 #7 · 当前遮挡</p><p>受限 · region · 周五不加班 · 发现 #7 · 当前遮挡</p><p>受限 · region · 白昼之下 · 发现 #7 · 当前遮挡</p><p>受限 · region · 月亮的背面 · 发现 #7 · 当前遮挡</p><p>受限 · region · 落日航线 · 发现 #7 · 当前遮挡</p><p>受限 · region · 风的形状 · 发现 #7 · 当前遮挡</p><p>受限 · region · 跃入深蓝 · 发现 #7 · 当前遮挡</p><p>受限 · region · 我们在夏天的尽头重新相遇 · 发现 #7 · 当前遮挡</p></details><details><summary>风的形状　0/5 已探索（0%） · 0 已核验</summary><p>受限 · button · 查看风的形状 · 发现 #3 · 当前遮挡</p><p>受限 · button · 想看风的形状 · 发现 #3 · 当前遮挡</p><p>受限 · button · 风的形状场次 · 发现 #3 · 禁用或风险操作</p><p>受限 · region · 风的形状 · 发现 #45 · 仅悬停</p><p>受限 · region · 跃入深蓝 · 发现 #45 · 仅悬停</p></details></section>
+<section id="evidence"><h2>验收记录</h2><div class="notes"><p>深度模式自首次交互起拦截未获放行的非 GET、HEAD、OPTIONS 请求。被拦截的查询可能影响页面显示。</p><p>覆盖范围与抽样说明：本次使用 MCP 深度只读模式（因专用 Chrome 已被占用，采用 temporary:true 独立配置）对 http://127.0.0.1:4188/（「暮场 MUTO」）开展探索式验收，共执行 54 步操作。已覆盖：首屏加载与全量 8 场演出卡片列表、分类筛选（全部/音乐/戏剧/舞蹈/喜剧）、价格排序（升序/降序）、城市下拉（全部城市/上海）、空条件搜索、顶部导航切换（发现演出/演出日历/我的想看）、3 场代表演出详情弹窗（主推「落日航线」与卡片「漫长假期」「白昼之下」）的 4 个页签（演出介绍含入场须知折叠、场馆指南含场馆地图/公共交通、观众评价、相似演出）、座位图与选座交互、费用预览与优惠试算、场次/票档/票数增减边界、ESC 与关闭按钮退出，以及 390×844 移动端窄视口列表与详情弹窗布局复查。未覆盖与限制：深度只读模式下跳过搜索框与优惠码输入框文本填写，以及各卡片「想看」心形收藏写入操作；前 20 张自动截图达额后，关键问题状态（步骤 26/28/34/38/42/54）均通过主动 ui_shot 补采截图留证。</p><small>只覆盖已探索的视口与页面。概览按信号去重，操作记录保留重复请求与异常。CSS 列出浏览器匹配的规则，接口与反馈按时间关联，均需复核。</small></div>
+<details><summary>原始信号 · 21 条</summary><aside>第 1 步 · 打开页面<p>疑似重复请求 · GET /api/cities ×2</p></aside><aside>第 3 步 · 向下滚动 600 px<p>文字疑似截断 · 我们在夏天的尽头重新相遇</p></aside><aside>第 15 步 · 点击「查看演出 ↗」<p>慢请求 · GET /api/sessions · 1320 ms</p></aside><aside>第 17 步 · 点击「场馆指南」<p>图片加载失败 · 场馆入口示意图</p><p>Console · 资源加载失败 · HTTP 404</p><p>资源加载失败 · GET /media/entrance.webp 404</p></aside><aside>第 18 步 · 点击「场馆地图」<p>HTTP · GET /api/venue/map 404</p><p>待核查 · 接口失败，未检测到可见的错误提示</p></aside><aside>第 19 步 · 点击「公共交通」<p>JavaScript · SyntaxError · 未处理的异步异常</p></aside><aside>第 20 步 · 点击「观众评价」<p>Console · 资源加载失败 · HTTP 502</p><p>HTTP · GET /api/reviews 502</p></aside><aside>第 21 步 · 点击「相似演出」<p>Console · 控制台报错</p><p>JavaScript · TypeError · 网络请求失败 · app.js:4:19</p><p>网络失败 · GET /api/similar ERR_EMPTY_RESPONSE</p></aside><aside>第 22 步 · 点击「座位图」<p>慢请求 · GET /api/availability · 3413 ms</p></aside><aside>第 24 步 · 点击「费用预览」<p>疑似重复请求 · GET /api/pricing ×2</p></aside><aside>第 27 步 · 点击「试算优惠」<p>业务失败 · GET /api/promo 200 · success=false</p></aside><aside>第 41 步 · 点击「演出日历」<p>Console · 资源加载失败 · HTTP 429</p><p>HTTP · GET /api/calendar 429</p><p>疑似反馈冲突 · 接口失败，同时出现成功提示</p></aside><aside>第 47 步 · 点击「查看漫长假期」<p>慢请求 · GET /api/sessions · 1307 ms</p></aside></details>
+<details><summary>完整操作记录 · 54 步</summary><div class="entry" id="step-1"><small>#1　15:01:04　1366×773</small><p>打开页面</p><div class="jump"><a href="#request-3">请求 #3 ↗</a><a href="#request-4">请求 #4 ↗</a><a href="#request-5">请求 #5 ↗</a></div><aside><p>疑似重复请求 · GET /api/cities ×2</p><p>请求 #3 GET /api/shows 200 · 73 ms</p><p>请求 #4 GET /api/cities 200 · 73 ms</p><p>请求 #5 GET /api/cities 200 · 144 ms</p></aside><button class="shot" type="button" data-step="1" data-action="打开页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-001.png" alt="查看第 1 步截图"><span>第 1 步 · 1366×773</span></button></div><div class="entry" id="step-2"><small>#2　15:01:32　1366×773</small><p>悬停「落日航线」</p><aside><p>NO_CHANGE · 检查悬停提示或新入口 · 未观察到变化</p></aside><button class="shot" type="button" data-step="2" data-action="悬停「落日航线」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-002.png" alt="查看第 2 步截图"><span>第 2 步 · 1366×773</span></button></div><div class="entry" id="step-3"><small>#3　15:01:41　1366×773</small><p>向下滚动 600 px</p><aside><p>SUCCESS · 滚动位置改变 · 纵向移动 443px</p><p>文字疑似截断 · 我们在夏天的尽头重新相遇</p><p>CSS · 文字裁切 · h3 148×28 width=148px max-width=none overflow=hidden white-space=nowrap position=static z-index=auto 内容宽 216px · 匹配 style.css:319 .card:nth-child(6) h3 { width:148px; white-space:nowrap; overflow:hidden }</p></aside><button class="shot" type="button" data-step="3" data-action="向下滚动 600 px" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-003.png" alt="查看第 3 步截图"><span>第 3 步 · 1366×773</span></button></div><div class="entry" id="step-4"><small>#4　15:02:04　1366×773</small><p>点击「音乐」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 4，移除入口 24，文字变化，控件状态变化</p></aside><button class="shot" type="button" data-step="4" data-action="点击「音乐」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-004.png" alt="查看第 4 步截图"><span>第 4 步 · 1366×773</span></button></div><div class="entry" id="step-5"><small>#5　15:02:13　1366×773</small><p>点击「戏剧」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 9，移除入口 9，文字变化，控件状态变化</p></aside><button class="shot" type="button" data-step="5" data-action="点击「戏剧」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-005.png" alt="查看第 5 步截图"><span>第 5 步 · 1366×773</span></button></div><div class="entry" id="step-6"><small>#6　15:02:21　1366×773</small><p>点击「全部」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 24，移除入口 4，文字变化，控件状态变化</p></aside><button class="shot" type="button" data-step="6" data-action="点击「全部」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-006.png" alt="查看第 6 步截图"><span>第 6 步 · 1366×773</span></button></div><div class="entry" id="step-7"><small>#7　15:02:29　1366×773</small><p>点击「价格排序 ↕」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 12，移除入口 12，文字变化</p></aside><button class="shot" type="button" data-step="7" data-action="点击「价格排序 ↕」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-007.png" alt="查看第 7 步截图"><span>第 7 步 · 1366×773</span></button></div><div class="entry" id="step-8"><small>#8　15:02:39　1366×773</small><p>点击「价格排序 ↑」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 14，移除入口 14，文字变化</p></aside><button class="shot" type="button" data-step="8" data-action="点击「价格排序 ↑」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-008.png" alt="查看第 8 步截图"><span>第 8 步 · 1366×773</span></button></div><div class="entry" id="step-9"><small>#9　15:02:47　1366×773</small><p>点击「价格排序 ↓」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 14，移除入口 14，文字变化</p><p>画面与第 7 步相同，复用该截图</p></aside><small>画面相同，复用第 7 步截图</small></div><div class="entry" id="step-10"><small>#10　15:03:04　1366×773</small><p>向上滚动 500 px</p><aside><p>SUCCESS · 滚动位置改变 · 纵向移动 -106px</p></aside><button class="shot" type="button" data-step="10" data-action="向上滚动 500 px" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-010.png" alt="查看第 10 步截图"><span>第 10 步 · 1366×773</span></button></div><div class="entry" id="step-11"><small>#11　15:03:12　1366×773</small><p>点击「全部城市 ⌄」</p><aside><p>SUCCESS · 展开入口 · 新增入口 3，文字变化，控件状态变化</p></aside><button class="shot" type="button" data-step="11" data-action="点击「全部城市 ⌄」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-011.png" alt="查看第 11 步截图"><span>第 11 步 · 1366×773</span></button></div><div class="entry" id="step-12"><small>#12　15:03:30　1366×773</small><p>点击「上海」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 12，移除入口 15，文字变化</p></aside><button class="shot" type="button" data-step="12" data-action="点击「上海」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-012.png" alt="查看第 12 步截图"><span>第 12 步 · 1366×773</span></button></div><div class="entry" id="step-13"><small>#13　15:03:38　1366×773</small><p>点击「上海 ⌄」</p><aside><p>SUCCESS · 展开入口 · 新增入口 3，文字变化，控件状态变化</p></aside><button class="shot" type="button" data-step="13" data-action="点击「上海 ⌄」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-013.png" alt="查看第 13 步截图"><span>第 13 步 · 1366×773</span></button></div><div class="entry" id="step-14"><small>#14　15:03:47　1366×773</small><p>点击「全部城市」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 12，移除入口 15，文字变化</p><p>画面与第 10 步相同，复用该截图</p></aside><small>画面相同，复用第 10 步截图</small></div><div class="entry" id="step-15"><small>#15　15:04:00　1366×773</small><p>点击「查看演出 ↗」</p><div class="jump"><a href="#request-6">请求 #6 ↗</a></div><aside><p>SUCCESS · 检查界面响应 · 新增入口 15，文字变化，弹窗数量变化</p><p>慢请求 · GET /api/sessions · 1320 ms</p><p>请求 #6 GET /api/sessions 200 · 1320 ms</p><p>页面反馈 · 07.12 14:00 07.12 19:30</p></aside><button class="shot" type="button" data-step="15" data-action="点击「查看演出 ↗」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-015.png" alt="查看第 15 步截图"><span>第 15 步 · 1366×773</span></button></div><div class="entry" id="step-16"><small>#16　15:04:19　1366×773</small><p>点击「入场须知 ⌄」</p><aside><p>SUCCESS · 展开入口 · 文字变化，控件状态变化</p></aside><button class="shot" type="button" data-step="16" data-action="点击「入场须知 ⌄」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-016.png" alt="查看第 16 步截图"><span>第 16 步 · 1366×773</span></button></div><div class="entry" id="step-17"><small>#17　15:04:34　1366×773</small><p>点击「场馆指南」</p><aside><p>SUCCESS · 激活目标页签并更新内容 · 已选中，新增入口 2，移除入口 1，文字变化，控件状态变化</p><p>图片加载失败 · 场馆入口示意图</p><p>Console · 资源加载失败 · HTTP 404</p><p>资源加载失败 · GET /media/entrance.webp 404</p></aside><button class="shot" type="button" data-step="17" data-action="点击「场馆指南」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-017.png" alt="查看第 17 步截图"><span>第 17 步 · 1366×773</span></button></div><div class="entry" id="step-18"><small>#18　15:04:50　1366×773</small><p>点击「场馆地图」</p><div class="jump"><a href="#request-8">请求 #8 ↗</a></div><aside><p>SUCCESS · 检查界面响应 · 新增入口 1，文字变化</p><p>HTTP · GET /api/venue/map 404</p><p>待核查 · 接口失败，未检测到可见的错误提示</p><p>Console · 资源加载失败 · HTTP 404</p><p>请求 #8 GET /api/venue/map 404 · 108 ms</p></aside><button class="shot" type="button" data-step="18" data-action="点击「场馆地图」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-018.png" alt="查看第 18 步截图"><span>第 18 步 · 1366×773</span></button></div><div class="entry" id="step-19"><small>#19　15:05:07　1366×773</small><p>点击「公共交通」</p><div class="jump"><a href="#request-9">请求 #9 ↗</a></div><aside><p>UNCERTAIN · 检查界面响应 · 文字变化</p><p>JavaScript · SyntaxError · 未处理的异步异常</p><p>请求 #9 GET /api/venue/transport 200 · 85 ms</p></aside><button class="shot" type="button" data-step="19" data-action="点击「公共交通」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-019.png" alt="查看第 19 步截图"><span>第 19 步 · 1366×773</span></button></div><div class="entry" id="step-20"><small>#20　15:05:24　1366×773</small><p>点击「观众评价」</p><div class="jump"><a href="#request-10">请求 #10 ↗</a></div><aside><p>SUCCESS · 激活目标页签并更新内容 · 已选中，移除入口 3，文字变化，控件状态变化</p><p>Console · 资源加载失败 · HTTP 502</p><p>HTTP · GET /api/reviews 502</p><p>待核查 · 接口失败，未检测到可见的错误提示</p><p>请求 #10 GET /api/reviews 502 · 188 ms</p></aside><button class="shot" type="button" data-step="20" data-action="点击「观众评价」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-020.png" alt="查看第 20 步截图"><span>第 20 步 · 1366×773</span></button></div><div class="entry" id="step-21"><small>#21　15:05:43　1366×773</small><p>点击「相似演出」</p><div class="jump"><a href="#request-11">请求 #11 ↗</a></div><aside><p>SUCCESS · 激活目标页签并更新内容 · 已选中，文字变化，控件状态变化</p><p>Console · 控制台报错</p><p>JavaScript · TypeError · 网络请求失败 · app.js:4:19</p><p>网络失败 · GET /api/similar ERR_EMPTY_RESPONSE</p><p>待核查 · 接口失败，未检测到可见的错误提示</p><p>请求 #11 GET /api/similar ERR_EMPTY_RESPONSE · 11 ms</p></aside><button class="shot" type="button" data-step="21" data-action="点击「相似演出」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-021.png" alt="查看第 21 步截图"><span>第 21 步 · 1366×773</span></button></div><div class="entry" id="step-22"><small>#22　15:06:09　1366×773</small><p>点击「座位图」</p><div class="jump"><a href="#request-12">请求 #12 ↗</a></div><aside><p>SUCCESS · 检查界面响应 · 新增入口 17，移除入口 2，文字变化</p><p>慢请求 · GET /api/availability · 3413 ms</p><p>请求 #12 GET /api/availability 200 · 3413 ms</p></aside><button class="shot" type="button" data-step="22" data-action="点击「座位图」" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-022.png" alt="查看第 22 步截图"><span>第 22 步 · 1366×773</span></button></div><div class="entry" id="step-23"><small>#23　15:06:31　1366×773</small><p>在「演出详情」内滚动 120 px</p><aside><p>SUCCESS · 滚动位置改变 · 纵向移动 87px</p></aside></div><div class="entry" id="step-24"><small>#24　15:07:08　1366×773</small><p>点击「费用预览」</p><div class="jump"><a href="#request-13">请求 #13 ↗</a><a href="#request-14">请求 #14 ↗</a></div><aside><p>SUCCESS · 检查界面响应 · 新增入口 2，文字变化</p><p>疑似重复请求 · GET /api/pricing ×2</p><p>请求 #13 GET /api/pricing 200 · 80 ms</p><p>请求 #14 GET /api/pricing 200 · 80 ms</p><p>页面反馈 · 票面合计 ¥180，服务费 ¥0</p></aside></div><div class="entry" id="step-25"><small>#25　15:07:31　1366×773</small><p>在「演出详情」内滚动 50 px</p><aside><p>SUCCESS · 滚动位置改变 · 纵向移动 28px</p></aside></div><div class="entry" id="step-26"><small>#26　15:07:42　1366×773</small><p>复查页面</p><button class="shot" type="button" data-step="26" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-026.png" alt="查看第 26 步截图"><span>第 26 步 · 1366×773</span></button></div><div class="entry" id="step-27"><small>#27　15:08:58　1366×773</small><p>点击「试算优惠」</p><div class="jump"><a href="#request-15">请求 #15 ↗</a></div><aside><p>UNCERTAIN · 检查界面响应 · 文字变化</p><p>业务失败 · GET /api/promo 200 · success=false</p><p>待核查 · 接口失败，未检测到可见的错误提示</p><p>请求 #15 GET /api/promo 200 · 158 ms</p><p>页面反馈 · 优惠已生效，立减 ¥30</p></aside></div><div class="entry" id="step-28"><small>#28　15:09:07　1366×773</small><p>复查页面</p><button class="shot" type="button" data-step="28" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-028.png" alt="查看第 28 步截图"><span>第 28 步 · 1366×773</span></button></div><div class="entry" id="step-29"><small>#29　15:09:27　1366×773</small><p>点击「07.12 19:30」</p><aside><p>UNCERTAIN · 检查界面响应 · 控件状态变化</p></aside></div><div class="entry" id="step-30"><small>#30　15:09:36　1366×773</small><p>点击「B 区 ¥280」</p><aside><p>UNCERTAIN · 检查界面响应 · 文字变化，控件状态变化</p></aside></div><div class="entry" id="step-31"><small>#31　15:09:47　1366×773</small><p>点击「增加票数」</p><aside><p>UNCERTAIN · 检查界面响应 · 文字变化</p></aside></div><div class="entry" id="step-32"><small>#32　15:09:55　1366×773</small><p>点击「1 号座位 可选」</p><aside><p>UNCERTAIN · 检查界面响应 · 控件状态变化</p></aside></div><div class="entry" id="step-33"><small>#33　15:10:07　1366×773</small><p>点击「2 号座位 已售」</p><aside><p>UNCERTAIN · 检查界面响应 · 控件状态变化</p></aside></div><div class="entry" id="step-34"><small>#34　15:10:16　1366×773</small><p>复查页面</p><button class="shot" type="button" data-step="34" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-034.png" alt="查看第 34 步截图"><span>第 34 步 · 1366×773</span></button></div><div class="entry" id="step-35"><small>#35　15:10:36　1366×773</small><p>点击「增加票数」</p><aside><p>UNCERTAIN · 检查界面响应 · 文字变化</p></aside></div><div class="entry" id="step-36"><small>#36　15:10:45　1366×773</small><p>点击「增加票数」</p><aside><p>UNCERTAIN · 检查界面响应 · 文字变化</p></aside></div><div class="entry" id="step-37"><small>#37　15:10:54　1366×773</small><p>点击「增加票数」</p><aside><p>UNCERTAIN · 检查界面响应 · 文字变化</p></aside></div><div class="entry" id="step-38"><small>#38　15:11:17　1366×773</small><p>复查页面</p><button class="shot" type="button" data-step="38" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-038.png" alt="查看第 38 步截图"><span>第 38 步 · 1366×773</span></button></div><div class="entry" id="step-39"><small>#39　15:11:38　1366×773</small><p>按 Esc 返回</p><aside><p>SUCCESS · 退出当前层 · 移除入口 28，文字变化，弹窗数量变化</p></aside></div><div class="entry" id="step-40"><small>#40　15:11:48　1366×773</small><p>点击「搜索」</p><div class="jump"><a href="#request-16">请求 #16 ↗</a></div><aside><p>NO_CHANGE · 检查界面响应 · 未观察到变化</p><p>请求 #16 GET /api/search 200 · 78 ms</p></aside></div><div class="entry" id="step-41"><small>#41　15:12:04　1366×773</small><p>点击「演出日历」</p><div class="jump"><a href="#request-17">请求 #17 ↗</a></div><aside><p>SUCCESS · 激活目标页签并更新内容 · 已选中，新增入口 1，移除入口 23，文字变化，控件状态变化</p><p>Console · 资源加载失败 · HTTP 429</p><p>HTTP · GET /api/calendar 429</p><p>疑似反馈冲突 · 接口失败，同时出现成功提示</p><p>请求 #17 GET /api/calendar 429 · 107 ms</p><p>页面反馈 · 演出日历已更新</p></aside></div><div class="entry" id="step-42"><small>#42　15:12:14　1366×773</small><p>复查页面</p><button class="shot" type="button" data-step="42" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-042.png" alt="查看第 42 步截图"><span>第 42 步 · 1366×773</span></button></div><div class="entry" id="step-43"><small>#43　15:12:24　1366×773</small><p>点击「我的想看 0」</p><aside><p>SUCCESS · 激活目标页签并更新内容 · 已选中，新增入口 8，文字变化，控件状态变化</p></aside></div><div class="entry" id="step-44"><small>#44　15:12:39　1366×773</small><p>点击「发现演出」</p><aside><p>SUCCESS · 激活目标页签并更新内容 · 已选中，新增入口 15，移除入口 1，文字变化，控件状态变化</p></aside></div><div class="entry" id="step-45"><small>#45　15:12:47　1366×773</small><p>点击「舞蹈」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 7，移除入口 13，文字变化，控件状态变化</p></aside></div><div class="entry" id="step-46"><small>#46　15:12:56　1366×773</small><p>点击「喜剧」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 7，移除入口 7，文字变化，控件状态变化</p></aside></div><div class="entry" id="step-47"><small>#47　15:13:11　1366×773</small><p>点击「查看漫长假期」</p><div class="jump"><a href="#request-18">请求 #18 ↗</a></div><aside><p>SUCCESS · 检查界面响应 · 新增入口 15，文字变化，弹窗数量变化</p><p>慢请求 · GET /api/sessions · 1307 ms</p><p>请求 #18 GET /api/sessions 200 · 1307 ms</p><p>页面反馈 · 07.25 14:00 07.25 19:30</p></aside></div><div class="entry" id="step-48"><small>#48　15:13:22　1366×773</small><p>点击「减少票数」</p><aside><p>NO_CHANGE · 检查界面响应 · 未观察到变化</p></aside></div><div class="entry" id="step-49"><small>#49　15:13:31　1366×773</small><p>点击「关闭详情」</p><aside><p>SUCCESS · 检查界面响应 · 移除入口 15，文字变化，弹窗数量变化</p></aside></div><div class="entry" id="step-50"><small>#50　15:13:40　1366×773</small><p>点击「全部」</p><aside><p>SUCCESS · 检查界面响应 · 新增入口 6，文字变化，控件状态变化</p></aside></div><div class="entry" id="step-51"><small>#51　15:13:50　390×844</small><p>切换至 390×844</p><aside><p>SUCCESS · 视口变化 · 390×844</p></aside><button class="shot" type="button" data-step="51" data-action="切换至 390×844" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-051.png" alt="查看第 51 步截图"><span>第 51 步 · 390×844</span></button></div><div class="entry" id="step-52"><small>#52　15:14:07　390×844</small><p>向下滚动 600 px</p><aside><p>SUCCESS · 滚动位置改变 · 纵向移动 600px</p></aside></div><div class="entry" id="step-53"><small>#53　15:14:21　390×844</small><p>点击「查看白昼之下」</p><div class="jump"><a href="#request-19">请求 #19 ↗</a></div><aside><p>SUCCESS · 检查界面响应 · 新增入口 15，文字变化，弹窗数量变化</p><p>慢请求 · GET /api/sessions · 1307 ms</p><p>请求 #19 GET /api/sessions 200 · 1307 ms</p><p>页面反馈 · 07.13 14:00 07.13 19:30</p></aside></div><div class="entry" id="step-54"><small>#54　15:14:35　390×844</small><p>复查页面</p><button class="shot" type="button" data-step="54" data-action="复查页面" aria-haspopup="dialog" aria-controls="gallery"><img loading="lazy" src="step-054.png" alt="查看第 54 步截图"><span>第 54 步 · 390×844</span></button></div></details></section>
+</section></main>
+<button type="button" class="back-top" title="返回顶部" aria-label="返回顶部" hidden>↑<span>返回顶部</span></button>
+<dialog id="gallery" aria-label="验收截图">
+  <div class="bar"><strong>截图预览</strong><span class="count"></span><span class="hint">左右滑动或按 ← → 切换　Esc 关闭</span><button type="button" class="dismiss" aria-label="关闭预览" autofocus>×</button></div>
+  <div class="slides" tabindex="0" aria-label="按步骤顺序浏览截图"></div>
+  <div class="bar"><button type="button" class="prev" aria-label="上一张">←</button><output aria-live="polite"></output><button type="button" class="next" aria-label="下一张">→</button></div>
+</dialog>
+<script>// Static, hash-authorized script embedded in each local report.
+(() => {
+  const backTop = document.querySelector(".back-top");
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  function syncBackTop() {
+    backTop.hidden = window.scrollY < 120;
+  }
+  window.addEventListener("scroll", syncBackTop, { passive: true });
+  window.addEventListener("pageshow", syncBackTop);
+  syncBackTop();
+  backTop.onclick = () => {
+    document.querySelector("header").focus({ preventScroll: true });
+    window.scrollTo({
+      top: 0,
+      behavior: motion.matches ? "instant" : "smooth",
+    });
+  };
+
+  const viewer = document.querySelector("#gallery");
+  const track = viewer.querySelector(".slides");
+  const close = viewer.querySelector(".dismiss");
+  const prev = viewer.querySelector(".prev");
+  const next = viewer.querySelector(".next");
+  const caption = viewer.querySelector("output");
+  const count = viewer.querySelector(".count");
+  // The action log has one entry per screenshot, in chronological order.
+  const shots = Array.from(document.querySelectorAll(".entry .shot"));
+  let index = 0,
+    drag = null;
+  function update(i) {
+    index = Math.max(0, Math.min(shots.length - 1, i));
+    const shot = shots[index];
+    count.textContent = index + 1 + " / " + shots.length;
+    caption.textContent = shot.textContent + "　" + shot.dataset.action;
+    prev.disabled = index === 0;
+    next.disabled = index === shots.length - 1;
+  }
+  function go(i, smooth = true) {
+    update(i);
+    track.scrollTo({
+      left: index * track.clientWidth,
+      behavior: smooth && !motion.matches ? "smooth" : "instant",
+    });
+  }
+  document.addEventListener("click", (event) => {
+    const thumb = event.target.closest(".shot");
+    if (!thumb) return;
+    const n = shots.findIndex((s) => s.dataset.step === thumb.dataset.step);
+    if (n < 0) return;
+    if (!track.childElementCount) {
+      for (const shot of shots) {
+        const img = shot.querySelector("img").cloneNode();
+        img.draggable = false;
+        track.append(img);
+      }
+    }
+    viewer.showModal();
+    go(n, false);
+  });
+  close.onclick = () => viewer.close();
+  prev.onclick = () => go(index - 1);
+  next.onclick = () => go(index + 1);
+  viewer.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      go(index + (e.key === "ArrowRight" ? 1 : -1));
+    }
+  });
+  // Native horizontal scrolling handles trackpads and touch. Enable mouse drag too.
+  track.addEventListener("scroll", () => {
+    if (!drag && track.clientWidth)
+      update(Math.round(track.scrollLeft / track.clientWidth));
+  });
+  track.onpointerdown = (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    drag = { x: e.clientX, start: track.scrollLeft, step: index };
+    track.setPointerCapture(e.pointerId);
+    track.classList.add("dragging");
+  };
+  track.onpointermove = (e) => {
+    if (drag) track.scrollLeft = drag.start + drag.x - e.clientX;
+  };
+  track.onlostpointercapture = () => {
+    if (!drag) return;
+    const delta = track.scrollLeft - drag.start;
+    const target = drag.step + (Math.abs(delta) > 35 ? Math.sign(delta) : 0);
+    drag = null;
+    track.classList.remove("dragging");
+    go(target);
+  };
+  window.addEventListener("resize", () => {
+    if (viewer.open) go(index, false);
+  });
+  viewer.addEventListener("close", () => {
+    drag = null;
+    track.classList.remove("dragging");
+  });
+})();
+
+for (const panel of document.querySelectorAll(".replay")) {
+  const frames = [...panel.querySelectorAll("[data-label]")];
+  if (!frames.length) continue;
+  const button = panel.querySelector("button");
+  let index = 0,
+    timer;
+  function show(n) {
+    frames[index].hidden = true;
+    index = n;
+    frames[n].hidden = false;
+    panel.querySelector("span").textContent = frames[n].dataset.label;
+  }
+  function stop() {
+    clearInterval(timer);
+    timer = undefined;
+    button.textContent = index === frames.length - 1 ? "重播" : "播放";
+  }
+  button.onclick = () => {
+    if (timer) {
+      stop();
+      return;
+    }
+    if (index === frames.length - 1) show(0);
+    button.textContent = "暂停";
+    timer = setInterval(() => {
+      show(index + 1);
+      if (index === frames.length - 1) stop();
+    }, 1500);
+  };
+  panel.ontoggle = () => {
+    if (!panel.open) stop();
+  };
+  show(0);
+}
+
+// Local, fragment-only navigation keeps reports usable without a server.
+(() => {
+  const groups = [...document.querySelectorAll('[role="tablist"]')].map(
+    (nav) => {
+      const tabs = [...nav.querySelectorAll('[role="tab"]')];
+      const panels = tabs.map((t) =>
+        document.getElementById(t.getAttribute("aria-controls")),
+      );
+      return { nav, tabs, panels };
+    },
+  );
+  function select(target, focus = false) {
+    for (const { nav, tabs, panels } of groups) {
+      const current = panels.find((p) => p.contains(target)) || panels[0];
+      const tab = tabs[panels.indexOf(current)];
+      for (const panel of panels) {
+        if (!panel.hidden && panel !== current) {
+          panel.querySelectorAll("video").forEach((v) => v.pause());
+          panel
+            .querySelectorAll(".replay[open]")
+            .forEach((r) => (r.open = false));
+        }
+        panel.hidden = panel !== current;
+      }
+      for (const t of tabs) {
+        t.setAttribute("aria-selected", String(t === tab));
+        t.tabIndex = t === tab ? 0 : -1;
+      }
+      if (nav.clientWidth)
+        nav.scrollLeft =
+          tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
+      if (focus && current === target) tab.focus({ preventScroll: true });
+    }
+    if (!target) return;
+    if (target.matches('[role="tabpanel"]')) {
+      const main = target.closest("main > section");
+      if (
+        main.getBoundingClientRect().top < 70 ||
+        main.getBoundingClientRect().top > innerHeight / 2
+      )
+        main.scrollIntoView({ block: "start" });
+    } else {
+      const details = target.closest("details");
+      if (details) details.open = true;
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start" });
+    }
+  }
+  function route(focus) {
+    const hash = location.hash.slice(1);
+    select(
+      document.getElementById(
+        hash === "panel-logic" ? "panel-interaction" : hash,
+      ),
+      focus,
+    );
+  }
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (
+      !link ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    const target = document.getElementById(link.hash.slice(1));
+    if (!target?.closest('[role="tabpanel"]')) return;
+    event.preventDefault();
+    if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+    select(target, true);
+  });
+  for (const { nav, tabs } of groups)
+    nav.addEventListener("keydown", (event) => {
+      const i = tabs.indexOf(event.target);
+      if (i < 0) return;
+      const index = {
+        ArrowLeft: (i + tabs.length - 1) % tabs.length,
+        ArrowRight: (i + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+        " ": i,
+      }[event.key];
+      if (typeof index === "number") {
+        event.preventDefault();
+        tabs[index].click();
+      }
+    });
+  window.addEventListener("popstate", () => route(false));
+  window.addEventListener("hashchange", () => route(false));
+  route(false);
+
+  document.getElementById("priority")?.addEventListener("change", (event) => {
+    const level = event.target.value;
+    const rows = [...document.querySelectorAll(".finding")];
+    for (const row of rows) row.hidden = !!level && row.dataset.level !== level;
+    document.getElementById("no-findings").hidden = rows.some(
+      (row) => !row.hidden,
+    );
+  });
+  const table = document.querySelector(".rank table");
+  if (!table) return;
+  const search = document.getElementById("endpoint-search");
+  const filter = document.getElementById("endpoint-filter");
+  const sort = document.getElementById("endpoint-sort");
+  const rows = [...table.tBodies];
+  function apply() {
+    const q = search.value.trim().toLowerCase();
+    let count = 0;
+    for (const row of rows) {
+      row.hidden =
+        !row.querySelector(".endpoint").textContent.toLowerCase().includes(q) ||
+        (!!filter.value &&
+          !row.dataset.flags.split(" ").includes(filter.value));
+      if (!row.hidden) count++;
+    }
+    document.getElementById("endpoint-count").textContent = count
+      ? count + " 个接口"
+      : "没有匹配的接口";
+  }
+  search.addEventListener("input", apply);
+  filter.addEventListener("change", apply);
+  sort.addEventListener("change", () => {
+    const key = sort.value;
+    const value = (row) =>
+      row.dataset[key] === ""
+        ? Infinity
+        : Number(row.dataset[key]) * (key === "min" ? 1 : -1);
+    rows.sort(
+      (a, b) => value(a) - value(b) || a.dataset.order - b.dataset.order,
+    );
+    table.append(...rows);
+  });
+  table.addEventListener("click", (event) => {
+    const button = event.target.closest(".endpoint");
+    if (!button) return;
+    const calls = document.getElementById(button.getAttribute("aria-controls"));
+    calls.hidden = !calls.hidden;
+    button.setAttribute("aria-expanded", String(!calls.hidden));
+  });
+})();
+</script></body></html>
