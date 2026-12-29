@@ -1,0 +1,71 @@
+tests/signals.test.ts
+  s_d530c35264d44f::t_07c1376d7ab7ea 165-168,204,211-213,215,219,230,236,238-240
+  s_d530c35264d44f::t_0adf81f76f5514 124-125,223-226
+  s_d530c35264d44f::t_76b385347f8796 127-130,141,205-206,209-210,231-234
+  s_d530c35264d44f::t_d281a9d8116d20 214
+docs/advanced.md
+  s_d530c35264d44f::t_78fbb9e3aa08af 72,118
+tests/mcp.test.ts
+  s_d530c35264d44f::t_0985bff2620dce 145
+  s_d530c35264d44f::t_773673469bdfe5 148-149,525-529
+  s_d530c35264d44f::t_0adf81f76f5514 150-153
+tests/profile.test.ts
+  s_d530c35264d44f::t_516ff1599e0d09 128
+.agents/skills/ui-explorer/references/commands.md
+  s_d530c35264d44f::t_25fb201ea351af 35
+.agents/skills/ui-explorer/scripts/frames.ts
+  s_d530c35264d44f::t_1369bfff80a589 29-32,39-51,53-60
+  s_d530c35264d44f::t_516ff1599e0d09 26,142,160-161,192,194,218,244
+  s_d530c35264d44f::t_c07fd750b9341c 23
+.agents/skills/ui-explorer/scripts/mcp.ts
+  s_d530c35264d44f::t_516ff1599e0d09 210
+.agents/skills/ui-explorer/scripts/evidence.ts
+  s_d530c35264d44f::t_516ff1599e0d09 6,53
+.agents/skills/ui-explorer/scripts/record.ts
+  s_d530c35264d44f::t_516ff1599e0d09 63
+AGENT.md
+  s_d530c35264d44f::t_78fbb9e3aa08af 65
+install.mjs
+  s_d530c35264d44f::t_0985bff2620dce 389
+  s_d530c35264d44f::t_516ff1599e0d09 391
+docs/how-it-works.md
+  s_d530c35264d44f::t_78fbb9e3aa08af 41,43,47,98-105,112
+  s_d530c35264d44f::t_cca1164e98aa9e 117-118,121,143
+  s_d530c35264d44f::t_68ed8c2b4d09b6 1-40,42,44-46,48-97,106-111,113-116,119-120,122-142,144-163
+README.md
+  s_d530c35264d44f::t_78fbb9e3aa08af 419
+.agents/skills/ui-explorer/scripts/ui.ts
+  s_d530c35264d44f::t_516ff1599e0d09 47,149,226,553,781,785-789,874,888-889,957
+  s_d530c35264d44f::t_1369bfff80a589 782-784
+  s_d530c35264d44f::t_25fb201ea351af 1163-1170
+.agents/skills/ui-explorer/SKILL.md
+  s_d530c35264d44f::t_25fb201ea351af 10
+.agents/skills/ui-explorer/scripts/browser.ts
+  s_d530c35264d44f::t_516ff1599e0d09 1-3,12-13,176-180
+  s_d530c35264d44f::t_1369bfff80a589 105-106
+  s_d530c35264d44f::t_6893abdfaffd9f 128-151,153-154
+tests/install.test.ts
+  s_d530c35264d44f::t_0985bff2620dce 215-228
+.agents/skills/ui-explorer/scripts/attach.ts
+  s_d530c35264d44f::t_01e0160f6935ad 2,193-216,269-279,292
+.agents/skills/ui-explorer/scripts/network.ts
+  s_d530c35264d44f::t_aafdfb7698b3ec 338-341,344
+tests/report-tabs.test.ts
+  s_d530c35264d44f::t_68dd426bc2d110 371-375
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6dc4956674d19f804c0ae3fd2fc8a99cbef58d91",
+  "prompts": {},
+  "sessions": {
+    "s_d530c35264d44f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba31-1241-74c2-9b45-4f194e85e759",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
