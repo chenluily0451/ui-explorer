@@ -1,0 +1,31 @@
+docs/advanced.md
+  s_d530c35264d44f::t_38545c834a213f 11,14-15,18,22-25,63,66,97,99,107,115,119-137
+tests/install.test.ts
+  s_d530c35264d44f::t_a41f69864b7164 248-253,279,291,294-295,443-481
+  s_d530c35264d44f::t_34759b28ed5727 482
+README.md
+  s_d530c35264d44f::t_38545c834a213f 23,49,52,60-61,78-80
+install.mjs
+  s_d530c35264d44f::t_60daa5452058d0 22-24,279,287-288,314-317,333,341,387
+  s_d530c35264d44f::t_bf473a35fd7841 273,276-278,280-283,327-329,417
+.agents/skills/ui-explorer/scripts/update.ts
+  s_d530c35264d44f::t_bf473a35fd7841 5-6,9,15-22,31-35,37,39-40,45-46,53,55-59,62-63,65-67
+AGENT.md
+  s_d530c35264d44f::t_38545c834a213f 7,23,26-27,30,87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6286b9d8f542b45d01dd6608f193d9e8205e6b65",
+  "prompts": {},
+  "sessions": {
+    "s_d530c35264d44f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba31-1241-74c2-9b45-4f194e85e759",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
