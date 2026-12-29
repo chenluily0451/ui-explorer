@@ -24,11 +24,18 @@ AI 根据页面变化决定下一步，UI Explorer 把测试经验变成可以�
 
 **[Davinci 仪表盘 · 53 步，4 个问题](https://chenluily0451.github.io/ui-explorer/davinci/)**
 
-[滚动后工具栏遮挡按钮](https://chenluily0451.github.io/ui-explorer/davinci/#issue-1) · [模拟查询超时、HTTP 500 和重试恢复](https://chenluily0451.github.io/ui-explorer/davinci/#issue-3)
+[工具栏遮挡](https://chenluily0451.github.io/ui-explorer/davinci/#issue-1) · [提示挡住日期](https://chenluily0451.github.io/ui-explorer/davinci/#issue-2) · [模拟超时、500 和重试恢复](https://chenluily0451.github.io/ui-explorer/davinci/#issue-3) · [错误文案未对齐](https://chenluily0451.github.io/ui-explorer/davinci/#issue-4)
 
-[![Davinci 脱敏报告中，模拟请求实际耗时 3045 毫秒，卡片提示超时 0 毫秒](docs/previews/davinci.png)](https://chenluily0451.github.io/ui-explorer/davinci/#issue-3)
+[![Davinci 同一张卡片的三次查询结果，依次为超时误报 0 毫秒、显示 HTTP 500 错误、重试后显示 0](docs/previews/davinci.png)](https://chenluily0451.github.io/ui-explorer/davinci/#issue-3)
 
-Davinci 公开版保留操作步骤和模拟请求记录，已移除内部地址、业务数据和原始页面截图。下面两份演示站报告使用模拟数据，可查看完整截图和问题标注。
+<details>
+<summary>展开对比滚动前后的工具栏位置</summary>
+
+[![Davinci 滚动前后对比，浮动工具栏先挡住格式刷和多选，再挡住筛选项](docs/previews/davinci-toolbar.png)](https://chenluily0451.github.io/ui-explorer/davinci/#issue-1)
+
+</details>
+
+Davinci 公开报告包含 9 张脱敏局部截图，支持放大和回放。已遮盖敏感名称、过滤身份水印，并移除内部地址和业务数据。下面两份演示站报告使用模拟数据，可查看完整截图和问题标注。
 
 | [澄川零售 · 47 步，15 个问题](https://chenluily0451.github.io/ui-explorer/retail/) | [暮场演出 · 54 步，13 个问题](https://chenluily0451.github.io/ui-explorer/stage/) |
 | --- | --- |
