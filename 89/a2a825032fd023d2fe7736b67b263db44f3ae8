@@ -1,0 +1,24 @@
+README.md
+  s_d530c35264d44f::t_c1245efb9b8271 323-325
+docs/exploration-flow.svg
+  s_d530c35264d44f::t_c1245efb9b8271 1,3,5-6,8-9,11-12,14-15,18-30,33,35-43,45-49,51-57,59-60,62-68,70-72,74-100,108,111-116
+  s_d530c35264d44f::t_798b2dbbaf927c 69,101-106,109
+docs/how-it-works.md
+  s_d530c35264d44f::t_c1245efb9b8271 9-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "89a2a825032fd023d2fe7736b67b263db44f3ae8",
+  "prompts": {},
+  "sessions": {
+    "s_d530c35264d44f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba31-1241-74c2-9b45-4f194e85e759",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
