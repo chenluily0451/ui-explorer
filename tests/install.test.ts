@@ -37,7 +37,6 @@ function fixture(t: TestContext) {
     join(bin, "cursor"),
     join(bin, "codex"),
     join(bin, "agy"),
-    join(checkout, "node_modules/.bin/chrome-devtools"),
   ]) {
     mkdirSync(dirname(file), { recursive: true });
     symlinkSync(process.execPath, file);
@@ -211,6 +210,20 @@ test("conflict in the second target prevents partial installation", (t) => {
   assert.match(result.stderr, /未覆盖/);
   assert.equal(readFileSync(join(gemini, "SKILL.md"), "utf8"), "mine");
   assert.ok(!existsSync(shared));
+});
+
+test("a pre-migration installer can still check its CDP executable after updating", (t) => {
+  const { source, env } = fixture(t);
+  const checks = JSON.parse(
+    execFileSync(process.execPath, [join(source, "scripts/ui.ts"), "doctor"], {
+      env,
+      encoding: "utf8",
+    }),
+  );
+  assert.deepEqual(
+    checks.find((entry: { name: string }) => entry.name === "dt"),
+    { name: "dt", backend: "cdp", path: env.CHROME_PATH, installed: true },
+  );
 });
 
 test("doctor failure blocks linking, explicit selection only links requested directory", (t) => {

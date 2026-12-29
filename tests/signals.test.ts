@@ -121,8 +121,13 @@ test(
   "Chrome captures CSS, repeated failures, status beyond prefix, slow network and reset",
   { skip: !process.env.UI_E2E },
   async (t) => {
-    let hits = 0;
+    let hits = 0,
+      adjacentHits = 0;
     const server = createServer((req, res) => {
+      if (req.url === "/api/ab") {
+        adjacentHits++;
+        return res.end("ok");
+      }
       if (req.url?.startsWith("/api/")) {
         hits++;
         res.writeHead(503);
@@ -133,6 +138,7 @@ test(
       res.end(
         "<!doctype html><style>p{width:60px;white-space:nowrap;overflow:hidden}</style><p>long content here</p><div>" +
           "x ".repeat(400) +
+          `<button onclick="fetch('/api/ab')">其他接口</button>` +
           "</div><button onclick=\"Promise.all([fetch('/api/a?q=undefined'),fetch('/api/a?q=undefined')]).then(()=>msg.innerText='更新成功').catch(()=>msg.innerText='')\">查询</button><span role=\"status\" id=\"msg\"></span>",
       );
     });
@@ -156,9 +162,10 @@ test(
       "--temporary",
     );
     const run = (op: string, ...args: string[]) => cli(op, first.id, ...args);
-    const button = first.controls
-      .find((s: string) => s.includes("查询"))
-      .split(" ")[0];
+    const find = (controls: string[], label: string) =>
+      controls.find((s) => s.includes(label))!.split(" ")[0];
+    const button = find(first.controls, "查询");
+    let report: string;
     try {
       assert.match(first.styles.join(), /60px/);
       const a = await run("click", button);
@@ -194,24 +201,42 @@ test(
       assert.equal(b.metrics[0].outcome, "network");
       assert.ok(b.metrics[0].durationMs < 30000);
       assert.match((await run("click", button)).alerts.join(), /ERR_|failed/i);
+      const adjacent = find(first.controls, "其他接口");
+      await run("click", adjacent);
+      assert.equal(adjacentHits, 1, "abort must match the exact path");
       await run("network", "reset");
       await run("network", "offline");
-      assert.match((await run("click", button)).alerts.join(), /DISCONNECTED/);
+      const resized = await run("resize", "900", "700");
+      assert.deepEqual(resized.viewport, [900, 700]);
+      const resizedButton = find(resized.controls, "查询");
+      assert.match(
+        (await run("click", resizedButton)).alerts.join(),
+        /DISCONNECTED/,
+      );
       assert.equal(hits, 2);
       await run("network", "reset");
       await run("network", "slow");
-      const slow = await run("click", button);
+      const slow = await run("click", resizedButton);
       assert.equal(slow.network, "Slow 3G");
       assert.match(slow.uiReview.condition, /Slow 3G/);
       assert.equal(slow.metrics[0].network, "Slow 3G");
+      assert.ok(
+        slow.metrics[0].durationMs >= 1500,
+        "Slow 3G should delay the response",
+      );
       assert.equal(hits, 4);
       assert.match(slow.alerts.join(), /503/);
       await run("network", "reset");
+      const restored = await run("click", resizedButton);
+      assert.deepEqual(restored.viewport, [900, 700]);
+      assert.equal(restored.network, "正常网络");
+      assert.equal(hits, 6);
+      assert.ok(restored.metrics[0].durationMs < slow.metrics[0].durationMs);
     } finally {
-      const { report } = await run("finish");
-      const html = readFileSync(report, "utf8");
-      assert.ok(!html.includes("q=undefined"));
-      assert.match(html, /Slow 3G/);
+      ({ report } = await run("finish"));
     }
+    const html = readFileSync(report, "utf8");
+    assert.ok(!html.includes("q=undefined"));
+    assert.match(html, /Slow 3G/);
   },
 );

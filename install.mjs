@@ -363,7 +363,6 @@ function install(root, source, pending) {
     : current;
   const needNpm =
     current.npm !== previous.npm ||
-    !executable(join(root, "node_modules/.bin/chrome-devtools")) ||
     ["playwright-core", "@modelcontextprotocol/sdk", "zod"].some(
       (pkg) => !existsSync(join(root, "node_modules", pkg, "package.json")),
     );
@@ -387,9 +386,9 @@ function install(root, source, pending) {
     throw Error("仓库不完整，缺少 SKILL.md");
   if (needNpm) run("npm", ["ci", "--no-audit", "--no-fund"]);
   const checks = JSON.parse(
-    read(process.execPath, [join(source, "scripts/ui.ts"), "doctor"]),
+    read(process.execPath, [join(source, "scripts/ui.ts"), "--cli", "doctor"]),
   );
-  for (const name of ["chrome", "dt", "frames"]) {
+  for (const name of ["chrome", "frames"]) {
     if (
       !checks.some(
         (check) =>

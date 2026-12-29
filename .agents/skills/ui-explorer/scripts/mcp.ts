@@ -4,16 +4,11 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { readFileSync } from "node:fs";
-import { delimiter, dirname } from "node:path";
 import { categories } from "./tabs.ts";
 import { limitFlags, minuteCeiling } from "./limits.ts";
 import { runCommand } from "./ui.ts";
 import type { Issue } from "./report.ts";
 
-// GUI hosts may not inherit nvm's PATH. chrome-devtools uses /usr/bin/env node.
-process.env.PATH = [dirname(process.execPath), process.env.PATH]
-  .filter(Boolean)
-  .join(delimiter);
 const server = new McpServer(
   { name: "ui-explorer", version: "0.1.0" },
   {
@@ -212,7 +207,7 @@ const region = z.strictObject({
   reference: z.boolean().optional(),
 });
 
-tool("doctor", "检查本机 Chrome、DevTools 与 Playwright", {}, () => []);
+tool("doctor", "检查本机 Chrome 与 Playwright", {}, () => []);
 tool(
   "open",
   "为获准的 URL 启动专用 Chrome 并采集首屏，复用返回的 id。手动登录需要可见窗口，禁止录制登录。",

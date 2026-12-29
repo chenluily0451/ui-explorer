@@ -69,7 +69,7 @@ npm ci
 npm run -s ui -- --cli doctor
 ```
 
-无需 Python 或 uv。确认 `chrome`、`dt`、`frames` 三项都显示 `"installed": true`。在编辑器中试用时，先[接入 MCP](#接入-mcp)，再让 Agent 读取 [SKILL.md](../.agents/skills/ui-explorer/SKILL.md)。
+无需 Python 或 uv。确认 `chrome`（本机浏览器）和 `frames`（Playwright 核心库）两项都显示 `"installed": true`。在编辑器中试用时，先[接入 MCP](#接入-mcp)，再让 Agent 读取 [SKILL.md](../.agents/skills/ui-explorer/SKILL.md)。
 
 如需手动注册到其他项目，按需从仓库根目录执行以下命令。只复制 Skill 文件夹会找不到依赖。
 
@@ -115,7 +115,7 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/refs/head
 | 对比本地和远端版本，不修改文件 | `ui-explorer update --dry-run` |
 | 暂时不调整 PATH，使用完整路径 | `~/.local/bin/ui-explorer update` |
 
-更新会检查已有链接和仓库来源，快进到官方 `main` 分支，显示前后提交号和最近 10 条变更。依赖清单有变化或工具缺失时才重新安装对应依赖。更新后会检查 Chrome、DevTools 和 Playwright。原来的浏览器配置和本地报告会保留。完成后刷新编辑器的 MCP 服务，再新建 Agent 对话。
+更新会检查已有链接和仓库来源，快进到官方 `main` 分支，显示前后提交号和最近 10 条变更。依赖清单有变化或工具缺失时才重新安装对应依赖。更新后会检查 Chrome 和 Playwright。原来的浏览器配置和本地报告会保留。完成后刷新编辑器的 MCP 服务，再新建 Agent 对话。
 
 - **命令找不到**。如果 `~/.local/bin/ui-explorer` 已存在，将 `export PATH="$HOME/.local/bin:$PATH"` 加入 `~/.zshrc` 或 `~/.bashrc`，重新打开终端。
 - **更新停止**。若存在未提交改动、本地独有提交、分支不匹配或链接冲突，请先在提示的目录检查原因。脚本不会强制覆盖本地修改。依赖安装失败时，解决网络或环境问题后重新执行更新即可。

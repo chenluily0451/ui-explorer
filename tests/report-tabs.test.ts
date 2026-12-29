@@ -74,7 +74,6 @@ function fixture() {
   const run: Run = {
     id: randomUUID(),
     origin: "https://example.test",
-    page: 0,
     tab: "",
     endpoint: "",
     ws: "",
@@ -369,6 +368,11 @@ test(
     assert.match(events[0].location!, /^app\.js:1:/);
     assert.match(events[1].location!, /^app\.js:2:/);
     assert.deepEqual(network.read(observation.cursor).runtime, []);
+    await page.evaluate(() => console.assert(false, "private-assertion"));
+    const assertion = network.read(observation.cursor).runtime!;
+    assert.equal(assertion.length, 1);
+    assert.equal(assertion[0].kind, "Console");
+    assert.doesNotMatch(JSON.stringify(assertion), /private-assertion/);
     save({
       ...f.run,
       issues: [],

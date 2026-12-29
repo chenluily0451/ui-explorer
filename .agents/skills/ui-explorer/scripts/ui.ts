@@ -36,20 +36,15 @@ import {
   loginStatus,
   launch,
   verify,
-  scan,
-  act,
   dir,
   cleanup,
-  diagnostics,
-  eventCursor,
-  configureNetwork,
 } from "./browser.ts";
 import { checkForUpdate } from "./update.ts";
 import { native } from "./native.ts";
 import { attach, request } from "./attach.ts";
 import type { View } from "./page.ts";
 import { reviewUI, feedbackSignals, describe, simulation } from "./signals.ts";
-import { frameScope, cssEvidence } from "./frames.ts";
+import { frameScope } from "./frames.ts";
 import {
   checkRecording,
   startClip,
@@ -151,10 +146,7 @@ async function observe(
       const result = native(r, "scan");
       return { ...result, view: result.view! };
     }
-    if (r.attached || r.monitoring)
-      return request(r, "probe", JSON.stringify(r.cursor ?? null));
-    const observation = diagnostics(r, r.cursor, r.steps.length + 1);
-    return { view: await scan(r), observation };
+    return request(r, "probe", JSON.stringify(r.cursor ?? null));
   }
   const { sample, stability } = await settle(read, r.last, op);
   const { view, observation: observed } = sample;
@@ -231,9 +223,7 @@ async function observe(
     (sameLayout
       ? previousStyles
       : view.layout.length
-        ? r.attached
-          ? (await request(r, "scan", JSON.stringify(r.cursor))).styles
-          : await cssEvidence(r, view)
+        ? (await request(r, "scan", JSON.stringify(r.cursor))).styles
         : []);
   const { file, canvas, screenshotWarning, digest, reused } =
     await captureEvidence(r, view, force, fresh.length > 0, op);
@@ -458,7 +448,6 @@ async function start(
     id: randomUUID(),
     origin: u.origin,
     tab: "",
-    page: 0,
     endpoint: "",
     ws: "",
     started: Date.now(),
@@ -561,7 +550,7 @@ async function finish(r: Run) {
       });
       r.notes.push(...late);
       // The dedicated guard stays connected until Chrome closes. This also
-      // protects late, debounced requests during CLI cleanup.
+      // protects late, debounced requests during browser shutdown.
     }
     if (r.monitoring) {
       const tail = await request(
@@ -789,7 +778,15 @@ async function step(r: Run, op: string, ref = "", text = "") {
         throw Error(
           "Network simulation cannot be combined with deep request protection. Use timeout, http or mock in a temporary run.",
         );
-      configureNetwork(r, simulation(ref, text));
+      if (r.attached || r.persistent !== false || r.scopes?.length)
+        throw Error(
+          "Network simulation requires --temporary in the main frame",
+        );
+      const next = simulation(ref, text);
+      if (r.simulation && next)
+        throw Error("Reset the previous network simulation first");
+      await request(r, "conditions", ref, text);
+      r.simulation = next;
     }
     save(r);
     if (reached || r.needsRescan)
@@ -874,8 +871,7 @@ async function step(r: Run, op: string, ref = "", text = "") {
   }
   if (r.deep && !r.guarded) {
     if (r.attached) throw Error("Restart this session with deep protection");
-    if (r.monitoring) await request(r, "protect");
-    else await attach(r);
+    await request(r, "protect");
     r.guarded = true;
     r.notes.push(
       "深度模式自首次交互起拦截未获放行的非 GET、HEAD、OPTIONS 请求。被拦截的查询可能影响页面显示。",
@@ -886,20 +882,11 @@ async function step(r: Run, op: string, ref = "", text = "") {
     const late: string[] = await request(r, "guard");
     r.notes.push(...late);
   }
-  if (!r.monitoring && ["click", "type", "hover", "escape", "pan"].includes(op))
-    r.cursor = r.attached ? await request(r, "cursor") : eventCursor(r);
   const stop = r.recording ? await startClip(r) : undefined;
   let success = false;
   try {
-    if (r.monitoring) await begin(r);
-    let result;
-    if (
-      r.attached ||
-      (r.monitoring && op !== "resize") ||
-      (r.guarded && op !== "resize")
-    )
-      result = await request(r, op, ref, text);
-    else await act(r, op, ref, text);
+    await begin(r);
+    const result = await request(r, op, ref, text);
     const output = await observe(
       r,
       op +
@@ -967,7 +954,7 @@ async function demo() {
       await step(
         r,
         "note",
-        "本地演示 · Playwright 与 Chrome DevTools CLI 共享页面，已验证输入、点击和六类预埋信号。",
+        "本地演示 · Playwright 通过 CDP 操作 Chrome，已验证输入、点击和六类预埋信号。",
       );
     } finally {
       print(await finish(r));
@@ -1173,9 +1160,14 @@ if (import.meta.main) {
       throw Error(
         "UI Explorer 默认仅使用 MCP。请检查 ui-explorer 服务，新测试用 ui_open，恢复会话用 ui_status。禁止自动回退 CLI。仅当用户明确指定 CLI 时才可在子命令前加 --cli。",
       );
-    const args = explicit ? raw.slice(1) : raw;
-    if (args[0] === "demo") await demo();
-    else print(await runCommand(args, "cli"));
+    if (!explicit) {
+      // The pre-migration installer keeps running after git merge. Its bare
+      // doctor requires an executable "dt" path. Chrome now hosts CDP itself.
+      const checks = doctor();
+      const chrome = checks.find((check) => check.name === "chrome")!;
+      print([...checks, { ...chrome, name: "dt", backend: "cdp" }]);
+    } else if (raw[1] === "demo") await demo();
+    else print(await runCommand(raw.slice(1), "cli"));
   } catch (e) {
     console.error(e instanceof Error ? e.message : String(e));
     process.exitCode = 1;

@@ -125,7 +125,7 @@ test(
 );
 
 test(
-  "manual login recovers a replacement tab, with the DevTools screenshot and Playwright controls on the same page",
+  "manual login recovers a replacement tab, with screenshots and controls on the same page",
   { skip: !process.env.UI_E2E },
   async (t) => {
     const server = createServer((req, res) => {

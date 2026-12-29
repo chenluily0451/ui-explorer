@@ -20,65 +20,44 @@ export function frameScope(index: string, origin: string): FrameScope {
   return { index: Number(index), origin };
 }
 
-// Connect only to the tab created by this run. CDP can see out-of-process
-// frames without weakening Chrome's same-origin policy.
+// Resolve the frame chain on the worker's verified tab for every operation.
 async function withFrame<T>(
   s: Session,
-  attached: Page | undefined,
+  page: Page,
   run: (page: Page, frame: Frame, owners: Owner[]) => Promise<T>,
 ) {
-  async function resolvePage(page: Page) {
-    let frame = page.mainFrame();
-    const owners: Owner[] = [];
-    let expected = s.origin;
-    for (const scope of s.scopes ?? []) {
-      if (
-        !(await frame.evaluate(
-          (o) => location.origin === o && self.origin === o,
-          expected,
-        ))
-      )
-        throw Error("Outside test origin");
-      const owner = (await frame.$$("css:light=iframe"))[scope.index] as
-        Owner | undefined;
-      if (!owner)
-        throw Error("Missing iframe. Return to frame top and scan again.");
-      const child = await owner.contentFrame();
-      if (!child || URL.parse(child.url())?.origin !== scope.origin)
-        throw Error(
-          "Unexpected iframe origin. Return to frame top and verify the source.",
-        );
-      owners.push(owner);
-      frame = child;
-      expected = scope.origin;
-    }
+  let frame = page.mainFrame();
+  const owners: Owner[] = [];
+  let expected = s.origin;
+  for (const scope of s.scopes ?? []) {
     if (
       !(await frame.evaluate(
         (o) => location.origin === o && self.origin === o,
         expected,
       ))
     )
-      throw Error("Outside frame scope");
-    return await run(page, frame, owners);
+      throw Error("Outside test origin");
+    const owner = (await frame.$$("css:light=iframe"))[scope.index] as
+      Owner | undefined;
+    if (!owner)
+      throw Error("Missing iframe. Return to frame top and scan again.");
+    const child = await owner.contentFrame();
+    if (!child || URL.parse(child.url())?.origin !== scope.origin)
+      throw Error(
+        "Unexpected iframe origin. Return to frame top and verify the source.",
+      );
+    owners.push(owner);
+    frame = child;
+    expected = scope.origin;
   }
-  if (attached) return resolvePage(attached);
-  const { chromium } = await import("playwright-core");
-  const browser = await chromium.connectOverCDP(s.ws, { timeout: 5000 });
-  try {
-    for (const context of browser.contexts())
-      for (const page of context.pages()) {
-        const client = await context.newCDPSession(page);
-        const { targetInfo } = await client
-          .send("Target.getTargetInfo")
-          .finally(() => client.detach());
-        if (targetInfo.targetId !== s.tab) continue;
-        return await resolvePage(page);
-      }
-    throw Error("Shared tab mismatch");
-  } finally {
-    // For connectOverCDP, close disconnects only this short-lived client.
-    await browser.close();
-  }
+  if (
+    !(await frame.evaluate(
+      (o) => location.origin === o && self.origin === o,
+      expected,
+    ))
+  )
+    throw Error("Outside frame scope");
+  return await run(page, frame, owners);
 }
 
 type Point = { x: number; y: number; covered: boolean };
@@ -160,7 +139,7 @@ function expression(
     ")"
   );
 }
-export async function scanFrame(s: Session, attached?: Page): Promise<View> {
+export async function scanFrame(s: Session, attached: Page): Promise<View> {
   return withFrame(s, attached, async (_page, frame, owners) => {
     const view = await frame.evaluate<View>(expression(s));
     const projected = await project(owners, view.items);
@@ -178,8 +157,8 @@ export async function actFrame(
   op: string,
   ref: string,
   text: string,
-  attached?: Page,
-  gate?: DashboardGate,
+  attached: Page,
+  gate: DashboardGate,
 ) {
   return withFrame(s, attached, async (page, frame, owners) => {
     async function resolve(focus = false) {
@@ -210,9 +189,9 @@ export async function actFrame(
       await page.keyboard.press("Escape");
       return;
     }
-    if (isFormOp(op) && (s.deep || s.native || !attached || !gate))
+    if (isFormOp(op) && (s.deep || s.native))
       throw Error("Unsupported form operation");
-    if (op === "verify-created") return gate!.verify(frame);
+    if (op === "verify-created") return gate.verify(frame);
     const { x, y } = await resolve();
     const form = isFormOp(op);
     if (op !== "expect" && op !== "preflight") await page.mouse.move(x, y);
@@ -236,7 +215,7 @@ export async function actFrame(
       let keep = false;
       try {
         if (op === "preflight" || op === "submit-create") {
-          const result = await gate!.check(
+          const result = await gate.check(
             frame,
             target,
             op === "submit-create",
@@ -262,7 +241,7 @@ export async function actFrame(
 
 // Only query generated ordinal paths within the frame that was just inspected.
 // CDP line numbers refer to the stylesheets delivered to the browser.
-export async function cssEvidence(s: Session, view: View, attached?: Page) {
+export async function cssEvidence(s: Session, view: View, attached: Page) {
   const targets = view.layout.slice(0, 5);
   if (!targets.length) return [];
   const fallback = targets.map((t) => t.kind + " · " + t.detail);

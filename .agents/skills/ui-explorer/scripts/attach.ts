@@ -1,4 +1,5 @@
 import { matchLogin } from "./login.ts";
+import { simulation } from "./signals.ts";
 import { injection } from "./scenarios.ts";
 import { DashboardGate, isFormOp } from "./forms.ts";
 import { spawn, spawnSync } from "node:child_process";
@@ -189,6 +190,30 @@ async function serve() {
       !session.monitoring)
   )
     await network.protect();
+  // Keep the override on this target's CDP session across CLI and MCP calls.
+  // Never change the network conditions of a user's attached Chrome.
+  let abortTarget: ((url: URL) => boolean) | undefined;
+  async function conditions(mode: string, path: string) {
+    const next = simulation(mode, path);
+    if (next?.mode === "abort") {
+      const target = (url: URL) =>
+        url.origin === session.origin && url.pathname === next.path;
+      await page.route(target, (route) => route.abort("failed"));
+      abortTarget = target;
+    } else if (abortTarget) {
+      await page.unroute(abortTarget);
+      abortTarget = undefined;
+    } else {
+      // Slow 3G: 400 kbit/s in both directions, 2 seconds minimum latency.
+      const slow = next?.mode === "slow";
+      await client.send("Network.emulateNetworkConditions", {
+        offline: next?.mode === "offline",
+        latency: slow ? 2000 : 0,
+        downloadThroughput: slow ? 50000 : -1,
+        uploadThroughput: slow ? 50000 : -1,
+      });
+    }
+  }
   let resized = false,
     closing = false;
   async function disconnect() {
@@ -241,21 +266,17 @@ async function serve() {
         };
       });
     const s = { ...session, scopes };
-    if (
-      !session.attached &&
-      !isFormOp(op) &&
-      ![
-        "click",
-        "type",
-        "hover",
-        "pan",
-        "scroll",
-        "escape",
-        "scan",
-        "probe",
-      ].includes(op)
-    )
-      throw Error("Unsupported operation");
+    if (op === "conditions") {
+      if (
+        session.attached ||
+        session.deep ||
+        session.persistent !== false ||
+        scopes.length
+      )
+        throw Error("Network simulation requires a temporary main frame");
+      await conditions(args[0], args[1]);
+      return true;
+    }
     if (op === "scan" || op === "probe") {
       const view = await scanFrame(s, page);
       const observation = network.read(
@@ -267,9 +288,8 @@ async function serve() {
         styles: op === "probe" ? undefined : await cssEvidence(s, view, page),
       };
     }
-    if (op === "cursor") return network.read().cursor;
 
-    if (op === "shot" && /^step-\d{3}\.png$/.test(args[0])) {
+    if (op === "shot" && /^step-\d{3,}\.png$/.test(args[0])) {
       const bytes = await page.screenshot({ timeout: 5000, scale: "css" });
       if (!match(page.url())) throw Error("Target moved");
       const { writeFileSync } = await import("node:fs");

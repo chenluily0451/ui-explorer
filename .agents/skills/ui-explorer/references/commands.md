@@ -32,7 +32,7 @@
 
 | 命令 | 说明 |
 |---|---|
-| UI doctor | 检查本地浏览器、DevTools CLI 与 Playwright 是否存在 |
+| UI doctor | 检查本地 Chrome 与 Playwright 是否存在 |
 | UI open URL --standard | 普通 CDP 模式，适合明确要求的表单操作。网络模拟另加 --temporary |
 | UI attach URL --native | macOS Google Chrome 已打开的唯一完整 URL。需允许自动化和 Apple 事件中的 JavaScript。支持主文档 scan、scroll、hover 和报告。默认深度模式支持 pan 及标记「可展开」的只读入口 click。无 CDP 网络保护及录像。 |
 | UI attach URL --simulation-targets JSON | 仅在明确授权时，对当前深度 CDP 标签页声明模拟范围，例如 `[{"method":"POST","path":"/api/report/query"}]`。不会放行真实 POST |

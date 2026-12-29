@@ -142,10 +142,15 @@ test("MCP stdio lists scoped tools, rejects extra arguments and keeps stdout cle
     }),
     /Invalid/,
   );
-  const cli = execFileSync(process.execPath, [ui, "doctor"], {
+  const cli = execFileSync(process.execPath, [ui, "--cli", "doctor"], {
     encoding: "utf8",
   });
-  assert.deepEqual((await invoke("ui_doctor")).data, JSON.parse(cli));
+  const checks = (await invoke("ui_doctor")).data;
+  assert.deepEqual(checks, JSON.parse(cli));
+  assert.deepEqual(
+    checks.map((c: { name: string }) => c.name),
+    ["chrome", "frames"],
+  );
 });
 
 test(
@@ -517,6 +522,11 @@ test(
       ]);
       const phone = await resize(viewportPlan.targets[0]);
       assert.ok(phone.image);
+      const png = Buffer.from(phone.image, "base64");
+      assert.deepEqual(
+        [png.readUInt32BE(16), png.readUInt32BE(20)],
+        phone.data.viewport,
+      );
       assert.equal(phone.data.layoutChange.to, "390×844");
       for (const kind of ["尺寸不一致", "字体不一致", "颜色不一致"])
         assert.ok(

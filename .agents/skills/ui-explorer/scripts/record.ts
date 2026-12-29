@@ -60,7 +60,7 @@ export function checkRecording() {
 }
 const folder = (s: Session) => join(dir(s), ".frames");
 
-// Keep receiving CDP frames while the main thread waits for synchronous CLI calls.
+// Keep receiving CDP frames independently of the main thread.
 function capture({
   endpoint,
   tab,

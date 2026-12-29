@@ -62,7 +62,7 @@ curl -fsSL https://raw.githubusercontent.com/chenluily0451/ui-explorer/main/inst
 ## 验证安装
 
 1. 通过当前客户端检查 MCP 工具列表。应能找到 `ui_doctor`、`ui_open`、`ui_attach`、`ui_status`、`ui_plan` 和 `ui_finish`。部分客户端会为工具名添加前缀。
-2. 调用 `ui_doctor`，参数为 `{}`。检查 `chrome`、`dt`、`frames` 的 `installed` 是否都为 `true`。若工具缺失，先检查服务是否启用、配置路径及 Node 路径。若当前对话尚未加载服务，提示刷新 MCP 并新建对话，明确说明连接尚未验证。
+2. 调用 `ui_doctor`，参数为 `{}`。检查 `chrome`（本机浏览器）和 `frames`（Playwright 核心库）的 `installed` 是否都为 `true`。若工具缺失，先检查服务是否启用、配置路径及 Node 路径。若当前对话尚未加载服务，提示刷新 MCP 并新建对话，明确说明连接尚未验证。
 3. 简要回复 Skill 安装结果、MCP 连接结果、仍需用户完成的操作，以及一句示例「用 UI Explorer 测试我的页面」。工具能调用与用户是否授予永久权限分别说明。不要用 CLI 的检查结果代替 MCP 连接验证。
 
 ## 执行页面测试

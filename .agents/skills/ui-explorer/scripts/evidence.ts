@@ -3,7 +3,7 @@ import { readFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import type { Run, Step, Issue } from "./report.ts";
 import type { View } from "./page.ts";
-import { chrome, dir, shot } from "./browser.ts";
+import { chrome, dir } from "./browser.ts";
 import { request } from "./attach.ts";
 import { nativeShot } from "./native.ts";
 import { limitsFor } from "./limits.ts";
@@ -50,8 +50,7 @@ export async function captureEvidence(
   const file = "step-" + String(n).padStart(3, "0") + ".png";
   try {
     if (r.native) nativeShot(r, join(dir(r), file), view);
-    else if (r.attached) await request(r, "shot", file);
-    else shot(r, file);
+    else await request(r, "shot", file);
     const bytes = readFileSync(join(dir(r), file));
     if (bytes.toString("hex", 0, 8) !== "89504e470d0a1a0a")
       throw Error("Invalid PNG");

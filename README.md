@@ -416,6 +416,7 @@ AI 先读取 Skill 里的测试规则，再从编辑器里查找 UI Explorer 的
 
 ## 更多用法
 
+- [工作原理与技术架构](docs/how-it-works.md)
 - [用两个模拟网站试一试](docs/advanced.md#盲测零售看板和演出选座)
 - [登录与浏览器选择](docs/advanced.md#验收需要登录的工作台) · [接口诊断](docs/advanced.md#从页面异常追到请求和样式) · [录制复现录像](docs/advanced.md#如何生成复现录像)
 - [更新与故障排查](docs/advanced.md#升级已有安装) · [Agent 安装指南](AGENT.md)

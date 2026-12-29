@@ -335,10 +335,13 @@ export function monitor(
     ),
   );
   page.on("console", (m) => {
-    if (m.type() !== "error" || m.text().includes("ERR_BLOCKED_BY_CLIENT"))
+    if (
+      !["error", "assert"].includes(m.type()) ||
+      m.text().includes("ERR_BLOCKED_BY_CLIENT")
+    )
       return;
     const loc = m.location();
-    error("error", m.text(), scriptLocation(loc), loc.url);
+    error(m.type(), m.text(), scriptLocation(loc), loc.url);
   });
   function block(req: Request, reason?: string) {
     const p = inflight.get(req)?.packet;
