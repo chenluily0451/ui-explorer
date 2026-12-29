@@ -1,0 +1,21 @@
+davinci/index.html
+  s_d530c35264d44f::t_4594ddef35c6fb 1347,1358,1361-1362,1367-1370,1374,1381-1382,1387,1394-1395,1402,1408-1410,1420,1422,1424
+index.html
+  s_d530c35264d44f::t_3794c10369d2c7 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cf2b647d2c7b58671ee162fe34620aaae3d4a376",
+  "prompts": {},
+  "sessions": {
+    "s_d530c35264d44f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba31-1241-74c2-9b45-4f194e85e759",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
