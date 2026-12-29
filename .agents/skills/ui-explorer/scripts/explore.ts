@@ -142,6 +142,15 @@ export function outcome(b: Branch) {
 export function candidates(plan: Exploration, view: View, native = false) {
   const index = new Map(plan.branches.map((b) => [b.key, b]));
   const variants = new Map<string, number>();
+  // Sample one ordinary button per group. Always test hover-only and popup paths first.
+  const tested = new Set(
+    view.items
+      .filter((i) => i.component === "按钮" && index.get(i.key!)?.hover)
+      .map((i) => i.group),
+  );
+  const tableEnds = new Map<string, string>();
+  for (const i of view.items)
+    if (i.component === "表格") tableEnds.set(i.label, i.id);
   return view.items
     .flatMap((i) => {
       const b = index.get(i.key!);
@@ -158,11 +167,21 @@ export function candidates(plan: Exploration, view: View, native = false) {
         (b.hover && (i.hoverOnly || i.role === "region"))
       )
         return [];
+      const representative =
+        !native && i.component === "按钮" && !tested.has(i.group);
+      if (representative) tested.add(i.group);
       const op =
         i.role === "scrollbox"
           ? "pan"
           : !b.hover &&
               (i.role === "region" ||
+                i.hoverOnly ||
+                representative ||
+                (!native &&
+                  (i.popup ||
+                    i.component === "菜单" ||
+                    (i.component === "表格" &&
+                      tableEnds.get(i.label) === i.id))) ||
                 /^(span|i|svg|img)$/.test(i.role) ||
                 /^(DIV|SPAN|BUTTON|IMG|I|SVG)$/.test(i.label))
             ? "hover"
@@ -190,8 +209,13 @@ export function candidates(plan: Exploration, view: View, native = false) {
         {
           key: i.key!,
           overlay: Number(!!i.overlay),
-          weight,
-          repeat,
+          component: i.component,
+          ref: i.id,
+          weight: weight + (op === "hover" && i.overlay ? 5 : 0),
+          repeat:
+            i.component === "表格" && tableEnds.get(i.label) === i.id
+              ? 0
+              : repeat,
           first: b.first,
           entry: [op, i.id, i.group, i.label].join(" "),
         },

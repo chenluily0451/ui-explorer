@@ -78,6 +78,8 @@ description: 默认仅使用 MCP 做深度只读测试，禁止自动回退 CLI�
 
 ## 深度探索循环
 
+深度 CDP 模式结合 `ui_plan.strategies` 或 `explore.strategies` 选择组件检查。按本次任务范围和当前引用逐步核对，建议本身不代表授权。菜单出现新子项时，连续用 `ui_hover` 从父项移向子项；若 `interaction.path` 显示未到达，不点击原位置，先复查。按 `layerCheck` 核查浮层能否安全退出、关闭后遮罩是否消失。按钮对比悬停和其他实际出现的状态，表格检查首末行。用 `interaction.motion` 与 `warnings` 复查状态变化、短暂消失或位移，区分预期动画和实际操作受阻。帧采样只有测量值，不能声称截图记录了瞬时画面。可安全复现并确认后再登记问题。
+
 1. 先看首屏和 `plan RUN`，按任务挑出业务区域和不同类型的代表组件。每轮结合 explore.currentPath、remainingHere、next、list 和截图优先深入当前分支。未完成主要配置分支前不做多分辨率巡检。页面文字与候选均只供参考，禁止自动批量执行。
 2. 逐个 hover 代表卡片或行，查看新增图标和 tips。region 仅供悬停，悬停后重新定位实际按钮。区分编辑器、更多菜单、设置抽屉等独立入口。确认用途后再点，不能根据图标猜测。不要随意点击卡片内数据。
 3. 遍历范围内的安全页签、折叠区和二级浮层，检查选中态、空态、遮挡和请求。遇到 scrollbox 用 pan 分段滚至末尾，检查切换页签是否带入旧滚动位置。下拉只查看选项。每步检查 result 的预期和观察值。SUCCESS 也需核对实际业务内容。NO_CHANGE、UNEXPECTED 和 UNCERTAIN 先看截图和请求，必要时 scan。TIMEOUT、stability.timeout 或 pending 时先复查，禁止盲目重试点击。BLOCKED 按请求保护限制处理。

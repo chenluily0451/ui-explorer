@@ -17,6 +17,7 @@ import type { View } from "./page.ts";
 import type { Metric, Navigation } from "./network.ts";
 export type Step = {
   visual?: View["visual"];
+  interaction?: import("./interaction.ts").Interaction;
   uiReview?: ReturnType<typeof import("./signals.ts").reviewUI>;
   layoutChange?: ReturnType<typeof compareLayout>;
   frame?: string;
@@ -236,6 +237,9 @@ export function save(r: Run, review = false) {
   const alerts = fresh.flat();
   const evidence = (step: Step) => [
     ...(step.network ? ["模拟条件 · " + step.network] : []),
+    ...(step.interaction?.summary
+      ? ["交互观察 · " + step.interaction.summary]
+      : []),
     ...(step.uiReview
       ? [
           "界面观察 · " +

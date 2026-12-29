@@ -24,6 +24,7 @@ function signature(v: View) {
     v.path,
     v.routeHash,
     v.dialogs,
+    v.layers,
     v.viewport,
     v.scroll,
     v.tips,

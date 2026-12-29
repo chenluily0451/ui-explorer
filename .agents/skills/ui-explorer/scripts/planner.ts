@@ -182,6 +182,17 @@ function recover(
   };
 }
 
+const checks: Record<string, string> = {
+  按钮: "对比悬停、点击与恢复后的尺寸和字号，只点击已确认安全的入口",
+  菜单: "沿新出现的子项继续悬停，检查路径是否中断、浮层是否可收起",
+  卡片: "悬停后优先检查新增工具栏和提示，移开后复查遮挡",
+  表格: "比较首末行的操作入口和浮层，滚动后检查底部是否裁切",
+  弹窗: "检查浮层内控件和关闭入口，关闭后核对遮罩与原页面",
+  滚动区: "分段滚动，检查固定栏遮挡及末尾内容，回滚复核",
+  页签: "切换后核对选中状态和内容，切回后复查位置",
+  折叠面板: "核对展开状态与实际内容，收起后检查布局恢复",
+};
+
 export function planNext(plan: Exploration, view: View, native = false) {
   const g = plan.graph;
   const here = new Set(
@@ -214,7 +225,22 @@ export function planNext(plan: Exploration, view: View, native = false) {
         : next.splice(current, 1)[0];
     next.unshift(entry);
   }
-  return { ...progress(plan), recovery, next };
+  const strategies = native
+    ? undefined
+    : options
+        .filter((o) => o.component && checks[o.component])
+        .slice(0, 8)
+        .map((o) => ({
+          ref: o.ref,
+          component: o.component,
+          action: o.entry.split(" ")[0],
+          check: checks[o.component!],
+        }));
+  const layerCheck =
+    !native && view.layers && (view.layers.dialogs || view.layers.menus)
+      ? "先检查当前浮层内的新入口。确认不会保存或丢失修改后，尝试关闭最上层并核对遮罩是否消失。"
+      : undefined;
+  return { ...progress(plan), recovery, next, strategies, layerCheck };
 }
 
 // Recommend a finish, but keep the run open for evidence, explicit user checks
@@ -231,6 +257,8 @@ export function completion(
     return { action: "review", reason: "页面或请求尚未稳定，稍后复查" };
   if (guidance.next.length || guidance.recovery?.action)
     return { action: "continue", reason: "仍有候选操作或回溯路径" };
+  if (guidance.layerCheck && view.dialogs)
+    return { action: "review", reason: guidance.layerCheck };
   if (guidance.pending || guidance.unverified || guidance.recovery)
     return {
       action: "review",

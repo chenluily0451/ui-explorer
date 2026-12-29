@@ -1234,3 +1234,111 @@ test(
     t.diagnostic(end.report);
   },
 );
+
+test(
+  "component strategies and four interaction checks travel through MCP to the report",
+  { skip: !process.env.UI_E2E },
+  async (t) => {
+    const { invoke } = await connect(t);
+    const server = createServer((_req, res) => {
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.end(`<style>
+        button {font-size:16px;width:120px;height:40px}
+        #wide:hover{width:146px;font-size:19px}
+        #parent {position:absolute;left:20px;top:130px;width:120px}
+        [role=menu]{display:none;position:absolute;top:0;left:230px}
+        #parent:hover [role=menu]{display:block}
+        #mask{position:fixed;inset:0;background:#0005}
+        [role=dialog]{position:fixed;top:80px;left:30%;padding:20px;background:white}
+        #jump{position:absolute;top:240px;left:20px}
+        #blink{position:absolute;top:310px;left:20px}
+      </style>
+      <button id=wide>样式</button><button id=stable>正常</button>
+      <button aria-haspopup="dialog" onclick="mask.hidden=box.hidden=false">查看详情</button>
+      <button id=animate>刷新视图</button>
+      <div id=parent><button aria-haspopup="menu">展开菜单</button><div role=menu><button role=menuitem>子项</button></div></div>
+      <button id=jump>位置</button><button id=blink>可见性</button>
+      <button disabled>禁用</button><button>删除</button>
+      <div id=mask class=mask hidden></div><div id=box role=dialog hidden>
+        <button onclick="document.querySelector('#nested').hidden=false">查看说明</button>
+        <div id=nested role=dialog hidden><button>说明内容</button></div>
+      </div>
+      <script>
+      document.onkeydown=e=>{
+        if(e.key!=='Escape')return;
+        const nested=document.querySelector('#nested');
+        if(!nested.hidden){nested.hidden=true;return;}
+        box.hidden=true;
+        mask.style.opacity="0";
+      };
+      document.querySelector("#animate").onclick=()=>{
+        jump.style.left="60px";blink.style.visibility="hidden";
+        const btn=document.querySelector("#animate");
+        btn.setAttribute("aria-busy","true");btn.disabled=true;btn.style.width="136px";
+        setTimeout(()=>{btn.removeAttribute("aria-busy");btn.disabled=false;btn.style.width="120px"},180);
+        setTimeout(()=>{jump.style.left="20px";blink.style.visibility="visible"},180);
+      };
+      </script>`);
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    t.after(() => server.close());
+    const url =
+      "http://127.0.0.1:" + (server.address() as { port: number }).port;
+    const { data: start } = await invoke("ui_open", { url, temporary: true });
+    const call = async (name: string, label?: string) => {
+      let ref;
+      if (label) {
+        const { data: list } = await invoke("ui_list", { run: start.id });
+        const found = list.find((x: string) => x.includes(label));
+        assert.ok(found, label + " missing");
+        ref = found.split(" ")[0];
+      }
+      return (
+        await invoke("ui_" + name, { run: start.id, ...(ref ? { ref } : {}) })
+      ).data;
+    };
+    let result;
+    try {
+      const plan = await call("plan");
+      assert.ok(
+        plan.strategies.some(
+          (s: { component: string; action: string }) =>
+            s.component === "菜单" && s.action === "hover",
+        ),
+      );
+      assert.doesNotMatch(plan.next.join(" "), /禁用|删除/);
+      const stable = await call("hover", "正常");
+      assert.deepEqual(stable.interaction.warnings, []);
+      const wide = await call("hover", "样式");
+      assert.match(wide.interaction.warnings.join(" "), /宽高变化最多 26 px/);
+      assert.match(wide.interaction.summary, /悬停/);
+      const menu = await call("hover", "展开菜单");
+      assert.match(menu.explore.next[0], /^hover .*子项/);
+      const lost = await call("hover", "子项");
+      assert.equal(lost.result.status, "UNEXPECTED");
+      assert.ok(lost.interaction.path.segments > 1);
+      assert.match(lost.interaction.warnings.join(" "), /段消失/);
+      const shift = await call("click", "刷新视图");
+      assert.match(shift.interaction.summary, /禁用.*加载.*136×40.*120×40/);
+      assert.match(shift.interaction.warnings.join(" "), /位移后复位（40 px/);
+      assert.match(shift.interaction.warnings.join(" "), /消失后重现/);
+      const opened = await call("click", "查看详情");
+      assert.match(opened.interaction.summary, /弹窗 0 → 1/);
+      assert.ok(opened.explore.layerCheck);
+      const nested = await call("click", "查看说明");
+      assert.match(nested.interaction.summary, /弹窗 1 → 2/);
+      const firstClose = await call("escape");
+      assert.match(firstClose.interaction.summary, /弹窗 2 → 1/);
+      assert.deepEqual(firstClose.interaction.warnings, []);
+      const closed = await call("escape");
+      assert.match(closed.interaction.warnings.join(" "), /遮罩/);
+    } finally {
+      result = await call("finish");
+    }
+    const html = readFileSync(result.report, "utf8");
+    assert.match(html, /悬停路径、浮层与控件状态/);
+    assert.match(html, /交互待核/);
+    assert.equal(result.findings.length, 0);
+  },
+);

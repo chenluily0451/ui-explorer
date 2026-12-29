@@ -22,11 +22,12 @@ import { networkConfig, type NetworkConfig } from "./network.ts";
 import { advance } from "./graph.ts";
 import { limitsFor, remaining, resolveLimits, takeLimits } from "./limits.ts";
 import { completion, planNext } from "./planner.ts";
+import { interactionReview } from "./interaction.ts";
 import { compare } from "./transition.ts";
 import { settle, type Sample } from "./stability.ts";
 import { guard, mark, type Exploration } from "./explore.ts";
 import { randomUUID, createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { withSessionLock, logSession } from "./session-lock.ts";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
@@ -138,6 +139,7 @@ async function observe(
   op?: string,
   expected?: string,
   form?: FormResult,
+  capture?: { tracking?: boolean; path?: import("./frames.ts").HoverPath },
 ) {
   if (r.monitoring && !r.actionStarted) await begin(r);
   // The cursor is committed once, so polling cannot lose or duplicate diagnostics.
@@ -150,6 +152,7 @@ async function observe(
   }
   const { sample, stability } = await settle(read, r.last, op);
   const { view, observation: observed } = sample;
+  const motion = capture?.tracking ? await request(r, "motion") : undefined;
   const elapsedMs = r.actionStarted ? Date.now() - r.actionStarted : undefined;
   delete r.actionStarted;
   if (r.monitoring) {
@@ -174,7 +177,17 @@ async function observe(
   const seen = r.steps.some((s) => s.state === state);
   const prevented: string[] = r.guarded ? await request(r, "guard") : [];
   const uiReview = reviewUI(view, observed, stability, r.steps.length + 1);
+  const interaction = interactionReview(
+    r.last,
+    view,
+    op,
+    target,
+    capture?.path,
+    motion,
+    !!prevented.length || stability.timeout,
+  );
   const events = [
+    ...(interaction?.warnings.map((w) => "交互待核 · " + w) ?? []),
     ...(uiReview?.warnings.map((w) => "界面待核 · " + w) ?? []),
     ...prevented,
     ...observed.alerts,
@@ -231,6 +244,17 @@ async function observe(
     r.plan && r.last && op
       ? compare(r.last, view, op, target, !!prevented.length, stability.timeout)
       : undefined;
+  if (
+    op === "hover" &&
+    capture?.path &&
+    !capture.path.reached &&
+    result &&
+    !prevented.length &&
+    !stability.timeout
+  ) {
+    result.status = "UNEXPECTED";
+    result.observed = "悬停未到达目标，需按最新页面重新定位";
+  }
   const node =
     r.plan &&
     advance(
@@ -260,6 +284,7 @@ async function observe(
     screen: view.viewport.join("×"),
     frame: r.scopes?.map((x) => x.index).join(".") || undefined,
     visual: view.visual,
+    interaction,
     uiReview,
     layoutChange,
     alerts,
@@ -315,6 +340,7 @@ async function observe(
     state,
     viewport: view.viewport,
     visual: view.visual,
+    interaction,
     uiReview,
     layoutChange,
     scope: r.scopes,
@@ -903,6 +929,7 @@ async function step(r: Run, op: string, ref = "", text = "") {
       op,
       expected,
       formOp && typeof result === "object" ? result : undefined,
+      !formOp && typeof result === "object" ? result : undefined,
     );
     success = true;
     return output;
@@ -1150,7 +1177,13 @@ export async function runCommand(
     signal,
   );
 }
-if (import.meta.main) {
+// Node 23.11 supports TypeScript but does not expose import.meta.main.
+if (
+  import.meta.main ??
+  (process.argv[1] &&
+    existsSync(process.argv[1]) &&
+    realpathSync(process.argv[1]) === import.meta.filename)
+) {
   try {
     const raw = process.argv.slice(2);
     // Older installers run a standalone doctor after updating the checkout.

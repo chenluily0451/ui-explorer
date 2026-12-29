@@ -1,3 +1,4 @@
+import type { MotionCapture } from "./motion.ts";
 import { DashboardGate, fieldAction, isFormOp } from "./forms.ts";
 import type { Page, Frame, ElementHandle } from "playwright-core";
 import { inspectSource, type View } from "./page.ts";
@@ -152,6 +153,14 @@ export async function scanFrame(s: Session, attached: Page): Promise<View> {
     return view;
   });
 }
+export type PointerTrack = { last?: { x: number; y: number; frame: Frame } };
+export type HoverPath = {
+  segments: number;
+  distance: number;
+  lostAt?: number;
+  reached: boolean;
+};
+
 export async function actFrame(
   s: Session,
   op: string,
@@ -159,8 +168,12 @@ export async function actFrame(
   text: string,
   attached: Page,
   gate: DashboardGate,
+  motion?: MotionCapture,
+  pointer: PointerTrack = {},
 ) {
   return withFrame(s, attached, async (page, frame, owners) => {
+    const previous = pointer.last;
+    delete pointer.last;
     async function resolve(focus = false) {
       const item = await frame.evaluate<Point>(
         expression(s, ref, focus, 0, op),
@@ -186,6 +199,7 @@ export async function actFrame(
     }
     if (op === "escape") {
       await project(owners, [], true);
+      await motion?.start(frame, null);
       await page.keyboard.press("Escape");
       return;
     }
@@ -194,6 +208,86 @@ export async function actFrame(
     if (op === "verify-created") return gate.verify(frame);
     const { x, y } = await resolve();
     const form = isFormOp(op);
+    if (motion && (op === "hover" || op === "click")) {
+      const handle = await frame.evaluateHandle(
+        expression(s, ref, false, 0, op, true),
+      );
+      try {
+        const el = handle.asElement() as ElementHandle<Element> | null;
+        if (!el) throw Error("Stale control");
+        await motion.start(frame, el);
+        if (op === "hover") {
+          // Interpolate only between verified consecutive hovers on the main document.
+          // Never interpolate across frame boundaries or replay a click.
+          const source =
+            previous?.frame === frame &&
+            !owners.length &&
+            (await frame.evaluate(
+              ({ x, y }) =>
+                document.elementFromPoint(x, y)?.matches(":scope:hover"),
+              { x: previous.x, y: previous.y },
+            ))
+              ? { x: previous.x, y: previous.y }
+              : undefined;
+          const distance = source
+            ? Math.round(Math.hypot(x - source.x, y - source.y))
+            : 0;
+          const segments = Math.max(1, Math.min(18, Math.ceil(distance / 12)));
+          const path: HoverPath = { segments, distance, reached: false };
+          for (let i = 1; i <= segments; i++) {
+            const px = source
+              ? Math.round(source.x + ((x - source.x) * i) / segments)
+              : x;
+            const py = source
+              ? Math.round(source.y + ((y - source.y) * i) / segments)
+              : y;
+            if (
+              segments > 1 &&
+              !(await frame.evaluate(
+                ({ px, py, origin }) => {
+                  const hit = document.elementFromPoint(px, py);
+                  return (
+                    self.origin === origin &&
+                    !!hit &&
+                    !hit.closest("iframe,object,embed")
+                  );
+                },
+                { px, py, origin: s.origin },
+              ))
+            )
+              throw Error("Hover path outside verified document");
+            await page.mouse.move(px, py);
+            if (segments > 1)
+              await new Promise((resolve) => setTimeout(resolve, 16));
+            const visible = await el.evaluate(
+              (node) =>
+                node.isConnected &&
+                node.getClientRects().length > 0 &&
+                node.checkVisibility({
+                  checkOpacity: true,
+                  checkVisibilityCSS: true,
+                }),
+            );
+            if (!visible) {
+              path.lostAt = i;
+              break;
+            }
+            if (i === segments)
+              path.reached = await el.evaluate(
+                (node, { px, py, child }) => {
+                  if (child) return node.matches(":scope:hover");
+                  return node.contains(document.elementFromPoint(px, py));
+                },
+                { px, py, child: !!owners.length },
+              );
+          }
+          if (path.reached) pointer.last = { x, y, frame };
+          return { path };
+        }
+      } finally {
+        await handle.dispose();
+      }
+    }
     if (op !== "expect" && op !== "preflight") await page.mouse.move(x, y);
     if (op === "hover") return;
     if (op === "pan") {

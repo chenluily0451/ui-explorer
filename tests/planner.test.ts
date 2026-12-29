@@ -327,3 +327,64 @@ test("static pages need a rescan; a changed page cannot finish just because it h
   assert.equal(completion(plan, changed, see(changed), false).action, "review");
   assert.equal(completion(plan, changed, see(changed), false).action, "finish");
 });
+
+test("component sampling uses fresh refs, prioritizes hover paths and keeps restricted targets out", () => {
+  const { see } = fixture();
+  const first = button("入口", "button", { component: "按钮" });
+  const last = button("末行", "button", { component: "表格" });
+  const more = button("浮层", "menuitem", {
+    component: "菜单",
+    popup: true,
+    overlay: true,
+  });
+  const denied = button("删除", "button", { component: "按钮", blocked: true });
+  const locked = button("锁定", "button", {
+    component: "按钮",
+    readonly: true,
+  });
+  const v = view(first, last, denied, locked);
+  const init = see(v);
+  assert.equal(init.strategies?.length, 2);
+  assert.ok(init.strategies?.every((s) => s.action === "hover"));
+  const next = see(
+    view({ ...first, id: "new" }, more, denied, locked),
+    "hover",
+    first,
+  );
+  assert.equal(next.strategies?.[0].component, "菜单");
+  assert.deepEqual(
+    next.strategies?.map((s) => [s.ref, s.action]),
+    [
+      [more.id, "hover"],
+      ["new", "click"],
+    ],
+  );
+  assert.doesNotMatch(JSON.stringify(next.strategies), /删除|锁定/);
+});
+
+test("layer closure distinguishes nested dialogs, stuck masks and uncertain observations", async () => {
+  const { interactionReview } =
+    await import("../.agents/skills/ui-explorer/scripts/interaction.ts");
+  const count = (dialogs: number, masks: number) => ({
+    ...view(),
+    dialogs,
+    layers: { dialogs, masks, menus: 0, tips: 0 },
+  });
+  const issues = (a: View, b: View, uncertain = false) =>
+    interactionReview(
+      a,
+      b,
+      "escape",
+      undefined,
+      undefined,
+      undefined,
+      uncertain,
+    )?.warnings ?? [];
+  assert.deepEqual(issues(count(2, 1), count(1, 1)), []);
+  assert.deepEqual(issues(count(1, 1), count(0, 0)), []);
+  assert.match(issues(count(1, 1), count(0, 1)).join(), /遮罩/);
+  assert.match(issues(count(2, 1), count(0, 0)).join(), /多层/);
+  assert.match(issues(count(1, 1), count(1, 1)).join(), /未减少/);
+  assert.deepEqual(issues(count(1, 1), count(1, 1), true), []);
+  assert.deepEqual(issues(count(1, 1), { ...count(0, 1), path: "/else" }), []);
+});

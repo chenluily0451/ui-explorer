@@ -10,7 +10,13 @@ import { openSync, closeSync, existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Session } from "./browser.ts";
 import { monitor } from "./network.ts";
-import { scanFrame, actFrame, cssEvidence } from "./frames.ts";
+import { MotionCapture } from "./motion.ts";
+import {
+  scanFrame,
+  actFrame,
+  cssEvidence,
+  type PointerTrack,
+} from "./frames.ts";
 import { limitsFor } from "./limits.ts";
 import { dir } from "./browser.ts";
 import { setTimeout as wait } from "node:timers/promises";
@@ -216,11 +222,14 @@ async function serve() {
   }
   let resized = false,
     closing = false;
+  const motion = new MotionCapture();
+  const pointer: PointerTrack = {};
   async function disconnect() {
     if (closing) return;
     closing = true;
     server.close();
     network.cancelPending();
+    await motion.finish();
     if (session.deep)
       await page.unrouteAll({ behavior: "wait" }).catch(() => {});
     if (resized)
@@ -235,6 +244,7 @@ async function serve() {
       await disconnect();
       return true;
     }
+    if (op === "motion") return await motion.finish();
     if (op === "guard" && session.deep) return network.guard();
     if (op === "drain") return network.read(JSON.parse(args[0]));
     if (op === "begin") return network.begin(Number(args[0]), args[1]);
@@ -297,6 +307,7 @@ async function serve() {
       return true;
     }
     if (op === "resize") {
+      delete pointer.last;
       resized = true;
       await client.send("Emulation.setDeviceMetricsOverride", {
         width: Number(args[0]),
@@ -313,7 +324,27 @@ async function serve() {
     )
       throw Error("Unsupported operation");
     if (op !== "submit-create" && op !== "expect") await gate.reset();
-    return (await actFrame(s, op, args[0], args[1], page, gate)) ?? true;
+    try {
+      const result = await actFrame(
+        s,
+        op,
+        args[0],
+        args[1],
+        page,
+        gate,
+        motion,
+        pointer,
+      );
+      if (["click", "hover", "escape"].includes(op))
+        return {
+          tracking: !!motion.handle,
+          ...(typeof result === "object" ? result : {}),
+        };
+      return result ?? true;
+    } catch (err) {
+      await motion.finish();
+      throw err;
+    }
   }
   const server = createServer((stream) => {
     stream.on("error", () => {});
@@ -347,6 +378,7 @@ async function serve() {
   timer.unref();
   browser.on("disconnected", () => {
     network.cancelPending();
+    void motion.finish();
     clearTimeout(timer);
     if (server.listening) server.close();
   });

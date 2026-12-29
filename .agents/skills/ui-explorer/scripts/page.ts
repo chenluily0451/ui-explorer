@@ -253,6 +253,24 @@ export function inspect(
   }
   const limit = deep ? 350 : 150;
   const ids = new Map<string, number>();
+  function componentOf(e: HTMLElement, branch?: string) {
+    if (e.matches('[aria-haspopup="dialog"]')) return "弹窗";
+    if (branch === "scrollbox") return "滚动区";
+    if (branch === "region")
+      return e.closest("[role=dialog],dialog[open],.ant-drawer,.el-drawer")
+        ? "弹窗"
+        : "卡片";
+    if (e.matches("[role=tab]")) return "页签";
+    if (e.closest("table,[role=grid],.ant-table,.el-table")) return "表格";
+    if (
+      e.matches(
+        "[role=menuitem],[role=combobox],[aria-haspopup]:not([aria-haspopup=false])",
+      )
+    )
+      return "菜单";
+    if (e.matches("summary,[aria-expanded]")) return "折叠面板";
+    if (e.matches("button,[role=button]")) return "按钮";
+  }
   const items = controls.slice(0, limit).map((e, i) => {
     const r = e.getBoundingClientRect();
     let x = Math.floor(
@@ -548,6 +566,7 @@ export function inspect(
       ...(deep
         ? {
             group,
+            component: componentOf(e, branch),
             popup:
               (!!e.getAttribute("aria-haspopup") &&
                 e.getAttribute("aria-haspopup") !== "false") ||
@@ -795,7 +814,60 @@ export function inspect(
           .slice(0, 120),
       ];
     });
+  // A library wrapper and its ARIA child represent one layer. Two nested
+  // semantic dialogs are distinct even when they share a backdrop.
+  function layerCount(semantic: string, wrappers: string) {
+    const layers = [...document.querySelectorAll(semantic + "," + wrappers)]
+      .slice(0, 100)
+      .filter(visible);
+    return layers.filter(
+      (el) =>
+        el.matches(semantic) ||
+        !layers.some(
+          (other) =>
+            other !== el &&
+            (other.contains(el) ||
+              (other.matches(semantic) && el.contains(other))),
+        ),
+    ).length;
+  }
+  // An opacity-zero mask can still intercept clicks. Count only hit-tested masks.
+  const masks = [
+    ...document.querySelectorAll(
+      ".ant-modal-mask,.ant-modal-wrap,.ant-drawer-mask,.el-overlay,.el-overlay-dialog,.modal-backdrop,.MuiBackdrop-root,[data-backdrop],.mask,.backdrop",
+    ),
+  ]
+    .slice(0, 100)
+    .filter((el) => {
+      const r = el.getBoundingClientRect();
+      return (
+        r.width >= innerWidth * 0.4 &&
+        r.height >= innerHeight * 0.4 &&
+        [0.2, 0.5, 0.8].some((x) =>
+          [0.2, 0.5, 0.8].some(
+            (y) =>
+              document.elementFromPoint(innerWidth * x, innerHeight * y) === el,
+          ),
+        )
+      );
+    }).length;
+  const layers = {
+    dialogs: layerCount(
+      "dialog[open],[role=dialog],[role=alertdialog]",
+      ".ant-modal-content,.ant-drawer-content,.el-dialog,.el-drawer",
+    ),
+    menus: layerCount(
+      "[role=menu],[role=listbox],[popover]:popover-open",
+      ".ant-dropdown,.ant-select-dropdown,.el-dropdown-menu",
+    ),
+    masks,
+    tips: layerCount(
+      "[role=tooltip]",
+      ".ant-tooltip-inner,.el-tooltip__popper",
+    ),
+  };
   return {
+    layers,
     routeHash: hash(location.hash.split("?")[0]),
     loading:
       document.readyState === "loading" ||
@@ -843,7 +915,7 @@ export function inspect(
       scrollY + innerHeight + 2,
     truncated: controls.length > limit || candidates.length > 2500,
     path: location.pathname,
-    dialogs: document.querySelectorAll("dialog[open],[role=dialog]").length,
+    dialogs: layers.dialogs,
   };
 }
 export type View = Extract<ReturnType<typeof inspect>, { items: unknown }>;

@@ -26,6 +26,7 @@ export function compare(
   const oldKeys = new Set(before.items.map((i) => i.key));
   const added = after.items.filter((i) => !oldKeys.has(i.key)).length;
   const removed = before.items.length + added - after.items.length;
+  const menus = (after.layers?.menus ?? 0) - (before.layers?.menus ?? 0);
   const changed = before.contentHash !== after.contentHash;
   const tip = after.tips?.some((t) => !before.tips?.includes(t));
   const expanded = target?.state?.split("/")[0];
@@ -34,6 +35,7 @@ export function compare(
     added && "新增入口 " + added,
     removed && "移除入口 " + removed,
     tip && "出现提示",
+    menus && "菜单数量变化",
     changed && "文字变化",
     before.dialogs !== after.dialogs && "弹窗数量变化",
     next && next.state !== target?.state && "控件状态变化",
@@ -70,7 +72,11 @@ export function compare(
   if (op === "hover")
     return result(
       "检查悬停提示或新入口",
-      tip || added ? "SUCCESS" : summary ? "UNCERTAIN" : "NO_CHANGE",
+      tip || added || menus > 0
+        ? "SUCCESS"
+        : summary
+          ? "UNCERTAIN"
+          : "NO_CHANGE",
     );
   if (op === "click" && target?.role === "tab") {
     if (selected === "true" && target.state?.split("/")[1] !== "true") {
@@ -103,7 +109,8 @@ export function compare(
   if (op === "click" && target?.popup) {
     return result(
       "出现弹层或菜单",
-      after.dialogs > before.dialogs ||
+      menus > 0 ||
+        after.dialogs > before.dialogs ||
         after.items.some((i) => i.overlay && !oldKeys.has(i.key))
         ? "SUCCESS"
         : summary
@@ -114,7 +121,7 @@ export function compare(
   if (op === "escape")
     return result(
       "退出当前层",
-      removed || after.dialogs < before.dialogs
+      menus < 0 || removed || after.dialogs < before.dialogs
         ? "SUCCESS"
         : summary
           ? "UNCERTAIN"
