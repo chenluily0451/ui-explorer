@@ -1,0 +1,20 @@
+README.md
+  s_d530c35264d44f::t_1fe728f8b9a1b4 110,112-120,122-136,138,141-146,148,150,152-158,160-177,189-192,194,206,212
+  s_d530c35264d44f::t_a5c14642c713f5 121,137,139,147,149,151,159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "010c50acd76957849be510440f180876aca3e529",
+  "prompts": {},
+  "sessions": {
+    "s_d530c35264d44f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba31-1241-74c2-9b45-4f194e85e759",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
