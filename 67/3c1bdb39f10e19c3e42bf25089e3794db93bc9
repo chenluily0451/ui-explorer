@@ -1,0 +1,29 @@
+README.md
+  s_d530c35264d44f::t_5b1ab111083fdc 10,13,15,17,19,21,23,25,27,29,31-37,39,41,43,45-47,49,51,54,57,76,82,84,87,90,92,95-96,99,101,103,105,107,109-115,117,119,121,124-126,129,132-135,138,140,143-144,147,149,151,153-157,159,161,163,165,167,169-171,173,177-182,188,190,192,194,196,198,200,202,208,210,212,214,216-217,220,222
+docs/faq.md
+  s_d530c35264d44f::t_5b1ab111083fdc 1-86
+docs/scenarios.md
+  s_d530c35264d44f::t_5b1ab111083fdc 1-265
+docs/advanced.md
+  s_d530c35264d44f::t_7196f9f239f1ac 196-227,493
+docs/how-it-works.md
+  s_d530c35264d44f::t_fcfc63d7447170 80
+docs/network-testing.md
+  s_d530c35264d44f::t_03e857e148d3e8 40-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "673c1bdb39f10e19c3e42bf25089e3794db93bc9",
+  "prompts": {},
+  "sessions": {
+    "s_d530c35264d44f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba31-1241-74c2-9b45-4f194e85e759",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
