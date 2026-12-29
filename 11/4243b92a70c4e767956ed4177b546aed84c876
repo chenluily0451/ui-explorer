@@ -1,0 +1,19 @@
+README.md
+  s_d530c35264d44f::t_317067442246c9 82-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "114243b92a70c4e767956ed4177b546aed84c876",
+  "prompts": {},
+  "sessions": {
+    "s_d530c35264d44f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ba31-1241-74c2-9b45-4f194e85e759",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "chenlu <lu.chen@atrenew.com>"
+    }
+  }
+}
